@@ -1,8 +1,7 @@
 # frr_bgp_med_best_path
 
-Tests where the MED sits in BGP best-path selection: it is compared only
-between paths from the same neighbor AS, and it is compared before the
-eBGP-over-iBGP step (RFC 4271, section 9.1.2.2, c and d).
+Tests where the MED sits in BGP best-path selection: it is compared before
+the eBGP-over-iBGP step (RFC 4271, section 9.1.2.2, c and d).
 
 ## Topology
 
@@ -27,7 +26,6 @@ length and origin:
 
 | Prefix         | Path 1 (peer, AS path, MED) | Path 2 (peer, AS path, MED) |
 | -------------- | --------------------------- | --------------------------- |
-| 192.0.2.0/26   | r2 iBGP, `64497`, 100       | r3 iBGP, `64498`, 10        |
 | 192.0.2.64/26  | r2 iBGP, `64496`, 10        | r4 eBGP, `64496`, 100       |
 | 192.0.2.128/26 | r2 iBGP, `64497`, 100       | r3 iBGP, `64497`, 10        |
 | 192.0.2.192/26 | r2 iBGP, `64496`, 100       | r4 eBGP, `64496`, 10        |
@@ -38,27 +36,22 @@ Cumulus concatenated format.
 
 ## Results
 
-FRR's selection on r1 (`show bgp ipv4 unicast <prefix> json`, field
+FRR's selection on r1 (`show bgp vrf all ipv4 unicast json`, field
 `selectionReason`):
 
-| Prefix         | r1 selects        | Reason                                                         |
-| -------------- | ----------------- | -------------------------------------------------------------- |
-| 192.0.2.0/26   | r2, MED 100       | Router ID: the MEDs are not compared, the neighbor ASes differ |
-| 192.0.2.64/26  | r2 (iBGP), MED 10 | MED: compared before eBGP over iBGP                            |
-| 192.0.2.128/26 | r3, MED 10        | MED (control: one neighbor AS)                                 |
-| 192.0.2.192/26 | r4 (eBGP), MED 10 | MED (control: the eBGP path also has the lower MED)            |
+| Prefix         | r1 selects        | Reason                                              |
+| -------------- | ----------------- | --------------------------------------------------- |
+| 192.0.2.64/26  | r2 (iBGP), MED 10 | MED: compared before eBGP over iBGP                 |
+| 192.0.2.128/26 | r3, MED 10        | MED (control: two iBGP paths)                       |
+| 192.0.2.192/26 | r4 (eBGP), MED 10 | MED (control: the eBGP path also has the lower MED) |
 
-Batfish 2026.08.27.3685 selects r3 for 192.0.2.0/26 (it compares the MEDs
-of paths from different neighbor ASes) and r4 for 192.0.2.64/26 (it prefers
-eBGP over iBGP before it compares the MEDs). The two controls agree. The
-comparison is in Batfish's vendor-independent `BgpRib`, so it is not
-specific to FRR.
+Batfish 2026.08.27.3685 selects r4 for 192.0.2.64/26 (it prefers eBGP over
+iBGP before it compares the MEDs). The two controls agree. The comparison is
+in Batfish's vendor-independent `BgpRib`, so it is not specific to FRR.
 
 `test_bgp_rib_routes` and `test_main_rib_routes` on r1 are sickbayed for
-these two prefixes: 192.0.2.0/26 is batfish/batfish#10260 (neighbor-AS
-restriction of the MED comparison), 192.0.2.64/26 is batfish/batfish#10525 (MED
-after eBGP over iBGP). `checks.yaml` verifies the next hop r1 installs for
-each prefix.
+192.0.2.64/26: batfish/batfish#10525 (MED after eBGP over iBGP).
+`checks.yaml` verifies the next hop r1 installs for each prefix.
 
 Interface properties are sickbayed for the loopback bandwidth mismatch in
 batfish/lab-validation#43.
