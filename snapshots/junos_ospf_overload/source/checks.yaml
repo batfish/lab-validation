@@ -1,0 +1,62 @@
+checks:
+  - type: interface_up
+    node: r0
+    interface: eth1
+  - type: interface_up
+    node: r1
+    interface: eth1
+  - type: interface_up
+    node: r1
+    interface: eth3
+  - type: route_exists
+    node: abr2
+    table: default
+    prefix: 10.255.0.1/32
+    description: abr2 learns abr1's loopback
+  - type: route_exists
+    node: abr2
+    table: default
+    prefix: 10.13.0.0/24
+    description: abr2 learns abr1's eth3 subnet
+  - type: route_exists
+    node: r0
+    table: default
+    prefix: 10.255.1.1/32
+    description: r0 learns r1's loopback
+  # abr1 advertises its loopback (cost 3) and eth3 (no neighbor, cost 7)
+  # as stub links at their own cost; only its link to r1 has 65535.
+  - type: route_next_hops
+    description: r1 reaches abr1's loopback at the loopback's cost
+    node: r1
+    table: default
+    prefix: 10.255.0.1/32
+    next_hops: [10.11.0.0]
+    metric: 13
+  - type: route_next_hops
+    description: abr2 reaches abr1's loopback at the loopback's cost
+    node: abr2
+    table: default
+    prefix: 10.255.0.1/32
+    next_hops: [10.12.0.1]
+    metric: 40013
+  - type: route_next_hops
+    description: abr2 reaches abr1's eth3 subnet at eth3's cost
+    node: abr2
+    table: default
+    prefix: 10.13.0.0/24
+    next_hops: [10.12.0.1]
+    metric: 40017
+  - type: route_next_hops
+    description: r0 reaches abr1's loopback
+    node: r0
+    table: default
+    prefix: 10.255.0.1/32
+    next_hops: [10.0.1.1]
+    metric: 13
+  - type: route_next_hops
+    description: r0 reaches abr1's eth3 subnet
+    node: r0
+    table: default
+    prefix: 10.13.0.0/24
+    next_hops: [10.0.1.1]
+    metric: 17

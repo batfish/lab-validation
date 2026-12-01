@@ -1,0 +1,16 @@
+entries:
+  - hostname: abr2|r0
+    test_name: test_main_rib_routes
+    skip:
+      reason: >-
+        Batfish maxes a broadcast interface with no OSPF neighbor under max-metric (https://github.com/batfish/batfish/issues/10538)
+  - hostname: abr2|r0|r1
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/43
+  - hostname: abr1
+    test_name: test_interface_properties
+    skip:
+      reason: >-
+        mgmt0 bandwidth reported as 65535000000 (virtual max) vs 1Gbps in
+        Batfish; vrnetlab artifact on the n9kv management interface.
