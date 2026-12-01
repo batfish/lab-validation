@@ -89,18 +89,43 @@ _ORIGIN_PROTOCOL_MAP = {
     "Internal": "ibgp",
     "External": "bgp",
     "Local": "bgp",
+    # Batfish models routes from a peer in another confederation sub-AS as eBGP.
+    "Confed-External": "bgp",
 }
 
 
-def _get_as_path_and_origin(as_path: str) -> tuple[Sequence[int], str]:
+def _get_as_path_and_origin(
+    as_path: str,
+) -> tuple[Sequence[int | tuple[int, ...]], str]:
+    """Split an EOS AS path such as "(65001 65002) 7 i" into AS path and origin.
+
+    Confederation segments are printed in parentheses. Each AS inside them
+    becomes its own one-element tuple, matching how Batfish renders one
+    confederation AS set per hop.
+    """
     parts = as_path.split()
     origin_char = parts[-1]
     origin_type = _ORIGIN_TYPE_MAP[origin_char]
-    as_numbers = tuple(map(int, parts[:-1]))
-    return as_numbers, origin_type
+    as_numbers: list[int | tuple[int, ...]] = []
+    in_confed = False
+    for part in parts[:-1]:
+        if part.startswith("("):
+            assert not in_confed, as_path
+            in_confed = True
+            part = part[1:]
+        closes = part.endswith(")")
+        if closes:
+            assert in_confed, as_path
+            part = part[:-1]
+        if part:
+            as_numbers.append((int(part),) if in_confed else int(part))
+        if closes:
+            in_confed = False
+    assert not in_confed, as_path
+    return tuple(as_numbers), origin_type
 
 
 def get_origin_protocol(as_path_type: str | None) -> str | None:
     if as_path_type is None:
         return None
-    return _ORIGIN_PROTOCOL_MAP.get(as_path_type)
+    return _ORIGIN_PROTOCOL_MAP[as_path_type]

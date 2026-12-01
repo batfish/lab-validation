@@ -42,6 +42,10 @@ from .vendor_validator import VendorValidator
 _INVALID_COMMAND = re.compile(r"\s*\^\s*\n% Invalid command at '\^' marker\.\s*")
 
 
+# Bandwidth (bits/s) that N9Kv under vrnetlab reports for mgmt0.
+_VRNETLAB_MGMT_BANDWIDTH = 65_535_000_000
+
+
 class NxosValidator(VendorValidator):
     def __init__(self, device_path: Path) -> None:
         self.device_path: Path = device_path
@@ -319,6 +323,9 @@ class NxosValidator(VendorValidator):
                 # https://github.com/batfish/lab-validation/issues/60
                 # NX-OS sticks a default bandwidth on down port-channel, but Batfish does not.
                 # No obvious reason to care about this.
+                pass
+            elif is_mgmt and nxos_bw == _VRNETLAB_MGMT_BANDWIDTH:
+                # vrnetlab N9Kv reports the virtual maximum bandwidth on mgmt0.
                 pass
             else:
                 diff["bandwidth"] = f"Batfish: {batfish_if.bandwidth}, NXOS: {nxos_bw}"

@@ -34,7 +34,7 @@ class AristaBgpRoute:
     next_hop_ip: str | None
     metric: int | None = attr.ib(converter=optional_int_converter)
     local_preference: int | None = attr.ib(converter=optional_int_converter)
-    as_path: Sequence[int]
+    as_path: Sequence[int | tuple[int, ...]]
     weight: int | None = attr.ib(converter=optional_int_converter)
     origin_protocol: str | None
     origin_type: str

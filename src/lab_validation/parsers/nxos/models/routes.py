@@ -30,7 +30,7 @@ class NxosBgpRoute:
     metric: int | None
     local_preference: int
     weight: int
-    as_path: Sequence[int]
+    as_path: Sequence[int | tuple[int, ...]]
     best_path: bool
     origin_type: str
 

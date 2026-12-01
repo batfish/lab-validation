@@ -1832,3 +1832,10 @@ def test_bgp_routes_cost_skips_as_path_when_session_type_unknown() -> None:
     # Brief form: no peer-as/local-as, so keep the overlay assumption.
     real = _real_bgp_route((100, 65010), is_ibgp=None)
     assert _bgp_routes_cost(real, _bf_ibgp_route("65011 100 65010")) == []
+
+
+def test_exclude_iface_unconfigured_lo0() -> None:
+    # junos_bgp_med_best_path: lo0 is not configured, so Batfish has no lo0.
+    assert JunosValidator("")._exclude_iface("lo0", {"lo0", "lo0.16384", "lo0.16385"})
+    # A configured unit is missing too: report lo0.
+    assert not JunosValidator("")._exclude_iface("lo0", {"lo0", "lo0.0", "lo0.16384"})

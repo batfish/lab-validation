@@ -38,8 +38,7 @@ def parse_show_ip_bgp_all(text: str) -> Sequence[NxosBgpRoute]:
             # network `None` means the least-cost(not valid best) route; hence will use network from previous record
             if record.get("network") is not None:
                 network = record["network"]
-            as_path_str = _filter_empty(record.get("as_path", ""))
-            as_path = tuple(map(int, as_path_str))
+            as_path = _get_as_path(_filter_empty(record.get("as_path", "")))
             routes.append(
                 NxosBgpRoute(
                     network=network,
@@ -109,10 +108,18 @@ def _get_record() -> ParserElement:
         one_of(["*", "s", " "]) + one_of([">", "|", " "])
     ).set_results_name("status")
     path_type = MatchFirst(
-        [Literal("e"), Literal("l"), Literal("i"), Literal("a"), Literal("r")]
+        [
+            Literal("e"),
+            Literal("l"),
+            Literal("i"),
+            Literal("a"),
+            Literal("r"),
+            Literal("c"),
+        ]
     )
     origin_type = Regex(r"(e|i|\?)")
-    as_path = ZeroOrMore(dec + White(" ")).set_results_name("as_path")
+    # Confederation segments are parenthesized, e.g. "(65001 65002) 7".
+    as_path = ZeroOrMore(Regex(r"\(?\d+\)?") + White(" ")).set_results_name("as_path")
     record = Group(
         route_status
         + Optional(White(" ", max=1))
@@ -140,6 +147,30 @@ def _get_protocol(path_type: str) -> str:
     if path_type == "a":
         return "bgp_aggregate"
     return "bgp"
+
+
+def _get_as_path(tokens: Sequence[str]) -> tuple[int | tuple[int, ...], ...]:
+    """Convert AS path tokens such as ["(65001", "65002)", "7"] to an AS path.
+
+    Each AS in a confederation segment becomes its own one-element tuple,
+    matching how Batfish renders one confederation AS set per hop.
+    """
+    as_path: list[int | tuple[int, ...]] = []
+    in_confed = False
+    for token in tokens:
+        if token.startswith("("):
+            assert not in_confed, tokens
+            in_confed = True
+            token = token[1:]
+        closes = token.endswith(")")
+        if closes:
+            assert in_confed, tokens
+            token = token[:-1]
+        as_path.append((int(token),) if in_confed else int(token))
+        if closes:
+            in_confed = False
+    assert not in_confed, tokens
+    return tuple(as_path)
 
 
 def _filter_empty(as_path_list: Sequence[str]) -> list[str]:
