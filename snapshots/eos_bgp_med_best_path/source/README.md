@@ -39,7 +39,7 @@ Sickbay:
 
 - r1: batfish/batfish#10525 (MED compared after eBGP over iBGP).
 - r5: batfish/batfish#10260 (MED compared across neighbor ASes).
-- r8, r9 BGP RIB: batfish/batfish#10540 (confederation sessions are not established).
+- r8 BGP RIB: batfish/batfish#10260 (MED compared between confederation-only paths).
 - r8, r9 main RIB: batfish/batfish#10541 (confederation routes get the eBGP admin distance).
 - s2-s6 interface properties: batfish/lab-validation#43.
 
