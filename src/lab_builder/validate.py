@@ -334,6 +334,49 @@ def parse_junos_bgp_paths(data: dict[str, Any], table: str) -> list[JunosBgpPath
     return paths
 
 
+def _junos_check_route_next_hops(
+    node: NodeInfo,
+    table: str,
+    prefix: str,
+    next_hops: list[str],
+    metric: int | None,
+) -> CheckResult:
+    """Check the selected next-hop IPs (and optionally MED) of a prefix's active route on Junos.
+
+    'table' is a Junos routing table name, e.g. 'inet.0'.
+    """
+    check = "route_next_hops"
+    try:
+        output = run_command(
+            node, f"show route table {table} {prefix} exact | display json"
+        )
+        data = json.loads(output)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    active = [
+        entry
+        for t in data["route-information"][0].get("route-table", [])
+        if t["table-name"][0]["data"] == table
+        for rt in t["rt"]
+        if rt["rt-destination"][0]["data"] == prefix
+        for entry in rt["rt-entry"]
+        if entry["active-tag"][0].get("data") == "*"
+    ]
+    if not active:
+        return CheckResult(check, node.name, False, f"{prefix}: no active route")
+    entry = active[0]
+    actual = sorted(
+        nh["to"][0]["data"]
+        for nh in entry["nh"]
+        if "selected-next-hop" in nh and "to" in nh
+    )
+    actual_metric = int(entry["med"][0]["data"]) if "med" in entry else None
+    detail = f"{prefix}: via {actual}, metric {actual_metric}"
+    passed = actual == sorted(next_hops) and (metric is None or actual_metric == metric)
+    return CheckResult(check, node.name, passed, detail)
+
+
 def _junos_check_bgp_active_path(
     node: NodeInfo,
     table: str,
@@ -432,6 +475,35 @@ def _arista_check_route_exists(node: NodeInfo, table: str, prefix: str) -> Check
     return CheckResult(
         "route_exists", node.name, False, f"{prefix} in {vrf}: not found"
     )
+
+
+def _arista_check_route_next_hops(
+    node: NodeInfo,
+    table: str,
+    prefix: str,
+    next_hops: list[str],
+    metric: int | None,
+) -> CheckResult:
+    """Check the next-hop IPs (and optionally metric) of a prefix's route on Arista EOS.
+
+    'table' is the VRF name.
+    """
+    check = "route_next_hops"
+    try:
+        output = run_command(node, f"show ip route vrf {table} {prefix} | json")
+        data = json.loads(output)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    route = data["vrfs"][table]["routes"].get(prefix)
+    if route is None:
+        return CheckResult(check, node.name, False, f"{prefix}: no route")
+    actual = sorted(via["nexthopAddr"] for via in route["vias"])
+    detail = f"{prefix}: via {actual}, metric {route['metric']}"
+    passed = actual == sorted(next_hops) and (
+        metric is None or route["metric"] == metric
+    )
+    return CheckResult(check, node.name, passed, detail)
 
 
 def _arista_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
@@ -807,6 +879,73 @@ def _nxos_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckRe
     )
 
 
+def _nxos_rows(table: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    """Rows of an NX-OS JSON ``TABLE_<name>``: one row is an object, several a list."""
+    rows = table[f"TABLE_{name}"][f"ROW_{name}"]
+    return rows if isinstance(rows, list) else [rows]
+
+
+def _nxos_check_route_next_hops(
+    node: NodeInfo,
+    table: str,
+    prefix: str,
+    next_hops: list[str],
+    metric: int | None,
+) -> CheckResult:
+    """Check the best unicast next-hop IPs (and optionally metric) of a prefix on NX-OS.
+
+    'table' is the VRF name.
+    """
+    check = "route_next_hops"
+    try:
+        output = run_command(node, f"show ip route {prefix} vrf {table} | json")
+        data = json.loads(output)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    best = [
+        path
+        for vrf in _nxos_rows(data, "vrf")
+        for addrf in _nxos_rows(vrf, "addrf")
+        # No TABLE_prefix means the prefix has no route.
+        if "TABLE_prefix" in addrf
+        for row in _nxos_rows(addrf, "prefix")
+        if row["ipprefix"] == prefix
+        for path in _nxos_rows(row, "path")
+        if path["ubest"] == "true"
+    ]
+    if not best:
+        return CheckResult(check, node.name, False, f"{prefix}: no route")
+    actual = sorted(path["ipnexthop"] for path in best)
+    actual_metric = int(best[0]["metric"])
+    detail = f"{prefix}: via {actual}, metric {actual_metric}"
+    passed = actual == sorted(next_hops) and (metric is None or actual_metric == metric)
+    return CheckResult(check, node.name, passed, detail)
+
+
+def _nxos_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
+    """Check that a BGP peer is Established on NX-OS.
+
+    ``show ip bgp summary`` has no JSON output. In its neighbor table, the
+    last column of an Established peer is its received prefix count;
+    otherwise it is the session state.
+    """
+    check = "bgp_peer_established"
+    try:
+        output = run_command(node, "show ip bgp summary vrf all")
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    for line in output.splitlines():
+        parts = line.split()
+        if parts and parts[0] == neighbor:
+            state = parts[-1]
+            if state.isdigit():
+                return CheckResult(check, node.name, True, f"{neighbor}: Established")
+            return CheckResult(check, node.name, False, f"{neighbor}: {state}")
+    return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
+
+
 def _aoscx_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     """Check AOS-CX administrative and link state for an interface."""
     try:
@@ -910,6 +1049,8 @@ def check_bgp_peer_established(node: NodeInfo, neighbor: str) -> CheckResult:
         return _arista_check_bgp_peer(node, neighbor)
     if node.profile.name == "sros":
         return _sros_check_bgp_peer(node, neighbor)
+    if node.profile.name == "nx":
+        return _nxos_check_bgp_peer(node, neighbor)
     return _junos_check_bgp_peer(node, neighbor)
 
 
@@ -922,6 +1063,12 @@ def check_route_next_hops(
 ) -> CheckResult:
     if node.profile.name in ("sonic", "frr"):
         return _frr_check_route_next_hops(node, table, prefix, next_hops, metric)
+    if node.profile.name == "arista":
+        return _arista_check_route_next_hops(node, table, prefix, next_hops, metric)
+    if node.profile.name == "nx":
+        return _nxos_check_route_next_hops(node, table, prefix, next_hops, metric)
+    if node.profile.name == "junos":
+        return _junos_check_route_next_hops(node, table, prefix, next_hops, metric)
     return CheckResult(
         "route_next_hops",
         node.name,
