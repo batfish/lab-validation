@@ -26,7 +26,13 @@ VALID = "valid"
 WEIGHT = "weight"
 
 
+# vtysh prints this instead of JSON when bgpd is not among the running daemons.
+BGPD_NOT_RUNNING = "bgpd is not running"
+
+
 def parse_show_ip_bgp_vrf_all_json(text: str) -> Sequence[FrrBgpRoute]:
+    if text.strip() == BGPD_NOT_RUNNING:
+        return []
     json_obj = json.loads(text)
     routes: list[FrrBgpRoute] = []
     for vrf_name in json_obj:

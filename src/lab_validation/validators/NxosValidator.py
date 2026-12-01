@@ -1,4 +1,5 @@
 import math
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import AbstractSet, Any
@@ -36,6 +37,9 @@ from lab_validation.validators.batfish_models.runtime_data import (
 
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
+
+# NX-OS's response to a command it rejects.
+_INVALID_COMMAND = re.compile(r"\s*\^\s*\n% Invalid command at '\^' marker\.\s*")
 
 
 class NxosValidator(VendorValidator):
@@ -376,8 +380,23 @@ class NxosValidator(VendorValidator):
         file_text = default_bgp_routes_path.read_text()
         if not file_text.strip():
             return []
+        if _INVALID_COMMAND.fullmatch(file_text) and not self._feature_bgp_enabled():
+            # NX-OS rejects `show ip bgp` when `feature bgp` is not enabled.
+            return []
 
         return parse_show_ip_bgp_all(file_text)
+
+    def _feature_bgp_enabled(self) -> bool:
+        """Whether the collected running config enables `feature bgp`."""
+        config = (
+            self.device_path.parent.parent
+            / "configs"
+            / self.device_path.name
+            / "show_running-config.txt"
+        )
+        return "feature bgp" in (
+            line.strip() for line in config.read_text().splitlines()
+        )
 
     def _get_evpn_routes(self) -> Sequence[NxosEvpnRoute]:
         """Parses and returns EVPN routes from show bgp l2vpn evpn."""
