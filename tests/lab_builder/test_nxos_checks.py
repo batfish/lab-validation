@@ -49,6 +49,48 @@ ROUTE_ABSENT = """\
 """
 
 
+# "show ip route 192.0.2.64/26 vrf default | json" for an iBGP route, captured
+# while building the nxos_bgp_med_best_path lab.
+ROUTE_JSON_IBGP = """\
+{"TABLE_vrf": {"ROW_vrf": {"vrf-name-out": "default", "TABLE_addrf": {"ROW_addrf": {"addrf": "ipv4", "TABLE_prefix": {"ROW_prefix": {"ipprefix": "192.0.2.64/26", "ucast-nhops": "1", "mcast-nhops": "0", "attached": "false", "TABLE_path": {"ROW_path": {"ipnexthop": "10.0.12.1", "uptime": "PT1M14S", "pref": "200", "metric": "10", "clientname": "bgp-64500", "type": "internal", "tag": "64496", "ubest": "true"}}}}}}}}}
+"""
+
+# "show ip route 192.0.2.1/32 vrf default | json" when there is no such route.
+ROUTE_JSON_ABSENT = """\
+{"TABLE_vrf": {"ROW_vrf": {"vrf-name-out": "default", "TABLE_addrf": {"ROW_addrf": {"addrf": "ipv4"}}}}}
+"""
+
+# "show ip bgp summary vrf default" with three Established peers.
+BGP_SUMMARY = """\
+BGP summary information for VRF default, address family IPv4 Unicast
+BGP router identifier 10.255.0.1, local AS number 64500
+BGP table version is 10, IPv4 Unicast config peers 3, capable peers 3
+3 network entries and 6 paths using 1164 bytes of memory
+BGP attribute entries [6/2160], BGP AS path entries [2/12]
+BGP community entries [0/0], BGP clusterlist entries [0/0]
+
+Neighbor        V    AS    MsgRcvd    MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.0.12.1       4 64500          7          5       10    0    0 00:01:31 3
+10.0.13.1       4 64500          5          5       10    0    0 00:01:32 1
+10.0.14.1       4 64496          6          5       10    0    0 00:01:31 2
+"""
+
+# The same output with 10.0.14.1 edited to Idle.
+BGP_SUMMARY_IDLE = """\
+BGP summary information for VRF default, address family IPv4 Unicast
+BGP router identifier 10.255.0.1, local AS number 64500
+BGP table version is 10, IPv4 Unicast config peers 3, capable peers 3
+3 network entries and 6 paths using 1164 bytes of memory
+BGP attribute entries [6/2160], BGP AS path entries [2/12]
+BGP community entries [0/0], BGP clusterlist entries [0/0]
+
+Neighbor        V    AS    MsgRcvd    MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
+10.0.12.1       4 64500          7          5       10    0    0 00:01:31 3
+10.0.13.1       4 64500          5          5       10    0    0 00:01:32 1
+10.0.14.1       4 64496          6          5       10    0    0 00:01:31 Idle
+"""
+
+
 @pytest.fixture()
 def nxos_node() -> NodeInfo:
     return NodeInfo(
@@ -84,3 +126,54 @@ class TestNxosValidateRouteExists:
         _patch_run_command(monkeypatch, validate, ROUTE_ABSENT)
         result = validate.check_route_exists(nxos_node, "default", "3.3.3.3/32")
         assert not result.passed
+
+
+class TestNxosValidateRouteNextHops:
+    def test_match(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, ROUTE_JSON_IBGP)
+        result = validate.check_route_next_hops(
+            nxos_node, "default", "192.0.2.64/26", ["10.0.12.1"], 10
+        )
+        assert result.passed, result.detail
+        assert result.detail == "192.0.2.64/26: via ['10.0.12.1'], metric 10"
+
+    def test_wrong_next_hop(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, ROUTE_JSON_IBGP)
+        result = validate.check_route_next_hops(
+            nxos_node, "default", "192.0.2.64/26", ["10.0.14.1"], None
+        )
+        assert not result.passed
+
+    def test_wrong_metric(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, ROUTE_JSON_IBGP)
+        result = validate.check_route_next_hops(
+            nxos_node, "default", "192.0.2.64/26", ["10.0.12.1"], 100
+        )
+        assert not result.passed
+
+    def test_absent(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, ROUTE_JSON_ABSENT)
+        result = validate.check_route_next_hops(
+            nxos_node, "default", "192.0.2.1/32", ["10.0.12.1"], None
+        )
+        assert not result.passed
+        assert result.detail == "192.0.2.1/32: no route"
+
+
+class TestNxosValidateBgpPeer:
+    def test_established(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, BGP_SUMMARY)
+        result = validate.check_bgp_peer_established(nxos_node, "10.0.14.1")
+        assert result.passed, result.detail
+
+    def test_idle(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, BGP_SUMMARY_IDLE)
+        result = validate.check_bgp_peer_established(nxos_node, "10.0.14.1")
+        assert not result.passed
+        assert result.detail == "10.0.14.1: Idle"
+
+    def test_not_found(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, BGP_SUMMARY)
+        result = validate.check_bgp_peer_established(nxos_node, "10.0.99.1")
+        assert not result.passed
+        assert result.detail == "10.0.99.1: peer not found"
