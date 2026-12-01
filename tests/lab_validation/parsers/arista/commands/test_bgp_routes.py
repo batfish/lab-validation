@@ -1,4 +1,6 @@
 from lab_validation.parsers.arista.commands.bgp_routes import (
+    _get_as_path_and_origin,
+    get_origin_protocol,
     get_weight,
     parse_show_ip_bgp_vrf_all_json,
 )
@@ -477,3 +479,18 @@ def test_get_weight() -> None:
     weight = 123
     nhip = "1.2.3.4"
     assert get_weight(weight, nhip) == 123
+
+
+def test_get_as_path_and_origin() -> None:
+    assert _get_as_path_and_origin("i") == ((), "igp")
+    assert _get_as_path_and_origin("1 50 i") == ((1, 50), "igp")
+    # Confederation segments, as EOS prints them (eos_bgp_med_best_path r8).
+    assert _get_as_path_and_origin("(65002) i") == (((65002,),), "igp")
+    assert _get_as_path_and_origin("(65001 65002) 7 ?") == (
+        ((65001,), (65002,), 7),
+        "incomplete",
+    )
+
+
+def test_get_origin_protocol_confed_external() -> None:
+    assert get_origin_protocol("Confed-External") == "bgp"

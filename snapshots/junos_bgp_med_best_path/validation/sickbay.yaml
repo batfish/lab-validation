@@ -1,0 +1,27 @@
+entries:
+  - hostname: r[1-8]
+    test_name: test_interface_properties
+    skip:
+      reason: >-
+        lo0 is not configured. Junos reports it anyway; Batfish has no such
+        interface.
+  - hostname: s[2-6]
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/43
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10525
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10525
+  - hostname: r5
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10260
+  - hostname: r5
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10260

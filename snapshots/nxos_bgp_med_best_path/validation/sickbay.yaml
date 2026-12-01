@@ -1,0 +1,35 @@
+entries:
+  - hostname: r5|r6|r7|r8
+    test_name: test_interface_properties
+    skip:
+      reason: >-
+        mgmt0 bandwidth reported as 65535000000 (virtual max) vs 1Gbps in
+        Batfish — vrnetlab artifact on n9kv management interface.
+  - hostname: s[2-6]
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/43
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10525
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10525
+  - hostname: r5
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10260
+  - hostname: r5
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10260
+  - hostname: r8|r9
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10540
+  - hostname: r8|r9
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10541

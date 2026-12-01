@@ -1,0 +1,45 @@
+IP Route Table for VRF "default"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+10.0.12.0/31, ubest/mbest: 1/0, attached
+    *via 10.0.12.0, Eth1/1, [0/0], 00:03:04, direct
+10.0.12.0/32, ubest/mbest: 1/0, attached
+    *via 10.0.12.0, Eth1/1, [0/0], 00:03:04, local
+10.0.13.0/31, ubest/mbest: 1/0, attached
+    *via 10.0.13.0, Eth1/2, [0/0], 00:03:03, direct
+10.0.13.0/32, ubest/mbest: 1/0, attached
+    *via 10.0.13.0, Eth1/2, [0/0], 00:03:03, local
+10.0.14.0/31, ubest/mbest: 1/0, attached
+    *via 10.0.14.0, Eth1/3, [0/0], 00:03:02, direct
+10.0.14.0/32, ubest/mbest: 1/0, attached
+    *via 10.0.14.0, Eth1/3, [0/0], 00:03:02, local
+192.0.2.64/26, ubest/mbest: 1/0
+    *via 10.0.12.1, [200/10], 00:02:48, bgp-64500, internal, tag 64496
+192.0.2.128/26, ubest/mbest: 1/0
+    *via 10.0.13.1, [200/10], 00:02:49, bgp-64500, internal, tag 64497
+192.0.2.192/26, ubest/mbest: 1/0
+    *via 10.0.14.1, [20/10], 00:02:48, bgp-64500, external, tag 64496
+
+IP Route Table for VRF "management"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+0.0.0.0/0, ubest/mbest: 1/0
+    *via 10.0.0.2, [1/0], 00:03:12, static
+10.0.0.0/24, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:03:12, direct
+10.0.0.15/32, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:03:12, local
+
+IP Route Table for VRF "egress-loadbalance-resolution-"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+
