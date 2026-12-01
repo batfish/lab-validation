@@ -26,7 +26,13 @@ from lab_validation.parsers.nxos.models.routes import NxosBgpRoute
 _IPv4_PATTERN = re.compile(r"\d+\.\d+\.\d+\.\d+")
 
 
+# NX-OS rejects `show ip bgp` when `feature bgp` is not enabled.
+_FEATURE_BGP_DISABLED = re.compile(r"\s*\^\s*\n% Invalid command at '\^' marker\.\s*")
+
+
 def parse_show_ip_bgp_all(text: str) -> Sequence[NxosBgpRoute]:
+    if _FEATURE_BGP_DISABLED.fullmatch(text):
+        return []
     all_parse_results = OneOrMore(_vrf_af_routes()).parse_string(text)
     routes: list[NxosBgpRoute] = []
     network = ""

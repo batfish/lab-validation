@@ -304,3 +304,9 @@ Origin codes: i - IGP, e - EGP, ? - incomplete, | - multipath, & - backup, 2 - b
             origin_type="i",
         ),
     ]
+
+
+def test_parse_show_ip_bgp_all_feature_bgp_disabled() -> None:
+    """NX-OS rejects the command when `feature bgp` is not enabled."""
+    text = "              ^\n% Invalid command at '^' marker.\n"
+    assert parse_show_ip_bgp_all(text) == []

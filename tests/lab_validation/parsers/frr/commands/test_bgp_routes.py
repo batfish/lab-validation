@@ -234,3 +234,7 @@ def test_parse_show_bgp_vrf_all_ipv4_unicast_json_frr10() -> None:
             weight=0,
         ),
     ]
+
+
+def test_parse_show_ip_bgp_vrf_all_json_bgpd_not_running() -> None:
+    assert parse_show_ip_bgp_vrf_all_json("bgpd is not running\n") == []
