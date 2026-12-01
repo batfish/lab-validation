@@ -1,0 +1,76 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.14.1
+  - type: bgp_peer_established
+    node: r5
+    neighbor: 10.0.52.1
+  - type: bgp_peer_established
+    node: r5
+    neighbor: 10.0.53.1
+  - type: bgp_peer_established
+    node: r6
+    neighbor: 10.0.62.1
+  - type: bgp_peer_established
+    node: r6
+    neighbor: 10.0.64.1
+  - type: bgp_peer_established
+    node: r7
+    neighbor: 10.0.72.1
+  - type: bgp_peer_established
+    node: r7
+    neighbor: 10.0.73.1
+  - type: bgp_peer_established
+    node: r8
+    neighbor: 10.0.85.1
+  - type: bgp_peer_established
+    node: r8
+    neighbor: 10.0.86.1
+  - type: route_next_hops
+    description: "same neighbor AS: the MED is compared before eBGP over iBGP"
+    node: r1
+    table: inet.0
+    prefix: 192.0.2.64/26
+    next_hops: [10.0.12.1]
+  - type: route_next_hops
+    description: "control: two iBGP paths from neighbor AS 64497; s3 has the lower MED"
+    node: r1
+    table: inet.0
+    prefix: 192.0.2.128/26
+    next_hops: [10.0.13.1]
+  - type: route_next_hops
+    description: "control: the eBGP path from s4 also has the lower MED"
+    node: r1
+    table: inet.0
+    prefix: 192.0.2.192/26
+    next_hops: [10.0.14.1]
+  - type: route_next_hops
+    description: "neighbor ASes differ so the MED is not compared; s2 has the lower router ID"
+    node: r5
+    table: inet.0
+    prefix: 192.0.2.0/26
+    next_hops: [10.0.52.1]
+  - type: route_next_hops
+    description: "neighbor ASes differ so the MED is not compared; the eBGP path from s4 wins"
+    node: r6
+    table: inet.0
+    prefix: 198.51.100.0/26
+    next_hops: [10.0.64.1]
+  - type: route_next_hops
+    description: "always-compare-med: s3 has the lower MED"
+    node: r7
+    table: inet.0
+    prefix: 198.51.100.64/26
+    next_hops: [10.0.73.1]
+  - type: route_next_hops
+    description: "confederation-only AS paths: Junos compares the MEDs; s6 has the lower MED"
+    node: r8
+    table: inet.0
+    prefix: 203.0.113.0/26
+    next_hops: [10.0.86.1]

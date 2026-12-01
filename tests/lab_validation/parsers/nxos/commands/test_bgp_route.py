@@ -310,3 +310,53 @@ def test_parse_show_ip_bgp_all_rejected_command() -> None:
     """A rejected command is not a BGP table."""
     with pytest.raises(ParseException):
         parse_show_ip_bgp_all("              ^\n% Invalid command at '^' marker.\n")
+
+
+def test_parse_bgp_route_confed() -> None:
+    """Test that we can parse confederation paths (nxos_bgp_med_best_path r8)."""
+    input_text = (
+        _DEFAULT_TABLE_HEADER
+        + """* c203.0.113.0/26     10.0.86.1               10        100          0 (65003) i
+*>c                   10.0.85.1              100        100          0 (65002) i
+*>c203.0.113.64/26    10.0.85.1              100        100          0 (65002 65004) 7 i
+"""
+    )
+    records = parse_show_ip_bgp_all(input_text)
+    assert records == [
+        NxosBgpRoute(
+            network="203.0.113.0/26",
+            protocol="bgp",
+            next_hop_ip="10.0.86.1",
+            metric=10,
+            local_preference=100,
+            best_path=False,
+            weight=0,
+            vrf="default",
+            as_path=((65003,),),
+            origin_type="i",
+        ),
+        NxosBgpRoute(
+            network="203.0.113.0/26",
+            protocol="bgp",
+            next_hop_ip="10.0.85.1",
+            metric=100,
+            local_preference=100,
+            best_path=True,
+            weight=0,
+            vrf="default",
+            as_path=((65002,),),
+            origin_type="i",
+        ),
+        NxosBgpRoute(
+            network="203.0.113.64/26",
+            protocol="bgp",
+            next_hop_ip="10.0.85.1",
+            metric=100,
+            local_preference=100,
+            best_path=True,
+            weight=0,
+            vrf="default",
+            as_path=((65002,), (65004,), 7),
+            origin_type="i",
+        ),
+    ]

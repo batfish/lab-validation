@@ -185,6 +185,13 @@ class JunosValidator(VendorValidator):
         if iface_name.startswith(_EXCLUDE_PREFIXES):
             return True
 
+        # Batfish creates lo0 only when it is configured. Junos always reports it,
+        # so skip it unless a configured unit is missing too.
+        if iface_name == "lo0" and not any(
+            n.startswith("lo0.") and n not in _EXCLUDE_EXACT for n in missing_in_batfish
+        ):
+            return True
+
         # Unconfigured xe/ge/et interfaces get a .16386 default unit
         if iface_name.endswith(".16386") or f"{iface_name}.16386" in missing_in_batfish:
             return True

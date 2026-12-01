@@ -936,3 +936,36 @@ def test_get_bgp_rib_all_vrfs_rejected_with_feature_bgp(tmp_path: Path) -> None:
     validator = _bgp_lab(tmp_path, "hostname r1\nfeature bgp\n")
     with pytest.raises(ParseException):
         validator._get_bgp_rib_all_vrfs()
+
+
+def test_interface_mgmt_vrnetlab_bandwidth_ignored() -> None:
+    nxos_interface = NxosInterface(
+        name="mgmt0",
+        admin=True,
+        line=True,
+        mtu=1500,
+        bandwidth=65535000000,
+        mode=None,
+    )
+
+    bf_interface = InterfaceProperties(
+        name="mgmt0",
+        access_vlan=None,
+        active=True,
+        all_prefixes=[],
+        allowed_vlans=None,
+        bandwidth=1000000000,
+        description=None,
+        native_vlan=None,
+        mtu=1500,
+        speed=1000,
+        switchport=False,
+        switchport_mode=None,
+        vrf="management",
+    )
+    assert NxosValidator._compare_interfaces(nxos_interface, bf_interface) == {}
+    # Other mgmt0 bandwidth differences are still reported.
+    other = attr.evolve(nxos_interface, bandwidth=100000000)
+    assert NxosValidator._compare_interfaces(other, bf_interface) == {
+        "bandwidth": "Batfish: 1000000000, NXOS: 100000000"
+    }
