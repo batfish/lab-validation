@@ -304,3 +304,9 @@ Origin codes: i - IGP, e - EGP, ? - incomplete, | - multipath, & - backup, 2 - b
             origin_type="i",
         ),
     ]
+
+
+def test_parse_show_ip_bgp_all_rejected_command() -> None:
+    """A rejected command is not a BGP table."""
+    with pytest.raises(ParseException):
+        parse_show_ip_bgp_all("              ^\n% Invalid command at '^' marker.\n")

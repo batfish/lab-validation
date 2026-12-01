@@ -1,8 +1,11 @@
 import math
+from pathlib import Path
 
 import attr
+import pytest
 from pybatfish.datamodel import NextHopDiscard, NextHopInterface
 from pybatfish.datamodel.route import NextHopIp, NextHopVtep
+from pyparsing import ParseException
 
 from lab_validation.parsers.nxos.models.interfaces import NxosInterface
 from lab_validation.parsers.nxos.models.routes import (
@@ -909,3 +912,27 @@ def test_evpn_validate_missing_from_batfish() -> None:
 def test_evpn_validate_extra_in_batfish() -> None:
     result = NxosValidator._validate_evpn_rib_routes([], [_BF_EVPN])
     assert len(result) == 1
+
+
+_REJECTED = "              ^\n% Invalid command at '^' marker.\n"
+
+
+def _bgp_lab(tmp_path: Path, running_config: str) -> NxosValidator:
+    show = tmp_path / "show" / "r1"
+    show.mkdir(parents=True)
+    (show / "show_ip_bgp_vrf_all.txt").write_text(_REJECTED)
+    configs = tmp_path / "configs" / "r1"
+    configs.mkdir(parents=True)
+    (configs / "show_running-config.txt").write_text(running_config)
+    return NxosValidator(show)
+
+
+def test_get_bgp_rib_all_vrfs_feature_bgp_disabled(tmp_path: Path) -> None:
+    validator = _bgp_lab(tmp_path, "hostname r1\nfeature ospf\n")
+    assert validator._get_bgp_rib_all_vrfs() == []
+
+
+def test_get_bgp_rib_all_vrfs_rejected_with_feature_bgp(tmp_path: Path) -> None:
+    validator = _bgp_lab(tmp_path, "hostname r1\nfeature bgp\n")
+    with pytest.raises(ParseException):
+        validator._get_bgp_rib_all_vrfs()
