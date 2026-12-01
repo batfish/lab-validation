@@ -1,0 +1,48 @@
+! Command: show running-config
+! device: r8 (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$gSv0l8cClN7NH878$FTQ75ChSvbA7tZh9Sga3c7tMqkndWKJzf8qphzUrZHRLdvfC/oGBDs3LewNFfZ92ZNUXIqqavqxmVfNl.8MNb0
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname r8
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.85.0/31
+!
+interface Ethernet2
+   no switchport
+   ip address 10.0.86.0/31
+!
+interface Management0
+   ip address 172.20.20.9/24
+   ipv6 address 3fff:172:20:20::9/64
+!
+ip routing
+!
+route-map NONE deny 10
+!
+router bgp 65001
+   router-id 10.255.0.8
+   bgp confederation identifier 64510
+   bgp confederation peers 65002-65003
+   bgp bestpath tie-break router-id
+   neighbor 10.0.85.1 remote-as 65002
+   neighbor 10.0.85.1 route-map NONE out
+   neighbor 10.0.86.1 remote-as 65003
+   neighbor 10.0.86.1 route-map NONE out
+!
+end
