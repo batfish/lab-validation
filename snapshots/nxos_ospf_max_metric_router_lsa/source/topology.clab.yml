@@ -1,0 +1,56 @@
+# OSPF stub links on a router with max-metric router-lsa.
+#
+# abr1 (Cisco NX-OS (N9Kv)) is the router under test; r0, abr2 and r1 are FRR.
+#
+#            eth1 [cost 10]    abr1    eth2 [cost 10]
+#   r0 (area 0) ---------------(ABR)--------------- r1 (area 1)
+#      \                       | eth3              /
+#       \                      +------ r1:eth3    /
+#        eth2 [cost 40000]   abr2   eth2 [cost 40000]
+#
+#   r0   lo 10.255.0.10/32  eth1 10.0.1.0/31   eth2 10.0.2.0/31
+#   abr1 lo 10.255.0.1/32   eth1 10.0.1.1/31   eth2 10.11.0.0/31  eth3 10.13.0.1/24
+#   abr2 lo 10.255.0.2/32   eth1 10.0.2.1/31   eth2 10.12.0.0/31
+#   r1   lo 10.255.1.1/32   eth1 10.11.0.1/31  eth2 10.12.0.1/31  eth3 10.13.0.2/24
+#
+# abr1's loopback (cost 3) and eth3 (broadcast, cost 7) are in area 1 and
+# are not passive. r1 does not run OSPF on eth3, so abr1 has no neighbor
+# there and describes it as a stub link.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: nxos-ospf-max-metric
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
+
+  nodes:
+    r0:
+      kind: frr
+      startup-config: configs/r0.conf
+    abr1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/abr1.cfg
+    abr2:
+      kind: frr
+      startup-config: configs/abr2.conf
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+
+  links:
+    - endpoints: ["r0:eth1", "abr1:eth1"]
+      mtu: 1500
+    - endpoints: ["r0:eth2", "abr2:eth1"]
+      mtu: 1500
+    - endpoints: ["abr1:eth2", "r1:eth1"]
+      mtu: 1500
+    - endpoints: ["abr2:eth2", "r1:eth2"]
+      mtu: 1500
+    - endpoints: ["abr1:eth3", "r1:eth3"]
+      mtu: 1500
