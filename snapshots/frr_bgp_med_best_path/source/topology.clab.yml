@@ -1,13 +1,18 @@
-# Four FRR routers. r1 (AS 64500) is the router under test. r2 and r3 are its
-# iBGP peers, r4 (AS 64496) is its eBGP peer. Each peer originates prefixes
-# and sets an AS path and a MED on them, so that r1 has two paths per prefix
-# that differ in MED. r1 advertises nothing.
+# Six FRR routers. r1, r5 and r6 (AS 64500) are the routers under test. r2
+# and r3 are iBGP peers of r1 and r5; r2 is also an iBGP peer of r6. r4
+# (AS 64496) is the eBGP peer of r1 and r6. Each peer originates prefixes
+# and sets an AS path and a MED on them, so that the router under test has
+# two paths per prefix that differ in MED. r1, r5 and r6 advertise nothing.
 #
 #   r1 eth1 -- r2 eth1   10.0.12.0/31   iBGP
 #   r1 eth2 -- r3 eth1   10.0.13.0/31   iBGP
 #   r1 eth3 -- r4 eth1   10.0.14.0/31   eBGP
+#   r5 eth1 -- r2 eth2   10.0.25.0/31   iBGP
+#   r5 eth2 -- r3 eth2   10.0.35.0/31   iBGP
+#   r6 eth1 -- r2 eth3   10.0.26.0/31   iBGP
+#   r6 eth2 -- r4 eth2   10.0.46.0/31   eBGP
 #
-# The README lists the prefixes and the path r1 selects for each.
+# The README lists the prefixes and the path each router under test selects.
 #
 # Links use the Linux default MTU of 1500 rather than containerlab's 9500.
 
@@ -33,6 +38,12 @@ topology:
     r4:
       kind: frr
       startup-config: configs/r4.conf
+    r5:
+      kind: frr
+      startup-config: configs/r5.conf
+    r6:
+      kind: frr
+      startup-config: configs/r6.conf
 
   links:
     - endpoints: ["r1:eth1", "r2:eth1"]
@@ -40,4 +51,12 @@ topology:
     - endpoints: ["r1:eth2", "r3:eth1"]
       mtu: 1500
     - endpoints: ["r1:eth3", "r4:eth1"]
+      mtu: 1500
+    - endpoints: ["r5:eth1", "r2:eth2"]
+      mtu: 1500
+    - endpoints: ["r5:eth2", "r3:eth2"]
+      mtu: 1500
+    - endpoints: ["r6:eth1", "r2:eth3"]
+      mtu: 1500
+    - endpoints: ["r6:eth2", "r4:eth2"]
       mtu: 1500

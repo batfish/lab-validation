@@ -8,6 +8,18 @@ checks:
   - type: bgp_peer_established
     node: r1
     neighbor: 10.0.14.1
+  - type: bgp_peer_established
+    node: r5
+    neighbor: 10.0.25.1
+  - type: bgp_peer_established
+    node: r5
+    neighbor: 10.0.35.1
+  - type: bgp_peer_established
+    node: r6
+    neighbor: 10.0.26.1
+  - type: bgp_peer_established
+    node: r6
+    neighbor: 10.0.46.1
   # The path r1 selects for each prefix.
   - type: route_next_hops
     description: MED is compared before eBGP over iBGP; the iBGP path from r2 has the lower MED
@@ -27,3 +39,17 @@ checks:
     table: default
     prefix: 192.0.2.192/26
     next_hops: [10.0.14.1]
+  # The path r5 selects.
+  - type: route_next_hops
+    description: neighbor ASes differ so the MED is not compared; r2 has the lower router ID
+    node: r5
+    table: default
+    prefix: 192.0.2.0/26
+    next_hops: [10.0.25.1]
+  # The path r6 selects.
+  - type: route_next_hops
+    description: neighbor ASes differ so the MED is not compared; the eBGP path from r4 wins
+    node: r6
+    table: default
+    prefix: 198.51.100.0/26
+    next_hops: [10.0.46.1]
