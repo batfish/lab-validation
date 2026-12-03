@@ -6,8 +6,10 @@ import json
 import re
 from pathlib import Path
 
+from netmiko import BaseConnection
+
 from lab_builder.config import DynamicCommandGroup, command_to_filename
-from lab_builder.device import run_command
+from lab_builder.device import connect
 from lab_builder.models import CollectedData, NodeInfo
 
 
@@ -17,31 +19,55 @@ def collect_node(node: NodeInfo, output_dir: Path) -> CollectedData:
     Saves each command output to a file matching the lab-validation naming convention.
     First runs the profile's static ``show_commands``, then expands any
     ``dynamic_command_groups`` (device-driven per-instance state, e.g. SR OS
-    VPRNs) into concrete commands and collects those too.
+    VPRNs) into concrete commands and collects those too. All commands share
+    one SSH session.
     """
     node_dir = output_dir / node.name
     node_dir.mkdir(parents=True, exist_ok=True)
 
     result = CollectedData(node=node.name, output_dir=node_dir)
 
-    for command in node.profile.show_commands:
-        _collect_command(node, node_dir, command, result)
+    try:
+        conn = connect(node)
+    except Exception as e:
+        result.errors.append(f"connect: {e}")
+        print(f"  {node.name}: FAILED to connect - {e}")
+        return result
 
-    for group in node.profile.dynamic_command_groups:
-        for command in _expand_dynamic_group(node, group, result):
-            _collect_command(node, node_dir, command, result)
+    try:
+        for command in node.profile.session_commands:
+            try:
+                conn.send_command(command, read_timeout=60)
+            except Exception as e:
+                result.errors.append(f"{command}: {e}")
+                print(f"  {node.name}: FAILED {command} - {e}")
+                return result
+
+        for command in node.profile.show_commands:
+            _collect_command(conn, node, node_dir, command, result)
+
+        for group in node.profile.dynamic_command_groups:
+            for command in _expand_dynamic_group(conn, node, group, result):
+                _collect_command(conn, node, node_dir, command, result)
+    finally:
+        conn.disconnect()
 
     return result
 
 
 def _collect_command(
-    node: NodeInfo, node_dir: Path, command: str, result: CollectedData
+    conn: BaseConnection,
+    node: NodeInfo,
+    node_dir: Path,
+    command: str,
+    result: CollectedData,
 ) -> str | None:
     """Run one command, write its output, and record it. Returns the output."""
     filename = command_to_filename(command)
     filepath = node_dir / filename
     try:
-        output = run_command(node, command, timeout=60)
+        output = conn.send_command(command, read_timeout=60)
+        assert isinstance(output, str)
         filepath.write_text(output)
         result.files.append(filename)
         print(f"  {node.name}: collected {filename}")
@@ -54,7 +80,10 @@ def _collect_command(
 
 
 def _expand_dynamic_group(
-    node: NodeInfo, group: DynamicCommandGroup, result: CollectedData
+    conn: BaseConnection,
+    node: NodeInfo,
+    group: DynamicCommandGroup,
+    result: CollectedData,
 ) -> list[str]:
     """Run a group's discovery command and expand its templates per instance.
 
@@ -65,7 +94,7 @@ def _expand_dynamic_group(
     instances simply collects nothing extra.
     """
     node_dir = result.output_dir
-    output = _collect_command(node, node_dir, group.discovery_command, result)
+    output = _collect_command(conn, node, node_dir, group.discovery_command, result)
     if output is None:
         return []
 

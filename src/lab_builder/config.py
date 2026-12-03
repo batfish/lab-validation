@@ -55,6 +55,8 @@ class VendorProfile:
     # Device port-number step per containerlab ethN (SONiC numbers
     # front-panel ports by lane: Ethernet0, Ethernet4, ...).
     interface_stride: int = 1
+    # Run once per collection session before show_commands; output discarded.
+    session_commands: list[str] = field(default_factory=list)
     show_commands: list[str] = field(default_factory=list)
     # Device-driven command expansion run after show_commands (see
     # DynamicCommandGroup). Empty for vendors whose per-instance state is
@@ -306,6 +308,76 @@ CISCO_CSR1000V = VendorProfile(
     boot_timeout_seconds=900,
 )
 
+# Cisco IOS XR under vrnetlab: cisco_xrv (IOS XRv) and cisco_xrv9k (IOS
+# XRv 9000). Data links start at GigabitEthernet0/0/0/0. Filenames match the
+# existing IOS-XR snapshots that IosXrValidator reads.
+# IOS XR prints a timestamp line before each command's output; the
+# IosXrValidator parsers expect output without it.
+IOSXR_SESSION_COMMANDS = ["terminal exec prompt no-timestamp"]
+
+IOSXR_SHOW_COMMANDS = [
+    "show running-config",
+    "show version",
+    "show interfaces",
+    "show route",
+    "show route vrf all",
+    "show bgp all all",
+    "show bgp all all neighbors",
+    "show ospf neighbor",
+]
+
+CISCO_XRV = VendorProfile(
+    name="iosxr",
+    containerlab_kind="cisco_xrv",
+    default_username="clab",
+    default_password="clab@123",
+    netmiko_device_type="cisco_xr",
+    interface_prefix="GigabitEthernet0/0/0/",
+    interface_offset=0,  # eth1 -> GigabitEthernet0/0/0/0, ...
+    session_commands=IOSXR_SESSION_COMMANDS,
+    show_commands=IOSXR_SHOW_COMMANDS,
+    config_command="show running-config",
+    boot_timeout_seconds=900,
+)
+
+CISCO_XRV9K = VendorProfile(
+    name="iosxr",
+    containerlab_kind="cisco_xrv9k",
+    default_username="clab",
+    default_password="clab@123",
+    netmiko_device_type="cisco_xr",
+    interface_prefix="GigabitEthernet0/0/0/",
+    interface_offset=0,
+    session_commands=IOSXR_SESSION_COMMANDS,
+    show_commands=IOSXR_SHOW_COMMANDS,
+    config_command="show running-config",
+    boot_timeout_seconds=1200,
+)
+
+# Cisco ASAv under vrnetlab. Management0/0 is the management interface;
+# data links start at GigabitEthernet0/0. The bootstrap config sets the
+# enable password to the login password.
+CISCO_ASAV = VendorProfile(
+    name="asa",
+    containerlab_kind="cisco_asav",
+    default_username="admin",
+    default_password="CiscoAsa1!",
+    netmiko_device_type="cisco_asa",
+    interface_prefix="GigabitEthernet0/",
+    interface_offset=0,  # eth1 -> GigabitEthernet0/0, ...
+    show_commands=[
+        "show running-config",
+        "show version",
+        "show interface",
+        "show route",
+        "show bgp",
+        "show bgp neighbors",
+        "show ospf neighbor",
+    ],
+    config_command="show running-config",
+    boot_timeout_seconds=900,
+)
+
 AOSCX = VendorProfile(
     name="aoscx",
     containerlab_kind="aruba_aoscx",
@@ -410,6 +482,9 @@ VENDOR_PROFILES: dict[str, VendorProfile] = {
     "arista_ceos": ARISTA_CEOS,
     "cisco_n9kv": CISCO_N9KV,
     "cisco_csr1000v": CISCO_CSR1000V,
+    "cisco_xrv": CISCO_XRV,
+    "cisco_xrv9k": CISCO_XRV9K,
+    "cisco_asav": CISCO_ASAV,
     "nokia_srsim": NOKIA_SRSIM,
     "aruba_aoscx": AOSCX,
     "sonic-vm": SONIC_VM,

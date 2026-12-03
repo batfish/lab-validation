@@ -89,7 +89,15 @@ def _node(output_by_command: dict[str, str], monkeypatch) -> NodeInfo:
 
     monkeypatch.setattr(health, "run_command", fake_run)
     monkeypatch.setattr(validate, "run_command", fake_run)
-    monkeypatch.setattr(collector, "run_command", fake_run)
+
+    class FakeConnection:
+        def send_command(self, command: str, read_timeout: int = 60) -> str:
+            return output_by_command[command]
+
+        def disconnect(self) -> None:
+            pass
+
+    monkeypatch.setattr(collector, "connect", lambda node: FakeConnection())
     return NodeInfo(
         name="r1",
         kind="cisco_csr1000v",

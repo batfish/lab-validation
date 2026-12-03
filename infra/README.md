@@ -15,6 +15,44 @@ install it, and caches the result in S3. Startup configs are IOS CLI;
 vrnetlab prepends a bootstrap that creates the `admin` user and puts
 GigabitEthernet1 in the `clab-mgmt` VRF.
 
+Cisco IOS XR uses the `cisco_xrv` (IOS XRv) and `cisco_xrv9k` (IOS XRv 9000) kinds, and Cisco ASA the `cisco_asav` kind. Place the qcow2 in
+`infra/images/` and upload it. Tested images, with md5 sums matching the
+GNS3 registry ([cisco-iosxrv](https://github.com/GNS3/gns3-registry/blob/master/appliances/cisco-iosxrv.gns3a),
+[cisco-iosxrv9k](https://github.com/GNS3/gns3-registry/blob/286126f/appliances/cisco-iosxrv9k.gns3a),
+[cisco-asav](https://github.com/GNS3/gns3-registry/blob/ddfa4ae/appliances/cisco-asav.gns3a)):
+
+| File                         | md5                                |
+| ---------------------------- | ---------------------------------- |
+| `iosxrv-k9-demo-6.0.1.qcow2` | `0831ecf43628eccb752ebb275de9a62a` |
+| `xrv9k-fullk9-x-6.0.1.qcow2` | `e20d046807075046c35b6ce7d6766a7f` |
+| `asav952-204.qcow2`          | `73a1126283de6b70c4cc12edfc46d547` |
+
+ec2-setup.sh only picks up files ending in `.qcow2`, so rename the XRv9k
+image from its GNS3 name, `xrv9k-fullk9-x.qcow2-6.0.1`. vrnetlab's
+`cisco/xrv` builds from a vmdk; ec2-setup.sh converts the qcow2 first.
+The images are tagged `vrnetlab/cisco_xrv:6.0.1`,
+`vrnetlab/cisco_xrv9k:6.0.1`, and `vrnetlab/cisco_asav:952-204`.
+
+These images are older than the versions vrnetlab is tested with, so
+ec2-setup.sh patches vrnetlab's `launch.py` before building them:
+
+- ASAv 9.5 has a blank enable password and no prompt to set one, no ECDSA
+  host keys, and no `dh-group14-sha256` key exchange.
+- XRv 6.0.1 boots with an `admin`/`admin` user instead of prompting for a
+  root-system user. The bootstrap logs in with it and creates the
+  containerlab user.
+- XRv9k 6.0.1 can put MgmtEth on one of vrnetlab's virtio dummy NICs
+  instead of the e1000 management NIC; the patch makes them e1000.
+
+XRv 6.0.1 kernel-crashes at boot under vrnetlab's default `-cpu host` on
+m8i instances. Set `QEMU_CPU: qemu64` on each `cisco_xrv` node (see
+containerlab's [vrnetlab qemu tuning](https://containerlab.dev/manual/vrnetlab/#tuning-qemu-parameters)).
+IOS XR 6.0.1 offers only `diffie-hellman-group1-sha1` for SSH key
+exchange, which paramiko 5 dropped, so ec2-setup.sh installs paramiko 4.
+XRv also refuses an SSH session opened within about a second of the
+previous one closing; lab_builder retries those and collects each node
+over one session. `examples/xr-asa-ebgp/` is a working topology.
+
 Aruba AOS-CX uses the `aruba_aoscx` containerlab kind and the upstream
 vrnetlab wrapper. See `examples/aoscx-vrnetlab/` for the image build, S3
 cache, deployment, convergence, and collection workflow.
@@ -500,6 +538,38 @@ Run on EC2 as `PYTHONPATH=src python3 -m lab_builder <command>`:
 The collector runs `show ip route vrf <name>` for each VRF in `show vrf`,
 including `clab-mgmt`.
 
+### Cisco IOS XR (XRv, XRv9k)
+
+| Command                      | Goes to           | Purpose              |
+| ---------------------------- | ----------------- | -------------------- |
+| `show running-config`        | `configs/<node>/` | Device config        |
+| `show version`               | `show/<node>/`    | Software version     |
+| `show interfaces`            | `show/<node>/`    | Interface properties |
+| `show route`                 | `show/<node>/`    | Global routing table |
+| `show route vrf all`         | `show/<node>/`    | All VRF routes       |
+| `show bgp all all`           | `show/<node>/`    | BGP routes, all AFs  |
+| `show bgp all all neighbors` | `show/<node>/`    | BGP peer details     |
+| `show ospf neighbor`         | `show/<node>/`    | OSPF status          |
+
+The collector first runs `terminal exec prompt no-timestamp`; the
+IosXrValidator parsers do not accept the timestamp line. eth1 maps to
+GigabitEthernet0/0/0/0. health-check covers BGP only.
+
+### Cisco ASA (ASAv)
+
+| Command               | Goes to           | Purpose              |
+| --------------------- | ----------------- | -------------------- |
+| `show running-config` | `configs/<node>/` | Device config        |
+| `show version`        | `show/<node>/`    | Software version     |
+| `show interface`      | `show/<node>/`    | Interface properties |
+| `show route`          | `show/<node>/`    | Routing table        |
+| `show bgp`            | `show/<node>/`    | BGP routes           |
+| `show bgp neighbors`  | `show/<node>/`    | BGP peer details     |
+| `show ospf neighbor`  | `show/<node>/`    | OSPF status          |
+
+eth1 maps to GigabitEthernet0/0; Management0/0 is management. There is no
+ASA validator in lab_validation yet. health-check covers BGP only.
+
 ### Nokia SR OS (SR-SIM)
 
 SR OS runs MD-CLI. It does NOT support Junos-style `show … | display json`, but it
@@ -613,8 +683,9 @@ For spot pricing (~70% cheaper), add `--spot`.
 --timeout-hours N      Auto-terminate after N hours (default: 4)
 --spot                 Request spot instance
 --images FILTER        Comma-separated list of images to load (default: all)
-                       Available: aoscx, ceos, csr1000v, vjunos-router, vjunos-switch,
-                       vjunos-evolved, nxos, sonic, srsim, all
+                       Available: aoscx, asav, ceos, csr1000v, xrv, xrv9k,
+                       vjunos-router, vjunos-switch, vjunos-evolved, nxos,
+                       sonic, srsim, all
 ```
 
 For example, `--images ceos` loads only the Arista cEOS image, skipping
@@ -658,19 +729,22 @@ Labs whose image comes from a public registry need no S3 images: the
 
 ## Supported Vendor Profiles
 
-| containerlab kind       | Vendor              | Default creds     | Boot time | KVM required |
-| ----------------------- | ------------------- | ----------------- | --------- | ------------ |
-| `juniper_vjunosrouter`  | Junos (MX)          | admin / admin@123 | 5-10 min  | Yes          |
-| `juniper_vjunosswitch`  | Junos (QFX)         | admin / admin@123 | 5-10 min  | Yes          |
-| `juniper_vjunosevolved` | Junos Evolved (PTX) | admin / admin@123 | ~15 min   | Yes          |
-| `juniper_crpd`          | Junos cRPD          | root / clab123    | ~1 min    | No           |
-| `arista_ceos`           | Arista EOS          | admin / admin     | ~1 min    | No           |
-| `cisco_n9kv`            | Cisco NX-OS (N9Kv)  | admin / admin     | 5-10 min  | Yes          |
-| `cisco_csr1000v`        | Cisco IOS-XE        | admin / admin     | ~2 min    | Yes          |
-| `nokia_srsim`           | Nokia SR OS (SR-1)  | admin / admin     | ~2 min    | No\*         |
-| `aruba_aoscx`           | Aruba AOS-CX        | admin / admin     | ~2 min    | Yes          |
-| `sonic-vm`              | SONiC (VS)          | admin / admin     | ~2 min    | Yes          |
-| `frr`                   | FRRouting           | root / SSH key    | ~10 s     | No           |
+| containerlab kind       | Vendor              | Default creds      | Boot time | KVM required |
+| ----------------------- | ------------------- | ------------------ | --------- | ------------ |
+| `juniper_vjunosrouter`  | Junos (MX)          | admin / admin@123  | 5-10 min  | Yes          |
+| `juniper_vjunosswitch`  | Junos (QFX)         | admin / admin@123  | 5-10 min  | Yes          |
+| `juniper_vjunosevolved` | Junos Evolved (PTX) | admin / admin@123  | ~15 min   | Yes          |
+| `juniper_crpd`          | Junos cRPD          | root / clab123     | ~1 min    | No           |
+| `arista_ceos`           | Arista EOS          | admin / admin      | ~1 min    | No           |
+| `cisco_n9kv`            | Cisco NX-OS (N9Kv)  | admin / admin      | 5-10 min  | Yes          |
+| `cisco_csr1000v`        | Cisco IOS-XE        | admin / admin      | ~2 min    | Yes          |
+| `cisco_xrv`             | Cisco IOS XR (XRv)  | clab / clab@123    | ~3 min    | Yes          |
+| `cisco_xrv9k`           | Cisco IOS XR (9000) | clab / clab@123    | ~7 min    | Yes          |
+| `cisco_asav`            | Cisco ASA           | admin / CiscoAsa1! | ~3 min    | Yes          |
+| `nokia_srsim`           | Nokia SR OS (SR-1)  | admin / admin      | ~2 min    | No\*         |
+| `aruba_aoscx`           | Aruba AOS-CX        | admin / admin      | ~2 min    | Yes          |
+| `sonic-vm`              | SONiC (VS)          | admin / admin      | ~2 min    | Yes          |
+| `frr`                   | FRRouting           | root / SSH key     | ~10 s     | No           |
 
 \* SR-SIM is a native container, but the install guide specifies Intel x86
 and will not boot on ARM. Our default m8i instances satisfy this.

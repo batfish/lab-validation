@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 
 from netmiko import ConnectHandler
-from netmiko.exceptions import NetmikoAuthenticationException
+from netmiko.exceptions import NetmikoAuthenticationException, NetmikoTimeoutException
 
 from lab_builder.models import NodeInfo
 
@@ -15,14 +15,34 @@ from lab_builder.models import NodeInfo
 SSH_KEY_FILE = Path.home() / ".ssh" / "id_ed25519"
 
 
+# IOS XRv 6.0.1 closes an SSH session opened within about a second of the
+# previous one closing, before sending its banner.
+BANNER_RETRIES = 3
+BANNER_RETRY_DELAY = 2
+
+
 def connect(node: NodeInfo, timeout: int = 30) -> ConnectHandler:
     """Create a netmiko SSH connection to a node."""
+    for attempt in range(1, BANNER_RETRIES + 1):
+        try:
+            return _connect_once(node, timeout)
+        except NetmikoTimeoutException as e:
+            if "SSH protocol banner" not in str(e) or attempt == BANNER_RETRIES:
+                raise
+            time.sleep(BANNER_RETRY_DELAY)
+    raise AssertionError("unreachable")
+
+
+def _connect_once(node: NodeInfo, timeout: int) -> ConnectHandler:
     return ConnectHandler(
         device_type=node.profile.netmiko_device_type,
         host=node.management_ip,
         port=node.ssh_port,
         username=node.username,
         password=node.password,
+        # ASA enters privileged mode with the enable password, which the
+        # vrnetlab bootstrap sets to the login password.
+        secret=node.password,
         use_keys=node.profile.ssh_use_keys,
         key_file=str(SSH_KEY_FILE) if node.profile.ssh_use_keys else None,
         timeout=timeout,
