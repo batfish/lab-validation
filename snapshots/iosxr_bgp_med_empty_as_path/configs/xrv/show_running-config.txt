@@ -1,0 +1,64 @@
+
+Building configuration...
+!! IOS XR Configuration 6.0.1
+!! Last configuration change at Thu Dec  3 22:42:52 2026 by admin
+!
+hostname xrv
+username clab
+ group root-system
+ group cisco-support
+ secret 5 $1$wKDb$IJB9h3FMvAnZzNj6KYFvR1
+!
+vrf clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ address-family ipv4 unicast
+ !
+ address-family ipv6 unicast
+ !
+!
+interface MgmtEth0/0/CPU0/0
+ description Containerlab management interface
+ vrf clab-mgmt
+ ipv4 address 10.0.0.15 255.255.255.0
+ ipv6 address 2001:db8::2/64
+!
+interface GigabitEthernet0/0/0/0
+ ipv4 address 10.1.1.0 255.255.255.254
+!
+interface GigabitEthernet0/0/0/1
+ ipv4 address 10.1.2.0 255.255.255.254
+!
+router static
+ vrf clab-mgmt
+  address-family ipv4 unicast
+   0.0.0.0/0 10.0.0.2
+  !
+  address-family ipv6 unicast
+   ::/0 2001:db8::1
+  !
+ !
+!
+router bgp 65000
+ bgp router-id 10.255.0.11
+ address-family ipv4 unicast
+ !
+ neighbor 10.1.1.1
+  remote-as 65000
+  address-family ipv4 unicast
+  !
+ !
+ neighbor 10.1.2.1
+  remote-as 65000
+  address-family ipv4 unicast
+  !
+ !
+!
+xml agent tty
+!
+netconf-yang agent
+ ssh
+!
+ssh server v2
+ssh server vrf clab-mgmt
+ssh server netconf vrf clab-mgmt
+end

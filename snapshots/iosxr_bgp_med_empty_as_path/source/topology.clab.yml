@@ -1,0 +1,39 @@
+# XR MED comparison between two iBGP paths with empty AS paths.
+#   xrv   eth1 -- frr-a eth1  10.1.1.0/31     xrv9k eth1 -- frr-a eth2  10.2.1.0/31
+#   xrv   eth2 -- frr-b eth1  10.1.2.0/31     xrv9k eth2 -- frr-b eth2  10.2.2.0/31
+# All AS 65000. frr-a (router-id 10.255.0.9) sends MED 50, frr-b
+# (router-id 10.255.0.2) sends MED 100, for 192.0.2.0/24 (empty AS path)
+# and 198.51.100.0/24 (AS path 64999).
+name: iosxr-bgp-med-empty-as-path
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+  nodes:
+    xrv:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xrv.cfg
+      env:
+        QEMU_CPU: qemu64
+    xrv9k:
+      kind: cisco_xrv9k
+      image: vrnetlab/cisco_xrv9k:6.0.1
+      startup-config: configs/xrv9k.cfg
+    frr-a:
+      kind: frr
+      startup-config: configs/frr-a.conf
+    frr-b:
+      kind: frr
+      startup-config: configs/frr-b.conf
+  links:
+    - endpoints: ["xrv:eth1", "frr-a:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv:eth2", "frr-b:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv9k:eth1", "frr-a:eth2"]
+      mtu: 1500
+    - endpoints: ["xrv9k:eth2", "frr-b:eth2"]
+      mtu: 1500
