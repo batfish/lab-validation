@@ -57,21 +57,13 @@ FRR's selection (`show bgp vrf all ipv4 unicast json`, field
 | r5     | 192.0.2.0/26    | r2, MED 100        | Router ID: neighbor ASes differ, so the MED is not compared |
 | r6     | 198.51.100.0/26 | r4 (eBGP), MED 100 | Peer Type: neighbor ASes differ, so the MED is not compared |
 
-Batfish disagrees on two prefixes. Each is on its own router, so each
-router's sickbay entries name one issue:
+Before batfish/batfish#10534, Batfish selected r4 on r1 for 192.0.2.64/26
+(batfish/batfish#10525) and r3 on r5 for 192.0.2.0/26
+(batfish/batfish#10260). r6 guards the combination: fixing #10525 without
+#10260 makes Batfish select r2 there.
 
-- r1, 192.0.2.64/26: Batfish selects r4. It prefers eBGP over iBGP before it
-  compares the MEDs (batfish/batfish#10525).
-- r5, 192.0.2.0/26: Batfish selects r3. It compares the MEDs of paths from
-  different neighbor ASes (batfish/batfish#10260).
-
-r6 agrees today only because Batfish prefers eBGP over iBGP before it
-compares the MEDs, so r6 is not sickbayed. Fixing #10525 without #10260
-makes Batfish select r2 there, and r6's tests fail.
-
-`test_bgp_rib_routes` and `test_main_rib_routes` are sickbayed on r1 for
-#10525 and on r5 for #10260. `checks.yaml` verifies the next hop each router
-under test installs for each prefix.
+`checks.yaml` verifies the next hop each router under test installs for each
+prefix.
 
 Interface properties are sickbayed for the loopback bandwidth mismatch in
 batfish/lab-validation#43.
