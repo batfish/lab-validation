@@ -34,12 +34,11 @@ Both XR routers select the path from frr-a for both prefixes.
 `show bgp 192.0.2.0/24 bestpath-compare` reports "best of local AS" for
 it and "Higher MED than best path (path #1)" for the path from frr-b.
 
-Batfish (75d221fcb5) selects the path from frr-b for 192.0.2.0/24: its
-IOS-XR default does not compare MED between paths with empty AS paths
-(batfish/batfish#10559). 198.51.100.0/24 is a control that both compare.
+Batfish before batfish/batfish#10560 selected the path from frr-b for
+192.0.2.0/24: its IOS-XR default did not compare MED between paths with
+empty AS paths (batfish/batfish#10559). 198.51.100.0/24 is a control
+that both compare.
 
-`test_bgp_rib_routes` and `test_main_rib_routes` on both XR routers are
-sickbayed for batfish/batfish#10559, and `test_interface_properties` on
-the FRR nodes for batfish/lab-validation#43. `checks.yaml` verifies the
-four iBGP sessions from the FRR side, since `validate` has no IOS XR
-checks.
+`test_interface_properties` on the FRR nodes is sickbayed for
+batfish/lab-validation#43. `checks.yaml` verifies the four iBGP sessions
+from the FRR side, since `validate` has no IOS XR checks.
