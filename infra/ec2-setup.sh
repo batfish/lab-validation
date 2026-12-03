@@ -115,6 +115,12 @@ classify_image() {
             image_tag="vjunos-switch"
             image_grep="junos"
             dest="/home/ubuntu/vrnetlab/juniper/vjunosswitch" ;;
+        csr1000v*)
+            # vrnetlab boots the VM once at build time (--install), so the
+            # build needs KVM. Tag: vrnetlab/cisco_csr1000v:<version>.
+            image_tag="csr1000v"
+            image_grep="csr1000v"
+            dest="/home/ubuntu/vrnetlab/cisco/csr1000v" ;;
         nexus9300v*|nexus9500v*|nxosv*|n9kv*|*nxos*)
             image_tag="nxos"
             image_grep="n9kv|nxos"

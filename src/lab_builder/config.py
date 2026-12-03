@@ -26,14 +26,17 @@ class DynamicCommandGroup:
     names itself.
     """
 
-    # Command whose JSON output enumerates the instances (run once).
+    # Command whose output enumerates the instances (run once).
     discovery_command: str
-    # Top-level JSON key holding the list of instance objects.
-    discovery_json_key: str
-    # Field in each instance object that holds the instance name.
-    name_field: str
     # Per-instance command templates; "{name}" is replaced with each name.
     command_templates: list[str]
+    # Top-level JSON key holding the list of instance objects.
+    discovery_json_key: str = ""
+    # Field in each instance object that holds the instance name.
+    name_field: str = ""
+    # For text output: a multiline regex whose first group is an instance
+    # name. When set, the discovery output is not parsed as JSON.
+    discovery_regex: str = ""
 
 
 @dataclass(frozen=True)
@@ -266,6 +269,43 @@ CISCO_N9KV = VendorProfile(
     boot_timeout_seconds=900,
 )
 
+# Cisco CSR1000v (IOS-XE) under vrnetlab. GigabitEthernet1 is the
+# management interface, in the clab-mgmt VRF that vrnetlab's bootstrap
+# config creates; data links start at GigabitEthernet2. Filenames match the
+# existing IOS-XE snapshots that IosValidator reads.
+CISCO_CSR1000V = VendorProfile(
+    name="iosxe",
+    containerlab_kind="cisco_csr1000v",
+    default_username="admin",
+    default_password="admin",
+    netmiko_device_type="cisco_xe",
+    interface_prefix="GigabitEthernet",
+    interface_offset=2,  # eth1 -> GigabitEthernet2, eth2 -> GigabitEthernet3, ...
+    show_commands=[
+        "show running-config",
+        "show version",
+        "show interfaces",
+        "show ip route",
+        "show ip bgp all",
+        "show ip bgp all neighbor",
+        "show ip ospf neighbor",
+        "show clns neighbors",
+    ],
+    # IosValidator reads show_ip_route_vrf_<name>.txt for each VRF listed in
+    # show_vrf.txt. "show vrf" has no JSON form on IOS-XE 17.3. The header
+    # and VRF rows are indented two spaces, interface continuation lines
+    # further.
+    dynamic_command_groups=[
+        DynamicCommandGroup(
+            discovery_command="show vrf",
+            command_templates=["show ip route vrf {name}"],
+            discovery_regex=r"^  (?!Name\s)(\S+)\s+\S",
+        ),
+    ],
+    config_command="show running-config",
+    boot_timeout_seconds=900,
+)
+
 AOSCX = VendorProfile(
     name="aoscx",
     containerlab_kind="aruba_aoscx",
@@ -369,6 +409,7 @@ VENDOR_PROFILES: dict[str, VendorProfile] = {
     "juniper_crpd": CRPD,
     "arista_ceos": ARISTA_CEOS,
     "cisco_n9kv": CISCO_N9KV,
+    "cisco_csr1000v": CISCO_CSR1000V,
     "nokia_srsim": NOKIA_SRSIM,
     "aruba_aoscx": AOSCX,
     "sonic-vm": SONIC_VM,

@@ -669,3 +669,60 @@ For address family: MVPNv4 Unicast
             ),
         ),
     )
+
+
+def test_parse_show_bgp_all_vrf_multiple_paths() -> None:
+    # IOS-XE 17.3 (CSR1000v); the second path's line has no network.
+    records = parse_show_bgp_all(
+        """\
+For address family: VPNv4 Unicast
+
+BGP table version is 4, local router ID is 10.255.0.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,
+              x best-external, a additional-path, c RIB-compressed,
+              t secondary path, L long-lived-stale,
+Origin codes: i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 65001:1 (default for vrf tenant)
+ *>   203.0.113.0      10.1.20.2               10             0 65103 i
+ *                     10.1.10.2              100             0 65102 i
+
+For address family: IPv4 Multicast
+
+"""
+    )
+    assert records[0] == IosBgpAddressFamily(
+        name="VPNv4 Unicast",
+        router_id="10.255.0.1",
+        vrfs=(
+            IosBgpVrf(
+                name="tenant",
+                route_distinguisher="65001:1",
+                routes=(
+                    IosBgpRoute(
+                        network="203.0.113.0/24",
+                        next_hop_ip="10.1.20.2",
+                        best_path=True,
+                        metric=10,
+                        local_preference=100,
+                        weight=0,
+                        as_path=(65103,),
+                        origin_type="i",
+                    ),
+                    IosBgpRoute(
+                        network="203.0.113.0/24",
+                        next_hop_ip="10.1.10.2",
+                        best_path=False,
+                        metric=100,
+                        local_preference=100,
+                        weight=0,
+                        as_path=(65102,),
+                        origin_type="i",
+                    ),
+                ),
+            ),
+        ),
+    )

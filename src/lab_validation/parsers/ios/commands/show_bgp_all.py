@@ -218,7 +218,11 @@ def _af_table_routes_default_vrf() -> ParserElement:
 def _af_table_routes_vrf() -> ParserElement:
     return Group(
         _af_table_routes_vrf_rd().set_results_name("vrf_info")
-        + ZeroOrMore(_af_table_routes_vrf_route()).set_results_name("routes")
+        + ZeroOrMore(
+            MatchFirst(
+                [_af_table_routes_vrf_route(), _af_table_routes_vrf_multi_route()]
+            )
+        ).set_results_name("routes")
     )
 
 

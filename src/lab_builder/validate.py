@@ -6,6 +6,7 @@ is actually demonstrating the intended behavior before collection.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 import time
@@ -16,7 +17,11 @@ from typing import Any
 import yaml
 
 from lab_builder.device import run_command
-from lab_builder.health import FRR_BGP_SUMMARY_COMMAND
+from lab_builder.health import (
+    FRR_BGP_SUMMARY_COMMAND,
+    IOSXE_BGP_NEIGHBOR_COMMAND,
+    iosxe_bgp_neighbor_states,
+)
 from lab_builder.models import NodeInfo
 
 
@@ -946,6 +951,59 @@ def _nxos_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
     return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
 
 
+def _iosxe_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
+    """Check that an IOS-XE interface and its line protocol are up."""
+    try:
+        output = run_command(node, f"show interfaces {interface}")
+    except Exception as e:
+        return CheckResult("interface_up", node.name, False, f"command failed: {e}")
+
+    # IOS-XE 17.3 ends the first line with a space.
+    first = output.strip().splitlines()[0].rstrip() if output.strip() else ""
+    if first == f"{interface} is up, line protocol is up":
+        return CheckResult("interface_up", node.name, True, f"{interface}: up")
+    return CheckResult("interface_up", node.name, False, f"{interface}: {first}")
+
+
+def _iosxe_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
+    """Check that a route to a prefix exists in an IOS-XE routing table.
+
+    *table* is the VRF name, ``default`` for the global table. IOS prints
+    ``Routing entry for <prefix>`` for an installed route and ``% Network not
+    in table`` or ``% Subnet not in table`` otherwise.
+    """
+    network = ipaddress.ip_network(prefix)
+    vrf = "" if table == "default" else f"vrf {table} "
+    command = f"show ip route {vrf}{network.network_address} {network.netmask}"
+    try:
+        output = run_command(node, command)
+    except Exception as e:
+        return CheckResult("route_exists", node.name, False, f"command failed: {e}")
+
+    if f"Routing entry for {prefix}" in output:
+        return CheckResult(
+            "route_exists", node.name, True, f"{prefix} in {table}: found"
+        )
+    return CheckResult(
+        "route_exists", node.name, False, f"{prefix} in {table}: not found"
+    )
+
+
+def _iosxe_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
+    """Check that a BGP peer is Established in every address family on IOS-XE."""
+    check = "bgp_peer_established"
+    try:
+        output = run_command(node, IOSXE_BGP_NEIGHBOR_COMMAND)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    states = iosxe_bgp_neighbor_states(output).get(neighbor)
+    if not states:
+        return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
+    passed = all(s == "Established" for s in states)
+    return CheckResult(check, node.name, passed, f"{neighbor}: {', '.join(states)}")
+
+
 def _aoscx_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     """Check AOS-CX administrative and link state for an interface."""
     try:
@@ -1025,6 +1083,8 @@ def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
         return _arista_check_interface_up(node, interface)
     if node.profile.name == "sros":
         return _sros_check_interface_up(node, interface)
+    if node.profile.name == "iosxe":
+        return _iosxe_check_interface_up(node, interface)
     return _junos_check_interface_up(node, interface)
 
 
@@ -1037,6 +1097,8 @@ def check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
         return _arista_check_route_exists(node, table, prefix)
     if node.profile.name == "nx":
         return _nxos_check_route_exists(node, table, prefix)
+    if node.profile.name == "iosxe":
+        return _iosxe_check_route_exists(node, table, prefix)
     if node.profile.name == "sros":
         return _sros_check_route_exists(node, table, prefix)
     return _junos_check_route_exists(node, table, prefix)
@@ -1051,6 +1113,8 @@ def check_bgp_peer_established(node: NodeInfo, neighbor: str) -> CheckResult:
         return _sros_check_bgp_peer(node, neighbor)
     if node.profile.name == "nx":
         return _nxos_check_bgp_peer(node, neighbor)
+    if node.profile.name == "iosxe":
+        return _iosxe_check_bgp_peer(node, neighbor)
     return _junos_check_bgp_peer(node, neighbor)
 
 
