@@ -46,6 +46,10 @@ IGNORED_IFACE_PATTERNS = (
 
 LOOPBACK_IFACE_PATTERN = re.compile(r"loopback\d+", re.IGNORECASE)
 
+# Device-only VRFs: vrnetlab's management VRF, whose interface Batfish
+# deactivates, and IOS XRv's internal nV satellite VRF.
+IGNORED_VRFS = frozenset({"clab-mgmt", "**nVSatellite"})
+
 
 class IosXrValidator(VendorValidator):
     def __init__(self, device_path: Path) -> None:
@@ -98,6 +102,7 @@ class IosXrValidator(VendorValidator):
             or not r.next_hop_int.startswith("Mgmt")
             or r.backup
         ]
+        real_routes = [r for r in real_routes if r.vrf not in IGNORED_VRFS]
 
         matched_routes = match_pairs(
             real_routes,

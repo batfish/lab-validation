@@ -1,0 +1,14 @@
+# validate has no IOS XR checks, so the sessions are checked from the FRR side.
+checks:
+  - type: bgp_peer_established
+    node: frr-a
+    neighbor: 10.1.1.0
+  - type: bgp_peer_established
+    node: frr-a
+    neighbor: 10.2.1.0
+  - type: bgp_peer_established
+    node: frr-b
+    neighbor: 10.1.2.0
+  - type: bgp_peer_established
+    node: frr-b
+    neighbor: 10.2.2.0

@@ -545,6 +545,35 @@ def test_mgmt_route_skipped() -> None:
     assert IosXrValidator._validate_main_rib_routes(batfish_routes, real_routes) == {}
 
 
+def test_internal_vrf_routes_skipped() -> None:
+    # vrnetlab's management VRF and XRv's internal nV satellite VRF, from
+    # IOS XRv 6.0.1 under containerlab. Batfish deactivates management
+    # interfaces, and the static default has no next-hop interface.
+    real_routes = [
+        IosXrRoute(
+            vrf="clab-mgmt",
+            network="0.0.0.0/0",
+            protocol="static",
+            next_hop_ip="10.0.0.2",
+            admin=1,
+            metric=0,
+            next_hop_int=None,
+            next_hop_vrf=None,
+        ),
+        IosXrRoute(
+            vrf="**nVSatellite",
+            network="10.0.0.1/32",
+            protocol="local",
+            next_hop_ip=None,
+            admin=0,
+            metric=0,
+            next_hop_int="nV-Loopback0",
+            next_hop_vrf=None,
+        ),
+    ]
+    assert IosXrValidator._validate_main_rib_routes([], real_routes) == {}
+
+
 def test_leak_interface_route_match() -> None:
     expected_route = IosXrRoute(
         network="192.168.122.0/24",
