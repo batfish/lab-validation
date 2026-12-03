@@ -1,0 +1,22 @@
+name: xr-asa-ebgp
+topology:
+  nodes:
+    xrv:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xrv.cfg
+      env:
+        # XRv 6.0.1 kernel-crashes on boot under vrnetlab's default
+        # -cpu host on m8i (Granite Rapids) hosts.
+        QEMU_CPU: qemu64
+    xrv9k:
+      kind: cisco_xrv9k
+      image: vrnetlab/cisco_xrv9k:6.0.1
+      startup-config: configs/xrv9k.cfg
+    asa:
+      kind: cisco_asav
+      image: vrnetlab/cisco_asav:952-204
+      startup-config: configs/asa.cfg
+  links:
+    - endpoints: ["xrv:eth1", "xrv9k:eth1"]
+    - endpoints: ["xrv:eth2", "asa:eth1"]

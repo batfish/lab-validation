@@ -287,12 +287,14 @@ def iosxe_bgp_neighbor_states(output: str) -> dict[str, list[str]]:
     """Map each neighbor in IOS-XE 'show ip bgp all neighbor' to its states.
 
     A neighbor configured in several address families appears once per
-    family, so it may have several states.
+    family, so it may have several states. Also parses IOS XR 'show bgp all
+    all neighbors' (no comma after the address) and ASA 'show bgp
+    neighbors'.
     """
     states: dict[str, list[str]] = {}
     neighbor = None
     for line in output.splitlines():
-        m = re.match(r"BGP neighbor is (\S+?),", line)
+        m = re.match(r"BGP neighbor is ([^\s,]+)", line)
         if m:
             neighbor = m.group(1)
             continue
@@ -303,10 +305,16 @@ def iosxe_bgp_neighbor_states(output: str) -> dict[str, list[str]]:
     return states
 
 
-def _iosxe_check_bgp(node: NodeInfo) -> bool | None:
+IOSXR_BGP_NEIGHBOR_COMMAND = "show bgp all all neighbors"
+ASA_BGP_NEIGHBOR_COMMAND = "show bgp neighbors"
+
+
+def _iosxe_check_bgp(
+    node: NodeInfo, command: str = IOSXE_BGP_NEIGHBOR_COMMAND
+) -> bool | None:
     """Check if all BGP neighbors are Established."""
     try:
-        output = run_command(node, IOSXE_BGP_NEIGHBOR_COMMAND, timeout=10)
+        output = run_command(node, command, timeout=10)
     except Exception:
         return False
 
@@ -528,6 +536,10 @@ def _frr_check_ospf(node: NodeInfo) -> bool | None:
 def check_bgp_established(node: NodeInfo) -> bool | None:
     if node.profile.name == "aoscx":
         return None
+    if node.profile.name == "iosxr":
+        return _iosxe_check_bgp(node, IOSXR_BGP_NEIGHBOR_COMMAND)
+    if node.profile.name == "asa":
+        return _iosxe_check_bgp(node, ASA_BGP_NEIGHBOR_COMMAND)
     if node.profile.name in ("sonic", "frr"):
         return _frr_check_bgp(node)
     if node.profile.name == "arista":
@@ -542,7 +554,7 @@ def check_bgp_established(node: NodeInfo) -> bool | None:
 
 
 def check_ospf_full(node: NodeInfo) -> bool | None:
-    if node.profile.name in ("aoscx", "sonic"):
+    if node.profile.name in ("aoscx", "sonic", "iosxr", "asa"):
         return None
     if node.profile.name == "frr":
         return _frr_check_ospf(node)
@@ -558,7 +570,7 @@ def check_ospf_full(node: NodeInfo) -> bool | None:
 
 
 def check_isis_up(node: NodeInfo) -> bool | None:
-    if node.profile.name in ("aoscx", "sonic", "frr"):
+    if node.profile.name in ("aoscx", "sonic", "frr", "iosxr", "asa"):
         return None
     if node.profile.name == "arista":
         return _arista_check_isis(node)
@@ -572,7 +584,17 @@ def check_isis_up(node: NodeInfo) -> bool | None:
 
 
 def check_platform_warnings(node: NodeInfo) -> list[str]:
-    if node.profile.name in ("arista", "nx", "iosxe", "sros", "aoscx", "sonic", "frr"):
+    if node.profile.name in (
+        "arista",
+        "nx",
+        "iosxe",
+        "iosxr",
+        "asa",
+        "sros",
+        "aoscx",
+        "sonic",
+        "frr",
+    ):
         return []
     return _junos_check_platform_warnings(node)
 

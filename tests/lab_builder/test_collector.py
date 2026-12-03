@@ -29,17 +29,41 @@ def _sros_node() -> NodeInfo:
     )
 
 
-def _fake_run_command(responses: dict[str, str]):
-    """Build a run_command stub that returns canned text keyed by command.
+class _FakeConnection:
+    """A netmiko connection stub that answers send_command from a function."""
+
+    def __init__(self, answer) -> None:
+        self._answer = answer
+        self.disconnected = False
+
+    def send_command(self, command: str, read_timeout: int = 60) -> str:
+        return self._answer(command)
+
+    def disconnect(self) -> None:
+        self.disconnected = True
+
+
+def _fake_connect(monkeypatch, answer) -> list[_FakeConnection]:
+    """Patch collector.connect to hand out _FakeConnections answering with
+    ``answer``. Returns the list of connections opened."""
+    opened: list[_FakeConnection] = []
+
+    def _connect(node: NodeInfo) -> _FakeConnection:
+        conn = _FakeConnection(answer)
+        opened.append(conn)
+        return conn
+
+    monkeypatch.setattr(collector, "connect", _connect)
+    return opened
+
+
+def _canned(monkeypatch, responses: dict[str, str]) -> list[_FakeConnection]:
+    """Answer with canned text keyed by command.
 
     Unlisted commands return "{}" (the SR OS empty-state shape), so a test only
     needs to spell out the commands it cares about.
     """
-
-    def _run(node: NodeInfo, command: str, timeout: int = 60) -> str:
-        return responses.get(command, "{}")
-
-    return _run
+    return _fake_connect(monkeypatch, lambda command: responses.get(command, "{}"))
 
 
 def test_collect_node_discovers_and_expands_vprns(tmp_path, monkeypatch) -> None:
@@ -53,7 +77,7 @@ def test_collect_node_discovers_and_expands_vprns(tmp_path, monkeypatch) -> None
         'info json /state service vprn "BLUE" route-table': '{"blue-rt": true}',
         'info json /state service vprn "BLUE" interface *': '{"blue-if": true}',
     }
-    monkeypatch.setattr(collector, "run_command", _fake_run_command(responses))
+    _canned(monkeypatch, responses)
 
     result = collect_node(_sros_node(), tmp_path)
 
@@ -78,7 +102,7 @@ def test_collect_node_no_vprns_collects_no_vprn_files(tmp_path, monkeypatch) -> 
     responses = {
         "info json /state service vprn * oper-service-id": '{"nokia-state:vprn": []}',
     }
-    monkeypatch.setattr(collector, "run_command", _fake_run_command(responses))
+    _canned(monkeypatch, responses)
 
     result = collect_node(_sros_node(), tmp_path)
 
@@ -95,12 +119,12 @@ def test_collect_node_discovery_failure_is_recorded_not_fatal(
 ) -> None:
     # If the discovery command errors, the group expands to nothing and the
     # error is recorded; static commands are unaffected.
-    def _run(node: NodeInfo, command: str, timeout: int = 60) -> str:
+    def _answer(command: str) -> str:
         if "service vprn" in command:
             raise RuntimeError("boom")
         return "{}"
 
-    monkeypatch.setattr(collector, "run_command", _run)
+    _fake_connect(monkeypatch, _answer)
 
     result = collect_node(_sros_node(), tmp_path)
 
@@ -117,7 +141,7 @@ def test_collect_node_unparseable_discovery_yields_no_expansion(
     responses = {
         "info json /state service vprn * oper-service-id": "not json at all",
     }
-    monkeypatch.setattr(collector, "run_command", _fake_run_command(responses))
+    _canned(monkeypatch, responses)
 
     result = collect_node(_sros_node(), tmp_path)
 
@@ -142,14 +166,96 @@ def test_collect_node_no_dynamic_groups(tmp_path, monkeypatch) -> None:
         show_commands=["show version"],
     )
     node = NodeInfo(name="n", kind="x", profile=profile, management_ip="1.2.3.4")
-    monkeypatch.setattr(
-        collector, "run_command", _fake_run_command({"show version": "v1"})
-    )
+    _canned(monkeypatch, {"show version": "v1"})
 
     result = collect_node(node, tmp_path)
 
     assert (tmp_path / "n" / "show_version.txt").read_text() == "v1"
     assert result.files == ["show_version.txt"]
+
+
+def test_collect_node_uses_one_connection(tmp_path, monkeypatch) -> None:
+    # IOS XRv 6.0.1 refuses an SSH session opened within about a second of the
+    # previous one closing, so every command shares one session.
+    opened = _canned(monkeypatch, {})
+
+    result = collect_node(_sros_node(), tmp_path)
+
+    assert len(opened) == 1
+    assert opened[0].disconnected
+    assert len(result.files) > 1
+
+
+def test_collect_node_connect_failure_is_recorded(tmp_path, monkeypatch) -> None:
+    def _connect(node: NodeInfo) -> _FakeConnection:
+        raise RuntimeError("no banner")
+
+    monkeypatch.setattr(collector, "connect", _connect)
+
+    result = collect_node(_sros_node(), tmp_path)
+
+    assert result.files == []
+    assert result.errors == ["connect: no banner"]
+
+
+def test_collect_node_runs_session_commands_first(tmp_path, monkeypatch) -> None:
+    # Session commands (e.g. IOS XR's "terminal exec prompt no-timestamp") run
+    # before the show commands, and their output is not saved.
+    profile = VendorProfile(
+        name="x",
+        containerlab_kind="x",
+        default_username="u",
+        default_password="p",
+        netmiko_device_type="t",
+        interface_prefix="",
+        interface_offset=0,
+        session_commands=["terminal exec prompt no-timestamp"],
+        show_commands=["show version"],
+    )
+    node = NodeInfo(name="n", kind="x", profile=profile, management_ip="1.2.3.4")
+    sent: list[str] = []
+
+    def _answer(command: str) -> str:
+        sent.append(command)
+        return "v1"
+
+    _fake_connect(monkeypatch, _answer)
+
+    result = collect_node(node, tmp_path)
+
+    assert sent == ["terminal exec prompt no-timestamp", "show version"]
+    assert result.files == ["show_version.txt"]
+    assert sorted(p.name for p in (tmp_path / "n").iterdir()) == ["show_version.txt"]
+
+
+def test_collect_node_session_command_failure_is_recorded(
+    tmp_path, monkeypatch
+) -> None:
+    profile = VendorProfile(
+        name="x",
+        containerlab_kind="x",
+        default_username="u",
+        default_password="p",
+        netmiko_device_type="t",
+        interface_prefix="",
+        interface_offset=0,
+        session_commands=["terminal exec prompt no-timestamp"],
+        show_commands=["show version"],
+    )
+    node = NodeInfo(name="n", kind="x", profile=profile, management_ip="1.2.3.4")
+
+    def _answer(command: str) -> str:
+        if command.startswith("terminal"):
+            raise RuntimeError("boom")
+        return "v1"
+
+    opened = _fake_connect(monkeypatch, _answer)
+
+    result = collect_node(node, tmp_path)
+
+    assert result.files == []
+    assert result.errors == ["terminal exec prompt no-timestamp: boom"]
+    assert opened[0].disconnected
 
 
 def test_expanded_filenames_match_validator_glob() -> None:

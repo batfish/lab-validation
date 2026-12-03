@@ -51,7 +51,7 @@ apt-get upgrade -y
 
 # KVM/QEMU tools
 echo "--- Installing KVM/QEMU tools ---"
-apt-get install -y qemu-kvm libvirt-daemon-system virtinst cpu-checker
+apt-get install -y qemu-kvm qemu-utils libvirt-daemon-system virtinst cpu-checker
 
 # Verify KVM
 if [[ -e /dev/kvm ]]; then
@@ -88,7 +88,9 @@ apt-get install -y containerlab
 # Python tools
 echo "--- Installing Python tools ---"
 apt-get install -y python3-pip python3-venv
-pip3 install --break-system-packages --ignore-installed netmiko paramiko PyYAML
+# paramiko 5 drops diffie-hellman-group1-sha1, the only key exchange
+# IOS XR 6.0.1 offers.
+pip3 install --break-system-packages --ignore-installed netmiko "paramiko<5" PyYAML
 pip3 install --break-system-packages awscli
 
 # Debugging tools
@@ -121,6 +123,22 @@ classify_image() {
             image_tag="csr1000v"
             image_grep="csr1000v"
             dest="/home/ubuntu/vrnetlab/cisco/csr1000v" ;;
+        asav*)
+            # Tag: vrnetlab/cisco_asav:<version>, e.g. 952-204.
+            image_tag="asav"
+            image_grep="cisco_asav"
+            dest="/home/ubuntu/vrnetlab/cisco/asav" ;;
+        xrv9k*)
+            # Tag: vrnetlab/cisco_xrv9k:<version>.
+            image_tag="xrv9k"
+            image_grep="cisco_xrv9k"
+            dest="/home/ubuntu/vrnetlab/cisco/xrv9k" ;;
+        iosxrv*|xrv_*)
+            # IOS XRv (classic). vrnetlab's cisco/xrv builds from a vmdk;
+            # the qcow2 is converted below. Tag: vrnetlab/cisco_xrv:<version>.
+            image_tag="xrv"
+            image_grep="cisco_xrv:"
+            dest="/home/ubuntu/vrnetlab/cisco/xrv" ;;
         nexus9300v*|nexus9500v*|nxosv*|n9kv*|*nxos*)
             image_tag="nxos"
             image_grep="n9kv|nxos"
@@ -143,6 +161,73 @@ classify_image() {
             return 1 ;;
     esac
     return 0
+}
+
+# Patch vrnetlab's launch.py for images older than vrnetlab supports.
+# Usage: patch_vrnetlab_legacy <asav|xrv|xrv9k> <path-to-launch.py>
+patch_vrnetlab_legacy() {
+    python3 -I - "$1" "$2" <<'EOF'
+import sys
+
+kind, path = sys.argv[1], sys.argv[2]
+src = open(path).read()
+
+
+def sub(old: str, new: str) -> None:
+    global src
+    if src.count(old) != 1:
+        sys.exit(f"{path}: expected one match for {old!r}; review the patch")
+    src = src.replace(old, new)
+
+
+if kind == "asav":
+    # ASA 9.5 has a blank enable password and does not prompt to set one.
+    sub(
+        """                ("enable", r"Password:", False),
+                (self.password, r"Password:", True),
+                # Send an empty character to force the prompt along
+                (self.password, r"", False),
+                ("", r"ciscoasa#", False),""",
+        """                ("enable", r"Password:", False),
+                ("", r"ciscoasa#", False),""",
+    )
+    # ASA 9.5 has no ECDSA host keys and no dh-group14-sha256.
+    sub(
+        "crypto key generate ecdsa elliptic-curve 256",
+        "crypto key generate rsa modulus 2048 noconfirm",
+    )
+    sub(
+        "ssh key-exchange group dh-group14-sha256",
+        "ssh key-exchange group dh-group14-sha1",
+    )
+elif kind == "xrv":
+    # XRv 6.0.1 boots with an admin/admin root-system user instead of
+    # prompting for one, so log in with it and create the configured user.
+    sub("        self.credentials = []", '        self.credentials = [["admin", "admin"]]')
+    sub(
+        '''        xrv_config = f"""hostname {self.hostname}
+''',
+        '''        xrv_config = f"""hostname {self.hostname}
+username {self.username}
+group root-system
+group cisco-support
+secret {self.password}
+!
+''',
+    )
+    # XRv 6.0.1 offers a different default modulus.
+    sub('"How many bits in the modulus [2048]"', '"How many bits in the modulus"')
+elif kind == "xrv9k":
+    # XRv9k 6.0.1 can put MgmtEth on a virtio dummy NIC instead of the
+    # e1000 management NIC. Use e1000 for every NIC, as GNS3 does for 6.0.1.
+    sub('"virtio-net-pci,netdev=ctrl-dummy,', '"e1000,netdev=ctrl-dummy,')
+    sub('"virtio-net-pci,netdev=dev-dummy,', '"e1000,netdev=dev-dummy,')
+else:
+    sys.exit(f"unknown kind: {kind}")
+
+open(path, "w").write(src)
+print(f"patched {path} for {kind}")
+EOF
 }
 
 # Strategy 1: load any pre-built Docker tarballs that match the filter.
@@ -202,6 +287,18 @@ for qcow2 in ${RAW_IMAGES}; do
 
     echo "  Downloading from S3 as ${staged_name}..."
     aws s3 cp "s3://${BUCKET_NAME}/images/${qcow2}" "${dest}/${staged_name}"
+
+    if [[ "${image_tag}" == "xrv" ]]; then
+        echo "  Converting ${staged_name} to vmdk..."
+        (cd "${dest}" && make convert-image)
+        patch_vrnetlab_legacy xrv "${dest}/docker/launch.py"
+    fi
+    if [[ "${qcow2}" == xrv9k-fullk9-x-6.* ]]; then
+        patch_vrnetlab_legacy xrv9k "${dest}/docker/launch.py"
+    fi
+    if [[ "${qcow2}" == asav95* ]]; then
+        patch_vrnetlab_legacy asav "${dest}/docker/launch.py"
+    fi
 
     echo "  Building vrnetlab container..."
     if (cd "${dest}" && make); then
