@@ -35,8 +35,6 @@ AS-path length and origin. s2 has a lower router ID than s3, and s5 than s6.
 
 Sickbay:
 
-- r1: batfish/batfish#10525 (MED compared after eBGP over iBGP).
-- r5: batfish/batfish#10260 (MED compared across neighbor ASes).
 - s2-s6 interface properties: batfish/lab-validation#43.
 
 ## Build
