@@ -2,8 +2,18 @@
 
 Tools for creating new lab-validation snapshots using
 [containerlab](https://containerlab.dev/) on AWS EC2. Supported network OSes
-include Juniper vJunos, Arista cEOS, Cisco NX-OS (N9Kv), and Nokia SR OS
-(SR-SIM) — see the Supported Vendor Profiles table below.
+include Juniper vJunos, Arista cEOS, Cisco NX-OS (N9Kv), Cisco IOS-XE
+(CSR1000v), and Nokia SR OS (SR-SIM) — see the Supported Vendor Profiles
+table below.
+
+Cisco IOS-XE uses the `cisco_csr1000v` containerlab kind. Place
+`csr1000v-universalk9.<version>-serial.qcow2` (e.g. 17.03.08a, as listed
+in the [GNS3 registry](https://github.com/GNS3/gns3-registry/blob/master/appliances/cisco-csr1000v.gns3a))
+in `infra/images/` and upload it. The first launch with `--images csr1000v`
+builds `vrnetlab/cisco_csr1000v:<version>`, which boots the VM once to
+install it, and caches the result in S3. Startup configs are IOS CLI;
+vrnetlab prepends a bootstrap that creates the `admin` user and puts
+GigabitEthernet1 in the `clab-mgmt` VRF.
 
 Aruba AOS-CX uses the `aruba_aoscx` containerlab kind and the upstream
 vrnetlab wrapper. See `examples/aoscx-vrnetlab/` for the image build, S3
@@ -114,17 +124,19 @@ few starting points:
   the containerlab `aruba_aoscx` kind
 - `snapshots/eos_ceos_ebgp/source/` — minimal 2-router Arista cEOS eBGP lab
 - `snapshots/sonic_ebgp/source/` — minimal 2-router SONiC eBGP lab
+- `snapshots/iosxe_csr_ebgp/source/` — 2-router Cisco CSR1000v lab with
+  OSPF, IS-IS, eBGP, and a VRF
 - `snapshots/junos_evpn_type5/source/` — 4-node EVPN Type 5 fabric (Junos)
 
 **Interface mapping**: containerlab `ethN` maps to vendor interfaces:
 
-| containerlab | Junos (vJunos-router) | Arista (cEOS) | NX-OS (N9Kv) |
-| ------------ | --------------------- | ------------- | ------------ |
-| eth0         | management (auto)     | Management0   | mgmt0        |
-| eth1         | ge-0/0/0              | Ethernet1     | Ethernet1/1  |
-| eth2         | ge-0/0/1              | Ethernet2     | Ethernet1/2  |
-| eth3         | ge-0/0/2              | Ethernet3     | Ethernet1/3  |
-| ethN         | ge-0/0/(N-1)          | EthernetN     | Ethernet1/N  |
+| containerlab | Junos (vJunos-router) | Arista (cEOS) | NX-OS (N9Kv) | IOS-XE (CSR1000v)    |
+| ------------ | --------------------- | ------------- | ------------ | -------------------- |
+| eth0         | management (auto)     | Management0   | mgmt0        | GigabitEthernet1     |
+| eth1         | ge-0/0/0              | Ethernet1     | Ethernet1/1  | GigabitEthernet2     |
+| eth2         | ge-0/0/1              | Ethernet2     | Ethernet1/2  | GigabitEthernet3     |
+| eth3         | ge-0/0/2              | Ethernet3     | Ethernet1/3  | GigabitEthernet4     |
+| ethN         | ge-0/0/(N-1)          | EthernetN     | Ethernet1/N  | GigabitEthernet(N+1) |
 
 **Nokia SR OS (SR-SIM)** does not use `ethN` endpoints. Its containerlab link
 endpoints encode the SR OS port directly: drop the leading `e` and replace
@@ -470,6 +482,24 @@ Run on EC2 as `PYTHONPATH=src python3 -m lab_builder <command>`:
 | `show version`             | `show/<node>/`    | Software version     |
 | `show vrf`                 | `show/<node>/`    | VRF info             |
 
+### Cisco IOS-XE (CSR1000v)
+
+| Command                    | Goes to           | Purpose               |
+| -------------------------- | ----------------- | --------------------- |
+| `show running-config`      | `configs/<node>/` | Device config         |
+| `show version`             | `show/<node>/`    | Software version      |
+| `show interfaces`          | `show/<node>/`    | Interface properties  |
+| `show ip route`            | `show/<node>/`    | Global routing table  |
+| `show vrf`                 | `show/<node>/`    | VRF list              |
+| `show ip route vrf <name>` | `show/<node>/`    | Per-VRF routing table |
+| `show ip bgp all`          | `show/<node>/`    | BGP routes, all AFs   |
+| `show ip bgp all neighbor` | `show/<node>/`    | BGP peer details      |
+| `show ip ospf neighbor`    | `show/<node>/`    | OSPF status           |
+| `show clns neighbors`      | `show/<node>/`    | IS-IS status          |
+
+The collector runs `show ip route vrf <name>` for each VRF in `show vrf`,
+including `clab-mgmt`.
+
 ### Nokia SR OS (SR-SIM)
 
 SR OS runs MD-CLI. It does NOT support Junos-style `show … | display json`, but it
@@ -583,7 +613,8 @@ For spot pricing (~70% cheaper), add `--spot`.
 --timeout-hours N      Auto-terminate after N hours (default: 4)
 --spot                 Request spot instance
 --images FILTER        Comma-separated list of images to load (default: all)
-                       Available: ceos, vjunos-router, vjunos-switch, vjunos-evolved, nxos
+                       Available: aoscx, ceos, csr1000v, vjunos-router, vjunos-switch,
+                       vjunos-evolved, nxos, sonic, srsim, all
 ```
 
 For example, `--images ceos` loads only the Arista cEOS image, skipping
@@ -635,6 +666,7 @@ Labs whose image comes from a public registry need no S3 images: the
 | `juniper_crpd`          | Junos cRPD          | root / clab123    | ~1 min    | No           |
 | `arista_ceos`           | Arista EOS          | admin / admin     | ~1 min    | No           |
 | `cisco_n9kv`            | Cisco NX-OS (N9Kv)  | admin / admin     | 5-10 min  | Yes          |
+| `cisco_csr1000v`        | Cisco IOS-XE        | admin / admin     | ~2 min    | Yes          |
 | `nokia_srsim`           | Nokia SR OS (SR-1)  | admin / admin     | ~2 min    | No\*         |
 | `aruba_aoscx`           | Aruba AOS-CX        | admin / admin     | ~2 min    | Yes          |
 | `sonic-vm`              | SONiC (VS)          | admin / admin     | ~2 min    | Yes          |

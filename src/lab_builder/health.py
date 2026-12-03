@@ -277,6 +277,94 @@ def _nxos_check_isis(node: NodeInfo) -> bool | None:
 
 
 # ---------------------------------------------------------------------------
+# Cisco IOS-XE health checks
+# ---------------------------------------------------------------------------
+
+IOSXE_BGP_NEIGHBOR_COMMAND = "show ip bgp all neighbor"
+
+
+def iosxe_bgp_neighbor_states(output: str) -> dict[str, list[str]]:
+    """Map each neighbor in IOS-XE 'show ip bgp all neighbor' to its states.
+
+    A neighbor configured in several address families appears once per
+    family, so it may have several states.
+    """
+    states: dict[str, list[str]] = {}
+    neighbor = None
+    for line in output.splitlines():
+        m = re.match(r"BGP neighbor is (\S+?),", line)
+        if m:
+            neighbor = m.group(1)
+            continue
+        m = re.match(r"\s+BGP state = (\w+)", line)
+        if m:
+            assert neighbor is not None, line
+            states.setdefault(neighbor, []).append(m.group(1))
+    return states
+
+
+def _iosxe_check_bgp(node: NodeInfo) -> bool | None:
+    """Check if all BGP neighbors are Established."""
+    try:
+        output = run_command(node, IOSXE_BGP_NEIGHBOR_COMMAND, timeout=10)
+    except Exception:
+        return False
+
+    states = iosxe_bgp_neighbor_states(output)
+    if not states:
+        return None
+    return all(s == "Established" for ss in states.values() for s in ss)
+
+
+def _iosxe_check_ospf(node: NodeInfo) -> bool | None:
+    """Check if all OSPF neighbors are FULL via 'show ip ospf neighbor'.
+
+    Neighbor rows start with the neighbor router ID; the State column is the
+    third token (e.g. ``FULL/DR``). Output is empty without OSPF neighbors.
+    """
+    try:
+        output = run_command(node, "show ip ospf neighbor", timeout=10)
+    except Exception:
+        return False
+
+    found_any = False
+    for line in output.splitlines():
+        parts = line.split()
+        if not parts or not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", parts[0]):
+            continue
+        found_any = True
+        if not parts[2].upper().startswith("FULL"):
+            return False
+    return True if found_any else None
+
+
+def _iosxe_check_isis(node: NodeInfo) -> bool | None:
+    """Check if all IS-IS adjacencies are Up via 'show clns neighbors'.
+
+    Rows follow a ``System Id  Interface  SNPA  State ...`` header; State is
+    the fourth token. Returns None when CLNS is disabled or no rows exist.
+    """
+    try:
+        output = run_command(node, "show clns neighbors", timeout=10)
+    except Exception:
+        return False
+
+    found_any = False
+    in_table = False
+    for line in output.splitlines():
+        if line.startswith("System Id"):
+            in_table = True
+            continue
+        parts = line.split()
+        if not in_table or len(parts) < 4:
+            continue
+        found_any = True
+        if parts[3] != "Up":
+            return False
+    return True if found_any else None
+
+
+# ---------------------------------------------------------------------------
 # Nokia SR OS health checks
 #
 # SR OS "show" commands cannot pipe to json (JSON is an `info`-family feature:
@@ -446,6 +534,8 @@ def check_bgp_established(node: NodeInfo) -> bool | None:
         return _arista_check_bgp(node)
     if node.profile.name == "nx":
         return _nxos_check_bgp(node)
+    if node.profile.name == "iosxe":
+        return _iosxe_check_bgp(node)
     if node.profile.name == "sros":
         return _sros_check_bgp(node)
     return _junos_check_bgp(node)
@@ -460,6 +550,8 @@ def check_ospf_full(node: NodeInfo) -> bool | None:
         return _arista_check_ospf(node)
     if node.profile.name == "nx":
         return _nxos_check_ospf(node)
+    if node.profile.name == "iosxe":
+        return _iosxe_check_ospf(node)
     if node.profile.name == "sros":
         return _sros_check_ospf(node)
     return _junos_check_ospf(node)
@@ -472,13 +564,15 @@ def check_isis_up(node: NodeInfo) -> bool | None:
         return _arista_check_isis(node)
     if node.profile.name == "nx":
         return _nxos_check_isis(node)
+    if node.profile.name == "iosxe":
+        return _iosxe_check_isis(node)
     if node.profile.name == "sros":
         return _sros_check_isis(node)
     return _junos_check_isis(node)
 
 
 def check_platform_warnings(node: NodeInfo) -> list[str]:
-    if node.profile.name in ("arista", "nx", "sros", "aoscx", "sonic", "frr"):
+    if node.profile.name in ("arista", "nx", "iosxe", "sros", "aoscx", "sonic", "frr"):
         return []
     return _junos_check_platform_warnings(node)
 

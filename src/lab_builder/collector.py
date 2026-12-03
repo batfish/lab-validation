@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from lab_builder.config import DynamicCommandGroup, command_to_filename
@@ -70,7 +71,8 @@ def _expand_dynamic_group(
 
     names = _parse_instance_names(output, group)
     if names:
-        print(f"  {node.name}: discovered {group.discovery_json_key} {names}")
+        label = group.discovery_json_key or group.discovery_command
+        print(f"  {node.name}: discovered {label} {names}")
 
     commands: list[str] = []
     for name in names:
@@ -80,7 +82,12 @@ def _expand_dynamic_group(
 
 
 def _parse_instance_names(output: str, group: DynamicCommandGroup) -> list[str]:
-    """Extract instance names from a discovery command's JSON output."""
+    """Extract instance names from a discovery command's output.
+
+    Uses ``group.discovery_regex`` on text output when set, else JSON.
+    """
+    if group.discovery_regex:
+        return re.findall(group.discovery_regex, output, re.MULTILINE)
     try:
         obj = json.loads(output)
     except json.JSONDecodeError:

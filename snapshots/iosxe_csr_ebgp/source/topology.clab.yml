@@ -1,0 +1,27 @@
+# Two-router Cisco IOS-XE (CSR1000v) lab.
+#
+# Topology:
+#   r1 ---[GigabitEthernet2]---[GigabitEthernet2]--- r2
+#     Loopback0: 10.255.0.1/32                 Loopback0: 10.255.0.2/32
+#     link: 10.0.12.1/24                       link: 10.0.12.2/24
+#     AS 65001                                 AS 65002
+#
+# The link runs OSPF area 0 and level-2 IS-IS; the routers peer over eBGP
+# on the link addresses and each advertises 192.168.N.0/24. Each
+# router has a VRF "tenant" with one loopback.
+
+name: iosxe-csr-ebgp
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

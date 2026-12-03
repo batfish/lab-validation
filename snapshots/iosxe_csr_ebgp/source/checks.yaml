@@ -1,0 +1,35 @@
+# Preconditions for the IOS-XE CSR1000v lab.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    description: r1 learned r2 loopback via IGP
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 learned r1 loopback via IGP
+  - type: route_exists
+    node: r1
+    table: tenant
+    prefix: 198.51.100.1/32
+    description: r1 tenant VRF loopback
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.2.0/24
+    description: r1 learned r2 subnet via eBGP
