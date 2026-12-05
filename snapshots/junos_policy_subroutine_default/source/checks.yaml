@@ -1,0 +1,51 @@
+# Validation checks for the Junos policy-subroutine default-action lab.
+# Confirms BGP up and every test prefix present on receiver. The
+# subroutine result is read from marker communities on each route.
+
+checks:
+  - type: bgp_peer_established
+    node: sender
+    neighbor: 10.0.12.1
+    description: "sender -> dut eBGP"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.12.0
+    description: "dut -> sender eBGP"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.23.1
+    description: "dut -> receiver eBGP"
+  - type: bgp_peer_established
+    node: receiver
+    neighbor: 10.0.23.0
+    description: "receiver -> dut eBGP"
+  - type: route_exists
+    node: receiver
+    table: inet.0
+    prefix: 10.40.1.0/24
+    description: "10.40.1.0/24 present on receiver"
+  - type: route_exists
+    node: receiver
+    table: inet.0
+    prefix: 10.40.2.0/24
+    description: "10.40.2.0/24 present on receiver"
+  - type: route_exists
+    node: receiver
+    table: inet.0
+    prefix: 10.40.3.0/24
+    description: "10.40.3.0/24 present on receiver"
+  - type: route_exists
+    node: receiver
+    table: inet.0
+    prefix: 10.60.1.0/24
+    description: "10.60.1.0/24 present on receiver"
+  - type: route_exists
+    node: receiver
+    table: inet.0
+    prefix: 10.60.2.0/24
+    description: "10.60.2.0/24 present on receiver"
+  - type: route_exists
+    node: receiver
+    table: inet.0
+    prefix: 10.60.3.0/24
+    description: "10.60.3.0/24 present on receiver"
