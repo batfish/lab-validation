@@ -1,0 +1,42 @@
+# Junos policy-expression lab.
+#
+# Question: how does Junos evaluate policy expressions used as
+# subroutines, `from policy (A || B)`, `from policy (A && B)`, and the
+# list form `from policy [ A B ]`, when a subroutine accepts, rejects,
+# or falls through?
+#
+# Topology (same as junos_policy_subroutine_default):
+#   sender (AS 65001) --ge-0/0/0-- dut (AS 65002) --ge-0/0/1-- receiver (AS 65003)
+#   link 10.0.12.0/31 (sender .0, dut .1)
+#   link 10.0.23.0/31 (dut .0, receiver .1)
+#
+# sender originates 10.40.1-3.0/24 (statics) to dut.
+# dut has statics 10.60.1-3.0/24.
+# Subroutine A accepts x.x.1.0/24, rejects x.x.2.0/24, and falls through
+# for x.x.3.0/24. T accepts everything; F rejects everything.
+# dut's import from sender and export to receiver are chains of policies,
+# one per expression. Each tags the route with a marker community
+# (import 65002:1N1 true / 1N0 false, export 65002:2N1 true / 2N0 false,
+# N = expression number) and moves to the next policy. receiver's BGP
+# RIB shows every marker on every prefix.
+
+name: junos-policy-expression
+
+topology:
+  nodes:
+    sender:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/sender.cfg
+    dut:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/dut.cfg
+    receiver:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/receiver.cfg
+
+  links:
+    - endpoints: ["sender:eth1", "dut:eth1"]
+    - endpoints: ["dut:eth2", "receiver:eth1"]
