@@ -1,0 +1,45 @@
+# Junos policy-subroutine default-action lab.
+#
+# Question: when a policy subroutine (`from policy SUB`) ends without
+# accept or reject, what value does it return to the calling policy?
+# Juniper documents that the protocol's default policy decides. For BGP
+# export the default accepts active BGP routes and rejects everything
+# else; for BGP import it accepts everything. Batfish models the result
+# as a single boolean default action, which is never set to accept on
+# the export side.
+#
+# Topology:
+#   sender (AS 65001) --ge-0/0/0-- dut (AS 65002) --ge-0/0/1-- receiver (AS 65003)
+#   link 10.0.12.0/31 (sender .0, dut .1)
+#   link 10.0.23.0/31 (dut .0, receiver .1)
+#
+# sender originates 10.40.1-3.0/24 (statics) to dut.
+# dut has statics 10.60.1-3.0/24.
+# SUB accepts x.x.1.0/24, rejects x.x.2.0/24, and falls through for
+# x.x.3.0/24, for both the BGP (10.40) and static (10.60) prefixes.
+# dut import from sender and export to receiver each call SUB as a
+# subroutine and tag the result with a marker community:
+#   import: SUB true -> 65002:101, false -> 65002:102
+#   export: SUB true -> 65002:201, false -> 65002:202
+# receiver's BGP RIB shows both markers on every prefix.
+
+name: junos-policy-subroutine-default
+
+topology:
+  nodes:
+    sender:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/sender.cfg
+    dut:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/dut.cfg
+    receiver:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/receiver.cfg
+
+  links:
+    - endpoints: ["sender:eth1", "dut:eth1"]
+    - endpoints: ["dut:eth2", "receiver:eth1"]
