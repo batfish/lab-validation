@@ -19,6 +19,10 @@
 # (import 65002:1N1 true / 1N0 false, export 65002:2N1 true / 2N0 false,
 # N = expression number) and moves to the next policy. receiver's BGP
 # RIB shows every marker on every prefix.
+#
+# Expressions 10-15 use per-expression operand copies X and Y that add a
+# community when they run (import 65002:3NNk, export 65002:4NNk; k = 1
+# for X, 2 for Y), to show whether a subroutine's route changes survive.
 
 name: junos-policy-expression
 
