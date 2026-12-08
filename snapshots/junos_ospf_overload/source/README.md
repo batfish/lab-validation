@@ -37,7 +37,7 @@ at 40013 and 40017. abr1's summary LSAs keep their real cost, so r0 reaches area
 | r0   | 10.255.0.1/32 | 10.0.1.1 (abr1)  | 13     |
 | r0   | 10.13.0.0/24  | 10.0.1.1 (abr1)  | 17     |
 
-Batfish ignores process-level `overload` (batfish/batfish#10539; it converts only `topology default overload`), so it maxes nothing: `test_main_rib_routes` is sickbayed on abr1, r0 and r1.
+Batfish models process-level `overload` since batfish/batfish#10572.
 
 `test_interface_properties` is sickbayed on the FRR nodes for the
 loopback bandwidth mismatch in batfish/lab-validation#43.
