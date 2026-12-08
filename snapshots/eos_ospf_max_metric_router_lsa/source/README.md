@@ -37,7 +37,7 @@ at 40013 and 40017. abr1's summary LSAs keep their real cost, so r0 reaches area
 | r0   | 10.255.0.1/32 | 10.0.1.1 (abr1)  | 13     |
 | r0   | 10.13.0.0/24  | 10.0.1.1 (abr1)  | 17     |
 
-Batfish maxes the loopback (batfish/batfish#10458) and eth3 (batfish/batfish#10538), so `test_main_rib_routes` is sickbayed on abr2, r0 and r1.
+Batfish models both stub links since batfish/batfish#10571.
 
 `test_interface_properties` is sickbayed on the FRR nodes for the
 loopback bandwidth mismatch in batfish/lab-validation#43.
