@@ -1,0 +1,44 @@
+# Four FRR routers. r1 (AS 64500) is the router under test. r2 (AS 64496)
+# is an eBGP peer that sends three prefixes: one with the
+# NO_EXPORT_SUBCONFED community (65535:65283, `local-AS` in FRR), one with
+# NO_EXPORT (65535:65281) and one with no community. r3 (AS 64511) is a
+# second eBGP peer of r1 and r4 is its iBGP peer; both only receive.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   eBGP (sender)
+#   r1 eth2 -- r3 eth1   10.0.13.0/31   eBGP (receiver)
+#   r1 eth3 -- r4 eth1   10.0.14.0/31   iBGP (receiver)
+#
+# The README lists the prefixes and which peer r1 advertises each to.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: frr-bgp-no-export-subconfed
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+    r3:
+      kind: frr
+      startup-config: configs/r3.conf
+    r4:
+      kind: frr
+      startup-config: configs/r4.conf
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth2", "r3:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth3", "r4:eth1"]
+      mtu: 1500
