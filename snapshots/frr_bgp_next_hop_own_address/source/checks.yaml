@@ -1,0 +1,20 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.1
+  # The path r1 selects for each prefix.
+  - type: route_next_hops
+    description: r2's path has r1's own address as next hop, so r1 does not use it; the longer path from r3 wins
+    node: r1
+    table: default
+    prefix: 192.0.2.0/26
+    next_hops: [10.0.13.1]
+  - type: route_next_hops
+    description: control, r2's path has r2's address as next hop and the shorter AS path
+    node: r1
+    table: default
+    prefix: 192.0.2.64/26
+    next_hops: [10.0.12.1]
