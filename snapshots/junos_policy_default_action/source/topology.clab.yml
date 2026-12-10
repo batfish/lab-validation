@@ -1,0 +1,42 @@
+# Junos policy default-action lab.
+#
+# Question: does `then default-action accept|reject` in a policy term
+# with no terminal action override the protocol default policy when the
+# policy chain ends undecided? And does a subroutine that sets
+# default-action change the subroutine's value, or the outcome of the
+# calling chain?
+#
+# Topology (same as junos_policy_subroutine_default):
+#   sender (AS 65001) --ge-0/0/0-- dut (AS 65002) --ge-0/0/1-- receiver (AS 65003)
+#   link 10.0.12.0/31 (sender .0, dut .1)
+#   link 10.0.23.0/31 (dut .0, receiver .1)
+#
+# One prefix per scenario. Import scenarios are 10.41.N.0/24 from sender;
+# whether each is in dut's RIB is the result. Export scenarios are BGP
+# routes 10.42.N.0/24 from sender and statics 10.62.N.0/24 on dut;
+# whether each is in receiver's RIB is the result. Subroutine scenarios
+# also tag the route 65002:1 (subroutine true) or 65002:0 (false).
+#
+# dut's IMPORT policy starts with a PROBE term whose route-filter matches
+# no route and whose subroutine only adds 65002:77: the community shows
+# whether Junos evaluates the subroutine anyway.
+
+name: junos-policy-default-action
+topology:
+  nodes:
+    sender:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/sender.cfg
+    dut:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/dut.cfg
+    receiver:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/receiver.cfg
+
+  links:
+    - endpoints: ["sender:eth1", "dut:eth1"]
+    - endpoints: ["dut:eth2", "receiver:eth1"]
