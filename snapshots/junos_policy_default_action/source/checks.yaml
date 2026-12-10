@@ -1,0 +1,36 @@
+# Validation checks for the Junos policy default-action lab.
+# Confirms BGP up and the control routes present. Scenario routes are
+# not checked: whether they are present is the result.
+
+checks:
+  - type: bgp_peer_established
+    node: sender
+    neighbor: 10.0.12.1
+    description: "sender -> dut eBGP"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.12.0
+    description: "dut -> sender eBGP"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.23.1
+    description: "dut -> receiver eBGP"
+  - type: bgp_peer_established
+    node: receiver
+    neighbor: 10.0.23.0
+    description: "receiver -> dut eBGP"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.41.2.0/24
+    description: "10.41.2.0/24 import control (default-action accept)"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.42.1.0/24
+    description: "10.42.1.0/24 export scenario route imported"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.42.3.0/24
+    description: "10.42.3.0/24 export scenario route imported"
