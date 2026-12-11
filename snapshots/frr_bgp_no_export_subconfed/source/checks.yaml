@@ -1,0 +1,51 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.14.1
+  # r1 holds all three prefixes from r2.
+  - type: route_next_hops
+    description: r1 accepts the prefix with NO_EXPORT_SUBCONFED
+    node: r1
+    table: default
+    prefix: 192.0.2.0/26
+    next_hops: [10.0.12.1]
+  - type: route_next_hops
+    description: r1 accepts the prefix with NO_EXPORT
+    node: r1
+    table: default
+    prefix: 192.0.2.128/26
+    next_hops: [10.0.12.1]
+  # The eBGP peer r3 gets only the prefix without a community. No check
+  # type asserts that a prefix is absent; the collected tables of r3 show
+  # that 192.0.2.0/26 and 192.0.2.128/26 are not there.
+  - type: route_next_hops
+    description: control, no community; r1 advertises it to the eBGP peer
+    node: r3
+    table: default
+    prefix: 192.0.2.64/26
+    next_hops: [10.0.13.0]
+  # The iBGP peer r4 gets all three.
+  - type: route_next_hops
+    description: NO_EXPORT_SUBCONFED does not stop the advertisement to an iBGP peer
+    node: r4
+    table: default
+    prefix: 192.0.2.0/26
+    next_hops: [10.0.14.0]
+  - type: route_next_hops
+    description: control, no community
+    node: r4
+    table: default
+    prefix: 192.0.2.64/26
+    next_hops: [10.0.14.0]
+  - type: route_next_hops
+    description: NO_EXPORT does not stop the advertisement to an iBGP peer
+    node: r4
+    table: default
+    prefix: 192.0.2.128/26
+    next_hops: [10.0.14.0]
