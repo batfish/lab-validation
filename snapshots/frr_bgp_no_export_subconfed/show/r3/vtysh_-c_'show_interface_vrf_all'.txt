@@ -3,36 +3,38 @@ Interface eth0 is up, line protocol is up
   Link downs:     0    last: (never)
   Total Carrier Changes: 2
   vrf: default
-  index 3 metric 0 mtu 1500 speed 10000 txqlen 0
-  flags: <UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>
-  MPLS  Not specified by CLI
-  Multicast config is Not specified by CLI
-  Shutdown config is Not specified by CLI
-  Type: Ethernet
-  HWaddr: b6:ec:0c:ff:e3:79
-  inet 172.20.20.4/24
-  Interface Type VETH
-  Interface Slave Type None
-  protodown: off 
-  Parent ifindex: 80
-Interface eth1 is up, line protocol is up
-  Link ups:       0    last: (never)
-  Link downs:     0    last: (never)
-  Total Carrier Changes: 2
-  vrf: default
   index 2 metric 0 mtu 1500 speed 10000 txqlen 0
   flags: <UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>
   MPLS  Not specified by CLI
   Multicast config is Not specified by CLI
   Shutdown config is Not specified by CLI
   Type: Ethernet
-  HWaddr: 0e:0d:d3:59:7b:87
-  inet 10.0.13.1/31
-  inet6 fe80::c0d:d3ff:fe59:7b87/64
+  HWaddr: 82:bd:ac:99:4d:fd
+  inet 172.20.20.2/24
+  inet6 3fff:172:20:20::2/64
+  inet6 fe80::80bd:acff:fe99:4dfd/64
   Interface Type VETH
   Interface Slave Type None
   protodown: off 
-  Parent ifindex: 79
+  Parent ifindex: 8
+Interface eth1 is up, line protocol is up
+  Link ups:       0    last: (never)
+  Link downs:     0    last: (never)
+  Total Carrier Changes: 2
+  vrf: default
+  index 13 metric 0 mtu 1500 speed 10000 txqlen 0
+  flags: <UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>
+  MPLS  Not specified by CLI
+  Multicast config is Not specified by CLI
+  Shutdown config is Not specified by CLI
+  Type: Ethernet
+  HWaddr: aa:c1:ab:17:68:b6
+  inet 10.0.13.1/31
+  inet6 fe80::a8c1:abff:fe17:68b6/64
+  Interface Type VETH
+  Interface Slave Type None
+  protodown: off 
+  Parent ifindex: 12
 Interface lo is up, line protocol is up
   Link ups:       0    last: (never)
   Link downs:     0    last: (never)
@@ -46,4 +48,4 @@ Interface lo is up, line protocol is up
   Type: Loopback
   Interface Type Other
   Interface Slave Type None
-  protodown: off
+  protodown: off 
