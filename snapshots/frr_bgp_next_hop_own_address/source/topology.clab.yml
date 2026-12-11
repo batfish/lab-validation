@@ -1,0 +1,38 @@
+# Three FRR routers. r1 (AS 64500) is the router under test. r2 (AS 64496)
+# and r3 (AS 64511) are its eBGP peers and send the same two prefixes; r3
+# prepends its AS twice, so r2's path is the shorter one. For one prefix
+# r2 sets the next hop to r1's own address on the link. r1 advertises
+# nothing.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   eBGP
+#   r1 eth2 -- r3 eth1   10.0.13.0/31   eBGP
+#
+# The README lists the prefixes and the path r1 selects for each.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: frr-bgp-next-hop-own-address
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+    r3:
+      kind: frr
+      startup-config: configs/r3.conf
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth2", "r3:eth1"]
+      mtu: 1500
