@@ -1,0 +1,37 @@
+# One FortiGate (FortiOS 8.0.3) between two FRR routers. port2 is in VRF
+# 0, toward r1; port3 is in VRF 1, toward r2. Each VRF has one static route
+# through its own neighbor: VRF 0 to 192.0.2.0/24 via r1, VRF 1 to
+# 198.51.100.0/24 via r2. A static route is in the routing table of its
+# device's VRF only.
+#
+#   r1 eth1 -- fgt port2 (VRF 0)   10.0.12.0/30
+#   fgt port3 (VRF 1) -- r2 eth1   10.0.23.0/30
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-vrf-static
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - staticd
+
+  nodes:
+    fgt:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["fgt:eth1", "r1:eth1"]
+      mtu: 1500
+    - endpoints: ["fgt:eth2", "r2:eth1"]
+      mtu: 1500

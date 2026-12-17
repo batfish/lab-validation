@@ -1,0 +1,22 @@
+Codes: K - kernel, C - connected, S - static, R - RIP, B - BGP
+       O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, L1 - IS-IS level-1, L2 - IS-IS level-2, ia - IS-IS inter area
+       V - BGP VPNv4, E - BGP EVPN, L - Leaked, D - Directly leaked
+       * - candidate default
+
+Routing table for VRF=default(0)
+S*      0.0.0.0/0 [10/0] via 172.20.20.1, port1, 00:02:52, [1/0]
+C       10.0.12.0/30 is directly connected, port2, 00:02:42
+C       10.0.23.0/30 is directly connected, port3, 00:02:41
+B       10.10.10.0/24 [20/0] via 10.0.12.2 (recursive is directly connected, port2), 00:02:31, [1/0]
+B       10.80.0.0/16 [20/0] via 10.0.12.2 (recursive is directly connected, port2), 00:02:31, [1/0]
+B       10.80.1.0/24 [20/0] via 10.0.12.2 (recursive is directly connected, port2), 00:02:31, [1/0]
+B       10.80.1.0/25 [20/0] via 10.0.12.2 (recursive is directly connected, port2), 00:02:31, [1/0]
+C       172.20.20.0/24 is directly connected, port1, 00:02:54
+B       198.51.100.0/24 [20/0] via 10.0.12.2 (recursive is directly connected, port2), 00:02:31, [1/0]
+B       198.51.100.0/25 [20/0] via 10.0.12.2 (recursive is directly connected, port2), 00:02:31, [1/0]
+B       203.0.113.0/24 [20/0] via 10.0.12.2 (recursive is directly connected, port2), 00:02:31, [1/0]
+B       203.0.113.0/25 [20/0] via 10.0.12.2 (recursive is directly connected, port2), 00:02:31, [1/0]
+

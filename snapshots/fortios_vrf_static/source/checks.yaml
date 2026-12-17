@@ -1,0 +1,21 @@
+# Preconditions for the FortiOS VRF static route lab.
+
+checks:
+  - type: interface_up
+    node: fgt
+    interface: port2
+    description: fgt link to r1 up
+  - type: interface_up
+    node: fgt
+    interface: port3
+    description: fgt link to r2 up
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 192.0.2.0/24
+    description: VRF 0 has its static route
+  - type: route_exists
+    node: fgt
+    table: "1"
+    prefix: 198.51.100.0/24
+    description: VRF 1 has its static route

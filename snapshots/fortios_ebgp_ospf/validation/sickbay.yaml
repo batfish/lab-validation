@@ -3,14 +3,6 @@ entries:
     test_name: test_interface_properties
     skip:
       reason: https://github.com/batfish/lab-validation/issues/43
-  - hostname: fgt
-    test_name: test_main_rib_routes
-    skip:
-      reason: Not Implemented
-  - hostname: fgt
-    test_name: test_bgp_rib_routes
-    skip:
-      reason: Not Implemented
   - hostname: r1
     test_name: test_main_rib_routes
     skip:
@@ -23,3 +15,11 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/10600
+  - hostname: fgt
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10600
+  - hostname: fgt
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10601, https://github.com/batfish/batfish/issues/10605

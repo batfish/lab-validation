@@ -41,10 +41,11 @@ PYTHONPATH=src python3 -m lab_builder build-snapshot topology.clab.yml \
 
 ## Results
 
-FortiosValidator does not validate routes. Sickbayed:
+Sickbayed:
 
-- r1 has no route to 192.0.2.0/24: Batfish does not convert FortiOS BGP
-  redistribution (batfish/batfish#10601).
-- r2 has no route to fgt's loopback: Batfish does not model FortiOS OSPF
-  (batfish/batfish#10600).
+- fgt main RIB, and r2's route to fgt's loopback: Batfish does not model
+  FortiOS OSPF (batfish/batfish#10600).
+- fgt BGP RIB: Batfish does not put the `network` route in the BGP RIB
+  (batfish/batfish#10605), and does not convert BGP redistribution,
+  so r1 also has no route to 192.0.2.0/24 (batfish/batfish#10601).
 - FRR loopback bandwidth (batfish/lab-validation#43).
