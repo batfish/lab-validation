@@ -1,0 +1,44 @@
+# Preconditions for the FortiOS eBGP and OSPF lab.
+
+checks:
+  - type: interface_up
+    node: fgt
+    interface: port2
+    description: fgt link to r1 up
+  - type: interface_up
+    node: fgt
+    interface: port3
+    description: fgt link to r2 up
+  - type: bgp_peer_established
+    node: fgt
+    neighbor: 10.0.12.2
+    description: fgt eBGP to r1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+    description: r1 eBGP to fgt
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 198.51.100.0/24
+    description: fgt learned r1 prefix via eBGP
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.255.0.3/32
+    description: fgt learned r2 loopback via OSPF
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.0/24
+    description: r1 learned fgt static route via eBGP redistribution
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.0.1/32
+    description: r1 learned fgt loopback via eBGP network statement
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 learned fgt loopback via OSPF redistribution

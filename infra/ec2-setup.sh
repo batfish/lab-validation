@@ -156,6 +156,12 @@ classify_image() {
             image_tag="xrv"
             image_grep="cisco_xrv:"
             dest="/home/ubuntu/vrnetlab/cisco/xrv" ;;
+        fortios-v*|vr-fortios_*)
+            # vrnetlab's fortinet/fortigate expects fortios-v<version>.qcow2.
+            # Tag: vrnetlab/vr-fortios:<version>.
+            image_tag="fortios"
+            image_grep="vr-fortios"
+            dest="/home/ubuntu/vrnetlab/fortinet/fortigate" ;;
         nexus9300v*|nexus9500v*|nxosv*|n9kv*|*nxos*)
             image_tag="nxos"
             image_grep="n9kv|nxos"

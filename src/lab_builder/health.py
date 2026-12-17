@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
 import time
@@ -529,6 +530,73 @@ def _frr_check_ospf(node: NodeInfo) -> bool | None:
 
 
 # ---------------------------------------------------------------------------
+# Fortinet FortiOS health checks
+# ---------------------------------------------------------------------------
+
+FORTIOS_BGP_SUMMARY_COMMAND = "get router info bgp summary"
+
+
+def _is_ip_address(text: str) -> bool:
+    try:
+        ipaddress.ip_address(text)
+    except ValueError:
+        return False
+    return True
+
+
+def fortios_bgp_neighbor_states(output: str) -> dict[str, str]:
+    """Map each neighbor in FortiOS 'get router info bgp summary' to its state.
+
+    In the neighbor table, the last column of an Established peer is its
+    received prefix count; otherwise it is the session state.
+    """
+    states: dict[str, str] = {}
+    for line in output.splitlines():
+        parts = line.split()
+        if not parts or not _is_ip_address(parts[0]):
+            continue
+        state = parts[-1]
+        states[parts[0]] = "Established" if state.isdigit() else state
+    return states
+
+
+def _fortios_check_bgp(node: NodeInfo) -> bool | None:
+    """Check if all BGP neighbors are Established."""
+    try:
+        output = run_command(node, FORTIOS_BGP_SUMMARY_COMMAND, timeout=10)
+    except Exception:
+        return False
+
+    states = fortios_bgp_neighbor_states(output)
+    if not states:
+        return None
+    return all(s == "Established" for s in states.values())
+
+
+def _fortios_check_ospf(node: NodeInfo) -> bool | None:
+    """Check if all OSPF neighbors are Full via 'get router info ospf neighbor'.
+
+    Neighbor rows start with the neighbor router ID; the State column is the
+    third token (e.g. ``Full/DR`` or ``Full/``). Output is empty without
+    OSPF.
+    """
+    try:
+        output = run_command(node, "get router info ospf neighbor", timeout=10)
+    except Exception:
+        return False
+
+    found_any = False
+    for line in output.splitlines():
+        parts = line.split()
+        if not parts or not _is_ip_address(parts[0]):
+            continue
+        found_any = True
+        if not parts[2].startswith("Full"):
+            return False
+    return True if found_any else None
+
+
+# ---------------------------------------------------------------------------
 # Dispatch by vendor
 # ---------------------------------------------------------------------------
 
@@ -550,6 +618,8 @@ def check_bgp_established(node: NodeInfo) -> bool | None:
         return _iosxe_check_bgp(node)
     if node.profile.name == "sros":
         return _sros_check_bgp(node)
+    if node.profile.name == "fortios":
+        return _fortios_check_bgp(node)
     return _junos_check_bgp(node)
 
 
@@ -566,11 +636,13 @@ def check_ospf_full(node: NodeInfo) -> bool | None:
         return _iosxe_check_ospf(node)
     if node.profile.name == "sros":
         return _sros_check_ospf(node)
+    if node.profile.name == "fortios":
+        return _fortios_check_ospf(node)
     return _junos_check_ospf(node)
 
 
 def check_isis_up(node: NodeInfo) -> bool | None:
-    if node.profile.name in ("aoscx", "sonic", "frr", "iosxr", "asa"):
+    if node.profile.name in ("aoscx", "sonic", "frr", "iosxr", "asa", "fortios"):
         return None
     if node.profile.name == "arista":
         return _arista_check_isis(node)
@@ -594,6 +666,7 @@ def check_platform_warnings(node: NodeInfo) -> list[str]:
         "aoscx",
         "sonic",
         "frr",
+        "fortios",
     ):
         return []
     return _junos_check_platform_warnings(node)

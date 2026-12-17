@@ -1,0 +1,41 @@
+# One FortiGate (FortiOS 8.0.3) and two FRR routers. fgt (AS 65001) has an
+# eBGP session with r1 (AS 65002) and an OSPF adjacency with r2. fgt
+# advertises its loopback to r1 with a BGP network statement and
+# 192.0.2.0/24 by redistributing static routes, and its loopback to r2 by
+# redistributing connected routes into OSPF. Route maps keep the
+# management default route and subnet out of both protocols. r1
+# advertises 198.51.100.0/24 over BGP; r2 advertises its loopback over
+# OSPF.
+#
+#   fgt port2 -- r1 eth1   10.0.12.0/30   eBGP
+#   fgt port3 -- r2 eth1   10.0.13.0/30   OSPF area 0
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-ebgp-ospf
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+        - ospfd
+
+  nodes:
+    fgt:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["fgt:eth1", "r1:eth1"]
+      mtu: 1500
+    - endpoints: ["fgt:eth2", "r2:eth1"]
+      mtu: 1500

@@ -129,3 +129,78 @@ def test_parse_record_empty(caplog) -> None:
     interfaces = parse_get_system_interface(input_text)
     assert not interfaces
     assert "No interface data found" in caplog.text
+
+
+def test_parse_record_hyphenated_name_and_type() -> None:
+    # FortiOS 8.0.3 creates default-mesh, a vap-switch interface.
+    input_text = """\
+== [ default-mesh ]
+name: default-mesh   mode: static    ip: 0.0.0.0 0.0.0.0   status: up    netbios-forward: disable    type: vap-switch   netflow-sampler: disable    mtu-override: disable
+== [ loopback0 ]
+name: loopback0   ip: 10.255.0.1 255.255.255.255   status: up    type: loopback   netflow-sampler: disable
+"""
+    assert parse_get_system_interface(input_text) == [
+        FortiosInterface(
+            name="default-mesh",
+            mode="static",
+            ip_addr="0.0.0.0",
+            ip_mask="0.0.0.0",
+            status="up",
+            type="vap-switch",
+        ),
+        FortiosInterface(
+            name="loopback0",
+            mode=None,
+            ip_addr="10.255.0.1",
+            ip_mask="255.255.255.255",
+            status="up",
+            type="loopback",
+        ),
+    ]
+
+
+def test_parse_record_physical_fec() -> None:
+    # FortiOS 8.0.3 adds FEC lines after the speed.
+    input_text = """\
+== [onboard]
+\t==[port1]
+\t\tmode: static
+\t\tip: 172.20.20.2 255.255.255.0
+\t\tipv6: 3fff:172:20:20::2/64
+\t\tstatus: up
+\t\tspeed: 10000Mbps (Duplex: full)
+\t\tFEC: none
+\t\tFEC_cap: none
+\t==[port2]
+\t\tmode: static
+\t\tip: 10.0.12.1 255.255.255.252
+\t\tipv6: ::/0
+\t\tstatus: up
+\t\tspeed: 10000Mbps (Duplex: full)
+\t\tFEC: none
+\t\tFEC_cap: none
+"""
+    assert parse_get_system_interface_physical(input_text) == [
+        FortiosPhysicalInterface(
+            name="port1",
+            mode="static",
+            ip_addr="172.20.20.2",
+            ip_mask="255.255.255.0",
+            ipv6_addr="3fff:172:20:20::2/64",
+            status="up",
+            speed=10000,
+            bit_rate_unit="Mbps",
+            duplex="full",
+        ),
+        FortiosPhysicalInterface(
+            name="port2",
+            mode="static",
+            ip_addr="10.0.12.1",
+            ip_mask="255.255.255.252",
+            ipv6_addr="::/0",
+            status="up",
+            speed=10000,
+            bit_rate_unit="Mbps",
+            duplex="full",
+        ),
+    ]

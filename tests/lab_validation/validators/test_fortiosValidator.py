@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from lab_validation.parsers.fortios.models.interfaces import (
     FortiosInterface,
     FortiosPhysicalInterface,
@@ -6,6 +8,7 @@ from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
 from lab_validation.validators.FortiosValidator import (
+    FortiosValidator,
     _compare_interfaces,
     _get_ip_str,
     _get_speed,
@@ -203,3 +206,30 @@ def test_compare_interface_not_equal() -> None:
     assert _compare_interfaces(
         vs_interface, vs_physical_interface, InterfaceProperties(**new_bf_params)
     ) == {"speed": "Batfish: 10000.0, Fortios: 1000"}
+
+
+def test_validate_interface_properties_skips_unmodeled(tmp_path: Path) -> None:
+    """fortilink and vap-switch interfaces are not compared with Batfish."""
+    (tmp_path / "get_system_interface.txt").write_text(
+        """\
+== [ port1 ]
+name: port1   mode: static    ip: 10.0.12.1 255.255.255.252   status: up    netbios-forward: disable    type: physical   mtu-override: disable
+== [ default-mesh ]
+name: default-mesh   mode: static    ip: 0.0.0.0 0.0.0.0   status: up    netbios-forward: disable    type: vap-switch   mtu-override: disable
+== [ fortilink ]
+name: fortilink   mode: static    ip: 10.255.1.1 255.255.255.0   status: up    netbios-forward: disable    type: aggregate   mtu-override: disable
+"""
+    )
+    (tmp_path / "get_system_interface_physical.txt").write_text(
+        """\
+== [onboard]
+\t==[port1]
+\t\tmode: static
+\t\tip: 10.0.12.1 255.255.255.252
+\t\tipv6: ::/0
+\t\tstatus: up
+\t\tspeed: 10000Mbps (Duplex: full)
+"""
+    )
+    diffs = FortiosValidator(tmp_path).validate_interface_properties([], set())
+    assert diffs.keys() == {"port1"}

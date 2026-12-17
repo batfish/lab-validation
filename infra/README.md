@@ -3,8 +3,8 @@
 Tools for creating new lab-validation snapshots using
 [containerlab](https://containerlab.dev/) on AWS EC2. Supported network OSes
 include Juniper vJunos, Arista cEOS, Cisco NX-OS (N9Kv), Cisco IOS-XE
-(CSR1000v), and Nokia SR OS (SR-SIM) — see the Supported Vendor Profiles
-table below.
+(CSR1000v), Fortinet FortiOS (FortiGate VM), and Nokia SR OS (SR-SIM) —
+see the Supported Vendor Profiles table below.
 
 Cisco IOS-XE uses the `cisco_csr1000v` containerlab kind. Place
 `csr1000v-universalk9.<version>-serial.qcow2` (e.g. 17.03.08a, as listed
@@ -52,6 +52,16 @@ exchange, which paramiko 5 dropped, so ec2-setup.sh installs paramiko 4.
 XRv also refuses an SSH session opened within about a second of the
 previous one closing; lab_builder retries those and collects each node
 over one session. `examples/xr-asa-ebgp/` is a working topology.
+
+Fortinet FortiOS uses the `fortinet_fortigate` containerlab kind and
+vrnetlab's `fortinet/fortigate`. Unzip a FortiGate VM KVM image (the zip
+holds `fortios.qcow2`), rename it `fortios-v<version>.qcow2` (e.g.
+`fortios-v8.0.3.qcow2`), and upload it. The first launch with `--images
+fortios` builds `vrnetlab/vr-fortios:<version>` and caches it in S3. No
+license is needed: an unlicensed VM reports `License Status: Invalid` and
+runs as the EVAL model (1 vCPU, 2 GB), which routes and runs BGP and OSPF.
+Startup configs are FortiOS CLI. Data ports default to DHCP, so set `set
+mode static` before `set ip`. See `snapshots/fortios_ebgp_ospf/source/`.
 
 Aruba AOS-CX uses the `aruba_aoscx` containerlab kind and the upstream
 vrnetlab wrapper. See `examples/aoscx-vrnetlab/` for the image build, S3
@@ -570,6 +580,23 @@ GigabitEthernet0/0/0/0. health-check covers BGP only.
 eth1 maps to GigabitEthernet0/0; Management0/0 is management. There is no
 ASA validator in lab_validation yet. health-check covers BGP only.
 
+### Fortinet FortiOS (FortiGate VM)
+
+| Command                             | Goes to           | Purpose                  |
+| ----------------------------------- | ----------------- | ------------------------ |
+| `show`                              | `configs/<node>/` | Device config            |
+| `get system status`                 | `show/<node>/`    | Software version         |
+| `get system interface`              | `show/<node>/`    | Interface properties     |
+| `get system interface physical`     | `show/<node>/`    | Physical interface speed |
+| `get router info routing-table all` | `show/<node>/`    | Routing table            |
+| `get router info bgp network`       | `show/<node>/`    | BGP routes               |
+| `get router info bgp summary`       | `show/<node>/`    | BGP peer status          |
+| `get router info bgp neighbors`     | `show/<node>/`    | BGP peer details         |
+| `get router info ospf neighbor`     | `show/<node>/`    | OSPF status              |
+
+eth1 maps to port2; port1 is management. health-check covers BGP and OSPF,
+and validate covers interface_up, route_exists, and bgp_peer_established.
+
 ### Nokia SR OS (SR-SIM)
 
 SR OS runs MD-CLI. It does NOT support Junos-style `show … | display json`, but it
@@ -683,7 +710,7 @@ For spot pricing (~70% cheaper), add `--spot`.
 --timeout-hours N      Auto-terminate after N hours (default: 4)
 --spot                 Request spot instance
 --images FILTER        Comma-separated list of images to load (default: all)
-                       Available: aoscx, asav, ceos, csr1000v, xrv, xrv9k,
+                       Available: aoscx, asav, ceos, csr1000v, fortios, xrv, xrv9k,
                        vjunos-router, vjunos-switch, vjunos-evolved, nxos,
                        sonic, srsim, all
 ```
@@ -759,6 +786,7 @@ teardown releases the Elastic IP. All of these carry the tag
 | `cisco_xrv`             | Cisco IOS XR (XRv)  | clab / clab@123    | ~3 min    | Yes          |
 | `cisco_xrv9k`           | Cisco IOS XR (9000) | clab / clab@123    | ~7 min    | Yes          |
 | `cisco_asav`            | Cisco ASA           | admin / CiscoAsa1! | ~3 min    | Yes          |
+| `fortinet_fortigate`    | Fortinet FortiOS    | admin / admin      | ~1 min    | Yes          |
 | `nokia_srsim`           | Nokia SR OS (SR-1)  | admin / admin      | ~2 min    | No\*         |
 | `aruba_aoscx`           | Aruba AOS-CX        | admin / admin      | ~2 min    | Yes          |
 | `sonic-vm`              | SONiC (VS)          | admin / admin      | ~2 min    | Yes          |

@@ -18,8 +18,10 @@ import yaml
 
 from lab_builder.device import run_command
 from lab_builder.health import (
+    FORTIOS_BGP_SUMMARY_COMMAND,
     FRR_BGP_SUMMARY_COMMAND,
     IOSXE_BGP_NEIGHBOR_COMMAND,
+    fortios_bgp_neighbor_states,
     iosxe_bgp_neighbor_states,
 )
 from lab_builder.models import NodeInfo
@@ -1072,6 +1074,78 @@ def _sros_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
     )
 
 
+# ---------------------------------------------------------------------------
+# Fortinet FortiOS checks
+# ---------------------------------------------------------------------------
+
+
+def _fortios_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
+    """Check that a FortiOS physical interface has status up.
+
+    'get system interface physical' lists each port under ``==[<name>]``,
+    followed by indented ``key: value`` lines.
+    """
+    check = "interface_up"
+    try:
+        output = run_command(node, "get system interface physical")
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    current = None
+    for line in output.splitlines():
+        m = re.match(r"\s*==\[(.+)\]$", line)
+        if m:
+            current = m.group(1)
+            continue
+        m = re.match(r"\s*status: (\S+)", line)
+        if m and current == interface:
+            status = m.group(1)
+            return CheckResult(
+                check, node.name, status == "up", f"{interface}: {status}"
+            )
+    return CheckResult(check, node.name, False, f"{interface}: not found")
+
+
+def _fortios_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
+    """Check that a route to a prefix is in a FortiOS routing table.
+
+    *table* is the VRF, ``default`` for VRF 0. Each table in 'get router
+    info routing-table all' starts with ``Routing table for VRF=<vrf>``;
+    VRF 0 prints as ``default(0)``. Route lines list the codes, then the
+    prefix.
+    """
+    check = "route_exists"
+    try:
+        output = run_command(node, "get router info routing-table all")
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    vrf = None
+    for line in output.splitlines():
+        m = re.match(r"Routing table for VRF=(\S+)", line)
+        if m:
+            vrf = m.group(1)
+            continue
+        if vrf in (table, f"{table}(0)") and re.match(
+            rf"\S.*?\s{re.escape(prefix)}\s", line
+        ):
+            return CheckResult(check, node.name, True, f"{prefix} in {table}: found")
+    return CheckResult(check, node.name, False, f"{prefix} in {table}: not found")
+
+
+def _fortios_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
+    check = "bgp_peer_established"
+    try:
+        output = run_command(node, FORTIOS_BGP_SUMMARY_COMMAND)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    state = fortios_bgp_neighbor_states(output).get(neighbor)
+    if state is None:
+        return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
+    return CheckResult(check, node.name, state == "Established", f"{neighbor}: {state}")
+
+
 def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     if node.profile.name == "aoscx":
         return _aoscx_check_interface_up(node, interface)
@@ -1085,6 +1159,8 @@ def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
         return _sros_check_interface_up(node, interface)
     if node.profile.name == "iosxe":
         return _iosxe_check_interface_up(node, interface)
+    if node.profile.name == "fortios":
+        return _fortios_check_interface_up(node, interface)
     return _junos_check_interface_up(node, interface)
 
 
@@ -1101,6 +1177,8 @@ def check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
         return _iosxe_check_route_exists(node, table, prefix)
     if node.profile.name == "sros":
         return _sros_check_route_exists(node, table, prefix)
+    if node.profile.name == "fortios":
+        return _fortios_check_route_exists(node, table, prefix)
     return _junos_check_route_exists(node, table, prefix)
 
 
@@ -1115,6 +1193,8 @@ def check_bgp_peer_established(node: NodeInfo, neighbor: str) -> CheckResult:
         return _nxos_check_bgp_peer(node, neighbor)
     if node.profile.name == "iosxe":
         return _iosxe_check_bgp_peer(node, neighbor)
+    if node.profile.name == "fortios":
+        return _fortios_check_bgp_peer(node, neighbor)
     return _junos_check_bgp_peer(node, neighbor)
 
 
