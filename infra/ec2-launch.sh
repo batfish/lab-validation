@@ -3,6 +3,9 @@
 # Launch an EC2 instance configured for containerlab with KVM support.
 # Uses M8i instances (nested virtualization) by default.
 #
+# The instance runs in a private subnet and reaches the internet through a
+# NAT gateway that this script creates (see ec2-network.sh).
+#
 # Prerequisites:
 #   - AWS CLI v2.34+ configured with valid credentials
 #   - session-manager-plugin installed locally (to SSH over SSM)
@@ -17,6 +20,8 @@
 #     and the SSM managed policy (so the instance is reachable over Session
 #     Manager — outbound 443 only, no inbound SSH and no security group)
 #   - A key pair (if --key-name not provided)
+#   - A private subnet, route table, and S3 gateway endpoint (kept), and a
+#     NAT gateway with an Elastic IP (deleted by ec2-teardown.sh)
 #   - An EC2 instance with ec2-setup.sh as user-data
 #   - Auto-termination via scheduled shutdown (InstanceInitiatedShutdownBehavior=terminate)
 #
@@ -25,6 +30,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=ec2-network.sh
+source "${SCRIPT_DIR}/ec2-network.sh"
 STATE_DIR="${HOME}/.lab-validation"
 STATE_FILE="${STATE_DIR}/instance.json"
 
@@ -152,6 +159,20 @@ aws iam attach-role-policy \
     --role-name "${ROLE_NAME}" \
     --policy-arn "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore" >/dev/null
 
+# Let the instance delete its NAT gateway when it auto-terminates.
+aws iam put-role-policy \
+    --role-name "${ROLE_NAME}" \
+    --policy-name "lab-validation-delete-nat" \
+    --policy-document "{
+        \"Version\": \"2012-10-17\",
+        \"Statement\": [{
+            \"Effect\": \"Allow\",
+            \"Action\": \"ec2:DeleteNatGateway\",
+            \"Resource\": \"*\",
+            \"Condition\": {\"StringEquals\": {\"aws:ResourceTag/${LAB_TAG_KEY}\": \"${LAB_TAG_VALUE}\"}}
+        }]
+    }"
+
 if ! aws iam get-instance-profile --instance-profile-name "${PROFILE_NAME}" &>/dev/null; then
     echo "Creating instance profile: ${PROFILE_NAME}"
     aws iam create-instance-profile --instance-profile-name "${PROFILE_NAME}" > /dev/null
@@ -182,6 +203,11 @@ echo "AMI: ${AMI_ID}"
 # No security group is created: the instance is reached over AWS Systems
 # Manager (Session Manager), which the SSM agent dials out to over 443. There
 # is no inbound SSH, so the instance keeps the VPC default security group.
+
+lab_pick_az "${INSTANCE_TYPE}"
+lab_ensure_private_subnet
+lab_ensure_nat_gateway
+lab_release_unused_eips
 
 # Create key pair if needed
 KEY_FILE=""
@@ -214,21 +240,25 @@ else
     fi
 fi
 
-# Generate user-data script with parameters baked in
+# Generate user-data script with parameters baked in. EC2 limits user data
+# to 16 KB; cloud-init decompresses gzipped user data.
 TIMEOUT_MINUTES=$((TIMEOUT_HOURS * 60))
 USER_DATA_FILE=$(mktemp)
 sed -e "s|%%BUCKET_NAME%%|${BUCKET_NAME}|g" \
     -e "s|%%IMAGE_FILTER%%|${IMAGE_FILTER}|g" \
     -e "s|%%TIMEOUT_MINUTES%%|${TIMEOUT_MINUTES}|g" \
-    "${SCRIPT_DIR}/ec2-setup.sh" > "${USER_DATA_FILE}"
+    -e "s|%%NAT_GATEWAY_ID%%|${LAB_NAT_GATEWAY_ID}|g" \
+    -e "s|%%REGION%%|${REGION}|g" \
+    "${SCRIPT_DIR}/ec2-setup.sh" | gzip -9 > "${USER_DATA_FILE}"
 
 # Build run-instances command
 RUN_ARGS=(
     --image-id "${AMI_ID}"
     --instance-type "${INSTANCE_TYPE}"
     --key-name "${KEY_NAME}"
-    --user-data "file://${USER_DATA_FILE}"
+    --user-data "fileb://${USER_DATA_FILE}"
     --iam-instance-profile "Name=${PROFILE_NAME}"
+    --subnet-id "${LAB_PRIVATE_SUBNET_ID}"
     --cpu-options "NestedVirtualization=enabled"
     --instance-initiated-shutdown-behavior terminate
     --block-device-mappings '[{"DeviceName":"/dev/sda1","Ebs":{"VolumeSize":50,"VolumeType":"gp3"}}]'
@@ -252,12 +282,11 @@ echo "Instance: ${INSTANCE_ID}"
 echo "Waiting for instance to enter 'running' state..."
 aws ec2 wait instance-running --instance-ids "${INSTANCE_ID}"
 
-# Get public IP
-PUBLIC_IP=$(aws ec2 describe-instances \
+PRIVATE_IP=$(aws ec2 describe-instances \
     --instance-ids "${INSTANCE_ID}" \
-    --query 'Reservations[0].Instances[0].PublicIpAddress' \
+    --query 'Reservations[0].Instances[0].PrivateIpAddress' \
     --output text)
-echo "Public IP: ${PUBLIC_IP}"
+echo "Private IP: ${PRIVATE_IP}"
 
 # Auto-termination is handled by `shutdown` scheduled in ec2-setup.sh.
 # The instance has InstanceInitiatedShutdownBehavior=terminate, so
@@ -273,7 +302,8 @@ python3 -c "
 import json
 state = {
     'instance_id': '${INSTANCE_ID}',
-    'public_ip': '${PUBLIC_IP}',
+    'private_ip': '${PRIVATE_IP}',
+    'nat_gateway_id': '${LAB_NAT_GATEWAY_ID}',
     'region': '${REGION}',
     'instance_type': '${INSTANCE_TYPE}',
     'key_name': '${KEY_NAME}',
@@ -296,7 +326,8 @@ echo "============================================"
 echo "Instance launched successfully!"
 echo "============================================"
 echo "Instance ID:  ${INSTANCE_ID}"
-echo "Public IP:    ${PUBLIC_IP}"
+echo "Private IP:   ${PRIVATE_IP}"
+echo "NAT gateway:  ${LAB_NAT_GATEWAY_ID} (deleted by ec2-teardown.sh)"
 echo "Instance type: ${INSTANCE_TYPE}"
 echo "Images:       ${IMAGE_FILTER}"
 echo "Auto-terminate: ${EXPIRY}"

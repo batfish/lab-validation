@@ -20,6 +20,8 @@ set -euo pipefail
 BUCKET_NAME="%%BUCKET_NAME%%"
 IMAGE_FILTER="%%IMAGE_FILTER%%"
 TIMEOUT_MINUTES="%%TIMEOUT_MINUTES%%"
+NAT_GATEWAY_ID="%%NAT_GATEWAY_ID%%"
+REGION="%%REGION%%"
 
 LOG_FILE="/var/log/ec2-setup.log"
 exec > >(tee -a "${LOG_FILE}") 2>&1
@@ -32,6 +34,11 @@ echo "Image filter: ${IMAGE_FILTER}"
 # InstanceInitiatedShutdownBehavior=terminate, so this terminates it.
 echo "Scheduling shutdown in ${TIMEOUT_MINUTES} minutes"
 shutdown -h +${TIMEOUT_MINUTES}
+# Delete the NAT gateway (billed hourly) a minute before shutdown.
+# ec2-teardown.sh or the next launch releases its Elastic IP. awscli is
+# installed below, well before this fires.
+systemd-run --on-active="$((TIMEOUT_MINUTES - 1))m" --unit=lab-delete-nat \
+    /bin/sh -c "aws ec2 delete-nat-gateway --region ${REGION} --nat-gateway-id ${NAT_GATEWAY_ID}"
 
 # Check if an image tag matches the filter.
 # Usage: image_wanted <tag>  (e.g., image_wanted "vjunos-router")
@@ -44,9 +51,19 @@ image_wanted() {
 
 export DEBIAN_FRONTEND=noninteractive
 
-# System updates
+# System updates. A mirror can be unreachable for the first minute or so
+# after boot, so retry until every index downloads.
 echo "--- Updating system packages ---"
-apt-get update -y
+for attempt in 1 2 3 4 5 6; do
+    if apt-get update -y -o APT::Update::Error-Mode=any; then
+        break
+    fi
+    if [[ "${attempt}" == 6 ]]; then
+        echo "apt-get update failed ${attempt} times" >&2
+        exit 1
+    fi
+    sleep 20
+done
 apt-get upgrade -y
 
 # KVM/QEMU tools

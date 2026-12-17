@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #
-# Terminate the lab-validation EC2 instance and clean up associated resources.
+# Terminate the lab-validation EC2 instance, delete its NAT gateway, and
+# release the NAT gateway's Elastic IP. The private subnet, route table, and
+# S3 endpoint are free and kept for the next launch.
 #
 # Usage:
 #   ./ec2-teardown.sh              # Uses instance from ~/.lab-validation/instance.json
@@ -10,6 +12,9 @@ set -euo pipefail
 
 STATE_DIR="${HOME}/.lab-validation"
 STATE_FILE="${STATE_DIR}/instance.json"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=ec2-network.sh
+source "${SCRIPT_DIR}/ec2-network.sh"
 
 if [[ $# -ge 1 ]]; then
     INSTANCE_ID="$1"
@@ -24,7 +29,10 @@ fi
 
 echo "Terminating instance: ${INSTANCE_ID}"
 aws ec2 terminate-instances --instance-ids "${INSTANCE_ID}" \
-    --query 'TerminatingInstances[0].CurrentState.Name' --output text
+    --query 'TerminatingInstances[0].CurrentState.Name' --output text \
+    || echo "Instance ${INSTANCE_ID} not found (it may have auto-terminated)."
+
+lab_delete_nat_gateways
 
 # Remove state file
 rm -f "${STATE_FILE}"
