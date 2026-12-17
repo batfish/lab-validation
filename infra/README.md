@@ -695,9 +695,27 @@ Labs whose image comes from a public registry need no S3 images: the
 `frr` kind pulls `quay.io/frrouting/frr` at deploy time, so pass
 `--images none`.
 
+### Networking
+
+The instance runs in a private subnet of the default VPC with no public IP.
+It reaches the internet through a NAT gateway and S3 through a gateway
+endpoint. VPC Block Public Access in `block-ingress` mode drops traffic
+through an internet gateway, including replies to connections the
+instance opens, but allows traffic through a NAT gateway.
+
+`ec2-launch.sh` creates the private subnet (`lab-validation-private`, the
+first free /20 from 172.31.128.0), its route table, and the S3 endpoint
+once and keeps them; they are free. It creates a NAT gateway and Elastic
+IP on each launch, or reuses one an earlier launch left behind, and
+`ec2-teardown.sh` deletes them. An instance that auto-terminates deletes
+its NAT gateway a minute before shutting down; the next launch or
+teardown releases the Elastic IP. All of these carry the tag
+`Project=lab-validation`.
+
 ### Cost Safety
 
 - Auto-terminate alarm after 4 hours (configurable)
+- NAT gateway (~$0.045/hr) deleted by teardown or at auto-terminate
 - `ec2-status.sh` warns about orphaned instances
 - The launch script prevents creating multiple tracked instances
 
