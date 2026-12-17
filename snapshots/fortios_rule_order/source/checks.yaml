@@ -1,0 +1,21 @@
+# Preconditions for the FortiOS rule order lab.
+
+checks:
+  - type: bgp_peer_established
+    node: fgt
+    neighbor: 10.0.12.2
+    description: fgt eBGP to r1
+  - type: bgp_peer_established
+    node: fgt
+    neighbor: 10.0.23.2
+    description: fgt eBGP to r2
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.80.1.0/24
+    description: fgt learned r1's prefixes
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.80.0.0/16
+    description: r2 learned a route permitted by ACL-ORDER rule 2
