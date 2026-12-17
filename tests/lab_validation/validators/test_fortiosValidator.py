@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
+
 from lab_validation.parsers.fortios.models.interfaces import (
     FortiosInterface,
     FortiosPhysicalInterface,
@@ -7,6 +9,7 @@ from lab_validation.parsers.fortios.models.interfaces import (
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRibRoute
 from lab_validation.validators.FortiosValidator import (
     FortiosValidator,
     _compare_interfaces,
@@ -233,3 +236,140 @@ name: fortilink   mode: static    ip: 10.255.1.1 255.255.255.0   status: up    n
     )
     diffs = FortiosValidator(tmp_path).validate_interface_properties([], set())
     assert diffs.keys() == {"port1"}
+
+
+def _main_rib_route(
+    vrf: str, network: str, next_hop, protocol: str, admin: int, metric: int = 0
+):
+    return MainRibRoute(
+        vrf=vrf,
+        network=network,
+        next_hop=next_hop,
+        protocol=protocol,
+        metric=metric,
+        admin=admin,
+        tag=None,
+    )
+
+
+ROUTING_TABLE = """\
+Routing table for VRF=default(0)
+C       10.0.12.0/30 is directly connected, port2, 00:00:20
+S       192.0.2.0/24 [10/0] via 10.0.12.2, port2, 00:00:13, [1/0]
+S       203.0.113.0/24 [10/0] is a summary, Null, 00:00:39, [1/0]
+B       198.51.100.0/24 [20/0] via 10.0.12.2 (recursive is directly connected, port2), 00:00:36, [1/0]
+
+Routing table for VRF=1
+C       10.0.23.0/30 is directly connected, port3, 00:00:20
+"""
+
+
+def _matching_main_rib() -> list:
+    return [
+        _main_rib_route(
+            "root:0",
+            "10.0.12.0/30",
+            NextHopInterface(interface="port2"),
+            "connected",
+            0,
+        ),
+        # FortiOS does not list local routes.
+        _main_rib_route(
+            "root:0", "10.0.12.1/32", NextHopInterface(interface="port2"), "local", 0
+        ),
+        _main_rib_route(
+            "root:0",
+            "192.0.2.0/24",
+            NextHopInterface(interface="port2", ip="10.0.12.2"),
+            "static",
+            10,
+        ),
+        _main_rib_route("root:0", "203.0.113.0/24", NextHopDiscard(), "static", 10),
+        _main_rib_route(
+            "root:0", "198.51.100.0/24", NextHopIp(ip="10.0.12.2"), "bgp", 20
+        ),
+        _main_rib_route(
+            "root:1",
+            "10.0.23.0/30",
+            NextHopInterface(interface="port3"),
+            "connected",
+            0,
+        ),
+    ]
+
+
+def test_validate_main_rib_routes(tmp_path: Path) -> None:
+    (tmp_path / "get_router_info_routing-table_all.txt").write_text(ROUTING_TABLE)
+    validator = FortiosValidator(tmp_path)
+    routes = _matching_main_rib()
+    assert validator.validate_main_rib_routes(routes) == {}
+
+    # A route in the wrong VRF is both missing and extra.
+    wrong_vrf = routes[:-1] + [
+        _main_rib_route(
+            "root:0",
+            "10.0.23.0/30",
+            NextHopInterface(interface="port3"),
+            "connected",
+            0,
+        )
+    ]
+    assert len(validator.validate_main_rib_routes(wrong_vrf)) == 2
+
+    # The blackhole route must be a discard route.
+    not_discard = [
+        r
+        if r.network != "203.0.113.0/24"
+        else _main_rib_route(
+            "root:0",
+            "203.0.113.0/24",
+            NextHopInterface(interface="port2", ip="10.0.12.2"),
+            "static",
+            10,
+        )
+        for r in routes
+    ]
+    assert validator.validate_main_rib_routes(not_discard)
+
+
+BGP_NETWORK = """\
+VRF default(0) BGP table version is 2, local router ID is 10.255.0.1
+    Network          Next Hop            Metric     LocPrf Weight RouteTag Path
+ *> 10.255.0.1/32    0.0.0.0                       100  32768        0 i <0/1>
+ *> 198.51.100.0     10.0.12.2       0                      0        0 65002 i <0/1>
+ *  203.0.113.0      10.0.13.2       0                      0        0 65003 i <0/1>
+"""
+
+
+def _bgp_rib_route(network: str, next_hop, as_path: str, weight: int):
+    return BgpRibRoute(
+        next_hop,
+        vrf="root:0",
+        network=network,
+        protocol="bgp",
+        as_path=as_path,
+        metric=0,
+        local_preference=100,
+        communities=[],
+        origin_protocol=None,
+        origin_type="igp",
+        weight=weight,
+        tag=None,
+    )
+
+
+def test_validate_bgp_rib_routes(tmp_path: Path) -> None:
+    (tmp_path / "get_router_info_bgp_network.txt").write_text(BGP_NETWORK)
+    validator = FortiosValidator(tmp_path)
+    # The non-best path is not compared. An omitted local preference is 100.
+    routes = [
+        _bgp_rib_route("10.255.0.1/32", NextHopDiscard(), "", 32768),
+        _bgp_rib_route("198.51.100.0/24", NextHopIp(ip="10.0.12.2"), "65002", 0),
+    ]
+    assert validator.validate_bgp_rib_routes(routes) == {}
+    assert validator.validate_bgp_rib_routes(routes[1:])
+
+
+def test_validate_bgp_rib_routes_without_bgp_table(tmp_path: Path) -> None:
+    # Snapshots collected before lab_builder have no BGP table.
+    assert FortiosValidator(tmp_path).validate_bgp_rib_routes([]) == {}

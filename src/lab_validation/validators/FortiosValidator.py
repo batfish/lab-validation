@@ -1,23 +1,40 @@
 import ipaddress
+import math
 from collections.abc import Sequence
 from pathlib import Path
 from typing import AbstractSet, Any
+
+from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
 
 from lab_validation.parsers.fortios.commands.interfaces import (
     parse_get_system_interface,
     parse_get_system_interface_physical,
 )
+from lab_validation.parsers.fortios.commands.routes import (
+    parse_get_router_info_bgp_network,
+    parse_get_router_info_routing_table_all,
+)
 from lab_validation.parsers.fortios.models.interfaces import (
     FortiosInterface,
     FortiosPhysicalInterface,
 )
+from lab_validation.parsers.fortios.models.routes import FortiosBgpRoute, FortiosRoute
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
 from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRibRoute
 from lab_validation.validators.batfish_models.runtime_data import NodeRuntimeData
 
-from .vendor_validator import ValidationError, VendorValidator
+from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
+from .vendor_validator import VendorValidator
+
+# Without VDOMs, every interface is in the root VDOM. Batfish names a VRF
+# <vdom>:<vrf number>.
+_ROOT_VDOM = "root"
+
+# FortiOS omits the local preference of an eBGP route and the metric of a
+# route without a MED.
+_DEFAULT_LOCAL_PREFERENCE = 100
 
 
 def _get_speed(speed: int | None, bru: str | None) -> int | None:
@@ -91,13 +108,26 @@ class FortiosValidator(VendorValidator):
         self, batfish_routes: Sequence[MainRibRoute]
     ) -> dict[Any, Any]:
         """Validating main RIB routes from all VRFs"""
-        raise ValidationError("Not implemented")
+        text = (self.device_path / "get_router_info_routing-table_all.txt").read_text()
+        real_routes = parse_get_router_info_routing_table_all(text)
+        # FortiOS does not list local (interface address) routes.
+        bf_routes = [r for r in batfish_routes if r.protocol != "local"]
+        return matched_pairs_to_failures(
+            match_pairs(real_routes, bf_routes, _main_rib_cost)
+        )
 
     def validate_bgp_rib_routes(
         self, batfish_routes: Sequence[BgpRibRoute]
     ) -> dict[Any, Any]:
         """Validating BGP RIB routes from all VRFs"""
-        raise ValidationError("Not implemented")
+        # Snapshots collected before lab_builder have no BGP table.
+        path = self.device_path / "get_router_info_bgp_network.txt"
+        text = path.read_text() if path.is_file() else ""
+        # Batfish has only best paths.
+        real_routes = [r for r in parse_get_router_info_bgp_network(text) if r.best]
+        return matched_pairs_to_failures(
+            match_pairs(real_routes, batfish_routes, _bgp_rib_cost)
+        )
 
     def validate_interface_properties(
         self,
@@ -152,3 +182,93 @@ class FortiosValidator(VendorValidator):
             parse_get_system_interface(ifaces_path.read_text()),
             parse_get_system_interface_physical(ifaces_physical_path.read_text()),
         )
+
+
+def _batfish_vrf(vrf: str) -> str:
+    return f"{_ROOT_VDOM}:{vrf}"
+
+
+def _protocol_cost(fortios: str, batfish: str) -> CostResult:
+    if fortios == batfish:
+        return []
+    # FortiOS does not distinguish iBGP from eBGP routes.
+    if fortios == "bgp" and batfish == "ibgp":
+        return []
+    ospf = {"ospf", "ospfIA", "ospfE1", "ospfE2", "ospfN1", "ospfN2"}
+    if fortios in ospf and batfish in ospf:
+        return [("ospf subtype", 1.0)]
+    return [("protocol", math.inf)]
+
+
+def _next_hop_cost(route: FortiosRoute, bf: MainRibRoute) -> CostResult:
+    nh = bf.next_hop
+    if route.discard or isinstance(nh, NextHopDiscard):
+        if route.discard and isinstance(nh, NextHopDiscard):
+            return []
+        return [("asymmetric null route", 10.0)]
+    if isinstance(nh, NextHopIp):
+        cost: CostResult = []
+        if route.next_hop_ip != nh.ip:
+            cost.append(("nhip", 1.0))
+        return cost
+    if isinstance(nh, NextHopInterface):
+        cost = []
+        if (
+            route.next_hop_int is None
+            or route.next_hop_int.lower() != nh.interface.lower()
+        ):
+            cost.append(("nhint", 5.0))
+        if route.next_hop_ip != nh.ip:
+            cost.append(("nhip", 1.0))
+        return cost
+    return [("next hop", 10.0)]
+
+
+def _main_rib_cost(route: FortiosRoute, bf: MainRibRoute) -> CostResult:
+    if route.network != bf.network:
+        return [("network", math.inf)]
+    if _batfish_vrf(route.vrf) != bf.vrf:
+        return [("vrf", math.inf)]
+    cost = _protocol_cost(route.protocol, bf.protocol)
+    cost += _next_hop_cost(route, bf)
+    if route.admin != bf.admin:
+        cost.append(("admin", 1.0))
+    if route.metric != bf.metric:
+        cost.append(("metric", 1.0))
+    return cost
+
+
+_ORIGINS = {"igp": "i", "egp": "e", "incomplete": "?"}
+
+
+def _bgp_rib_cost(route: FortiosBgpRoute, bf: BgpRibRoute) -> CostResult:
+    if route.network != bf.network:
+        return [("network", math.inf)]
+    if _batfish_vrf(route.vrf) != bf.vrf:
+        return [("vrf", math.inf)]
+    cost: CostResult = []
+    if (route.metric or 0) != bf.metric:
+        cost.append(("metric", 1.0))
+    local_preference = (
+        _DEFAULT_LOCAL_PREFERENCE
+        if route.local_preference is None
+        else route.local_preference
+    )
+    if local_preference != bf.local_preference:
+        cost.append(("local preference", 1.0))
+    if route.weight != bf.weight:
+        cost.append(("weight", 1.0))
+    if route.as_path != tuple(bf.as_path):
+        cost.append(("as path", 1.0))
+    if _ORIGINS[bf.origin_type] != route.origin:
+        cost.append(("origin type", 1.0))
+    nh = bf.next_hop
+    if isinstance(nh, NextHopDiscard):
+        # A locally originated route.
+        if route.next_hop_ip != "0.0.0.0":
+            cost.append(("nhip", 1.0))
+    elif (
+        not isinstance(nh, (NextHopIp, NextHopInterface)) or route.next_hop_ip != nh.ip
+    ):
+        cost.append(("nhip", 1.0))
+    return cost
