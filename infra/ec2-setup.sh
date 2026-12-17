@@ -95,6 +95,21 @@ apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin
 usermod -aG docker ubuntu
 usermod -aG kvm ubuntu
 
+# Lab nodes get no internet access. containerlab puts each node's
+# management interface on a user-defined Docker bridge (br-*), and Docker
+# NATs bridge traffic out the uplink. Emulated devices phone home on their
+# own (license, update, and cloud services), and nothing in a lab needs the
+# internet: lab_builder reaches nodes from the host, and the host pulls
+# images. Drop traffic forwarded from those bridges out the uplink. The rule
+# is in the mangle table because containerlab inserts ACCEPT rules for its
+# bridge at the top of the filter table's DOCKER-USER chain, and the
+# mangle table's FORWARD chain runs first. Image builds run on docker0 and
+# keep their access.
+UPLINK=$(ip -o route show default | awk '{print $5; exit}')
+iptables -t mangle -I FORWARD -i br-+ -o "${UPLINK}" -j DROP
+ip6tables -t mangle -I FORWARD -i br-+ -o "${UPLINK}" -j DROP
+echo "Blocked lab node egress via ${UPLINK}"
+
 # Containerlab
 echo "--- Installing containerlab ---"
 echo "deb [trusted=yes] https://netdevops.fury.site/apt/ /" \

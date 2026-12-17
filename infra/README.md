@@ -739,6 +739,11 @@ its NAT gateway a minute before shutting down; the next launch or
 teardown releases the Elastic IP. All of these carry the tag
 `Project=lab-validation`.
 
+Lab nodes have no internet access. `ec2-setup.sh` drops traffic forwarded
+from containerlab's management bridges (`br-*`) out the instance's
+uplink, so emulated devices cannot reach license, update, or cloud
+services. Image builds use `docker0` and are not affected.
+
 ### Cost Safety
 
 - Auto-terminate alarm after 4 hours (configurable)
