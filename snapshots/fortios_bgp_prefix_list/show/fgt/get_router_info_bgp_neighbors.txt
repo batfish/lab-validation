@@ -1,8 +1,8 @@
 VRF default(0) neighbor table:
 BGP neighbor is 10.0.12.2, remote AS 65002, local AS 65001, external link
   BGP version 4, remote router ID 10.255.0.2
-  BGP state = Established, up for 00:02:33
-  Last read 00:00:33, hold time is 180, keepalive interval is 60 seconds
+  BGP state = Established, up for 00:01:07
+  Last read 00:00:07, hold time is 180, keepalive interval is 60 seconds
   Configured hold time is 180, keepalive interval is 60 seconds
   Neighbor capabilities:
     Route refresh: advertised and received (new)
@@ -12,8 +12,8 @@ BGP neighbor is 10.0.12.2, remote AS 65002, local AS 65001, external link
     Address family IPv6 Unicast: advertised
     Address family VPNv6 Unicast: advertised
     Address family L2VPN EVPN: advertised
-  Received 6 messages, 0 notifications, 0 in queue
-  Sent 4 messages, 0 notifications, 0 in queue
+  Received 5 messages, 0 notifications, 0 in queue
+  Sent 3 messages, 0 notifications, 0 in queue
   Route refresh request: received 0, sent 0
   NLRI treated as withdraw: 0
   Minimum time between advertisement runs is 30 seconds
@@ -23,7 +23,7 @@ BGP neighbor is 10.0.12.2, remote AS 65002, local AS 65001, external link
   Index 1, Offset 0, Mask 0x2
     Additional Path:
       Receive-mode: received
-  Community attribute sent to this neighbor  standard extended large  8 accepted prefixes, 8 prefixes in rib
+  Community attribute sent to this neighbor  standard extended large  10 accepted prefixes, 10 prefixes in rib
   0 announced prefixes
 
  For address family: VPNv4 Unicast
@@ -55,19 +55,19 @@ BGP neighbor is 10.0.12.2, remote AS 65002, local AS 65001, external link
   Remote restart-time is 120 sec
   Re-established, restarting side
 
-Local host: 10.0.12.1, Local port: 5554
+Local host: 10.0.12.1, Local port: 8756
 Foreign host: 10.0.12.2, Foreign port: 179
 Egress interface: 4
 Nexthop: 10.0.12.1
 Nexthop interface: port2
-Nexthop global: fe80::a8c1:abff:fe2b:fca4
+Nexthop global: fe80::a8c1:abff:fe2f:ed14
 Nexthop local: ::
 BGP connection: non shared network
 
 BGP neighbor is 10.0.23.2, remote AS 65001, local AS 65001, internal link
   BGP version 4, remote router ID 10.255.0.3
-  BGP state = Established, up for 00:02:34
-  Last read 00:00:34, hold time is 180, keepalive interval is 60 seconds
+  BGP state = Established, up for 00:01:08
+  Last read 00:00:08, hold time is 180, keepalive interval is 60 seconds
   Configured hold time is 180, keepalive interval is 60 seconds
   Neighbor capabilities:
     Route refresh: advertised and received (new)
@@ -77,8 +77,8 @@ BGP neighbor is 10.0.23.2, remote AS 65001, local AS 65001, internal link
     Address family IPv6 Unicast: advertised
     Address family VPNv6 Unicast: advertised
     Address family L2VPN EVPN: advertised
-  Received 5 messages, 0 notifications, 0 in queue
-  Sent 5 messages, 0 notifications, 0 in queue
+  Received 4 messages, 0 notifications, 0 in queue
+  Sent 4 messages, 0 notifications, 0 in queue
   Route refresh request: received 0, sent 0
   NLRI treated as withdraw: 0
   Minimum time between advertisement runs is 30 seconds
@@ -123,12 +123,12 @@ BGP neighbor is 10.0.23.2, remote AS 65001, local AS 65001, internal link
   Remote restart-time is 120 sec
   Re-established, restarting side
 
-Local host: 10.0.23.1, Local port: 24780
+Local host: 10.0.23.1, Local port: 17222
 Foreign host: 10.0.23.2, Foreign port: 179
 Egress interface: 5
 Nexthop: 10.0.23.1
 Nexthop interface: port3
-Nexthop global: fe80::a8c1:abff:fe84:5fc3
+Nexthop global: fe80::a8c1:abff:fe2b:ab16
 Nexthop local: ::
 BGP connection: non shared network
 
