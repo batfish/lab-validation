@@ -121,6 +121,10 @@ class FortiosValidator(VendorValidator):
             }
             if name in skip_iface:
                 continue
+            # vap-switch interfaces are wireless controller SSIDs, e.g. the
+            # factory-default 'default-mesh'. Batfish does not model them.
+            if iface.type == "vap-switch":
+                continue
             if name not in batfish_ifaces:
                 diffs[name] = f"Missing interface in Batfish: {iface}"
                 continue

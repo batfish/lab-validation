@@ -12,7 +12,7 @@ from pyparsing import (
 from ...common.tokens import dec, to_eol
 
 # Assume names will be simple, e.g. no special chars like `[]`
-_name_chars = alphanums + "."
+_name_chars = alphanums + ".-_"
 
 _iface_line = Literal("==") + Literal("[") + Word(_name_chars) + Literal("]")
 
@@ -49,7 +49,12 @@ _speed_na = Literal("speed:") + Literal("n/a")
 
 _speed = MatchFirst([_speed_set, _speed_na])
 
-_type = Literal("type:").suppress() + Word(alphanums).set_results_name("type")
+# FortiOS 8.0 prints forward error correction mode and capability.
+_fec = Literal("FEC:") + Word(alphanums + "-")
+
+_fec_cap = Literal("FEC_cap:") + Word(alphanums + "-")
+
+_type = Literal("type:").suppress() + Word(alphanums + "-").set_results_name("type")
 
 
 def interface_block() -> ParserElement:
@@ -68,4 +73,12 @@ def interface_block() -> ParserElement:
 
 def physical_interface_block() -> ParserElement:
     """Parse interface block from `get system interface physical` output."""
-    return _physical_iface_line + _mode + Optional(_ip + _ipv6) + _status + _speed
+    return (
+        _physical_iface_line
+        + _mode
+        + Optional(_ip + _ipv6)
+        + _status
+        + _speed
+        + Optional(_fec)
+        + Optional(_fec_cap)
+    )

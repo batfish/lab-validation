@@ -378,6 +378,33 @@ CISCO_ASAV = VendorProfile(
     boot_timeout_seconds=900,
 )
 
+# Fortinet FortiGate (FortiOS) under vrnetlab. port1 is the management
+# interface; data links start at port2. Filenames match the existing FortiOS
+# snapshots that FortiosValidator reads. netmiko's fortinet driver sets
+# console output to standard, so output is not paged.
+FORTIGATE = VendorProfile(
+    name="fortios",
+    containerlab_kind="fortinet_fortigate",
+    default_username="admin",
+    default_password="admin",
+    netmiko_device_type="fortinet",
+    interface_prefix="port",
+    interface_offset=2,  # eth1 -> port2, eth2 -> port3, ...
+    show_commands=[
+        "show",
+        "get system status",
+        "get system interface",
+        "get system interface physical",
+        "get router info routing-table all",
+        "get router info bgp network",
+        "get router info bgp summary",
+        "get router info bgp neighbors",
+        "get router info ospf neighbor",
+    ],
+    config_command="show",
+    boot_timeout_seconds=900,
+)
+
 AOSCX = VendorProfile(
     name="aoscx",
     containerlab_kind="aruba_aoscx",
@@ -485,6 +512,7 @@ VENDOR_PROFILES: dict[str, VendorProfile] = {
     "cisco_xrv": CISCO_XRV,
     "cisco_xrv9k": CISCO_XRV9K,
     "cisco_asav": CISCO_ASAV,
+    "fortinet_fortigate": FORTIGATE,
     "nokia_srsim": NOKIA_SRSIM,
     "aruba_aoscx": AOSCX,
     "sonic-vm": SONIC_VM,
