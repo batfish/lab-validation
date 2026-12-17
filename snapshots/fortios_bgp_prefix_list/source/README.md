@@ -72,12 +72,10 @@ PYTHONPATH=src python3 -m lab_builder build-snapshot topology.clab.yml \
 
 ## Results
 
-fgt's RIBs validate. Sickbayed:
+fgt's and r2's RIBs validate. Before batfish/batfish#10607, Batfish did
+not parse prefix-lists or next-hop-self, and r2 received none of the
+routes (batfish/batfish#10558). Sickbayed:
 
-- r2 receives none of the three routes in Batfish: the prefix-lists are
-  not parsed, so route map rule 1 denies everything, and next-hop-self
-  is not parsed (batfish/batfish#10558). r2 validates with
-  batfish/batfish#10607.
 - r1's redistributed routes have weight 0 in Batfish and 32768 on the
   device (batfish/batfish#10606).
 - FRR loopback bandwidth (batfish/lab-validation#43).
