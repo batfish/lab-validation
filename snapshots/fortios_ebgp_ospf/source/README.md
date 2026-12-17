@@ -43,8 +43,6 @@ PYTHONPATH=src python3 -m lab_builder build-snapshot topology.clab.yml \
 
 FortiosValidator does not validate routes. Sickbayed:
 
-- fgt interfaces: a `config ipv6` block in an interface breaks Batfish's
-  parsing of every later interface (batfish/batfish#6984).
 - r1 has no route to 192.0.2.0/24: Batfish does not convert FortiOS BGP
   redistribution (batfish/batfish#10601).
 - r2 has no route to fgt's loopback: Batfish does not model FortiOS OSPF
