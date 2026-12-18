@@ -1,0 +1,30 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.14.1
+  # r3 gets all three prefixes from r1. No check type asserts an AS path;
+  # the collected BGP table of r3 shows the paths.
+  - type: route_next_hops
+    description: path with a public and a private AS
+    node: r3
+    table: default
+    prefix: 192.0.2.0/26
+    next_hops: [10.0.13.0]
+  - type: route_next_hops
+    description: control, path with a public AS only
+    node: r3
+    table: default
+    prefix: 192.0.2.64/26
+    next_hops: [10.0.13.0]
+  - type: route_next_hops
+    description: control, path with a private AS only
+    node: r3
+    table: default
+    prefix: 192.0.2.128/26
+    next_hops: [10.0.13.0]

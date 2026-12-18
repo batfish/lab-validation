@@ -1,0 +1,44 @@
+# Four FRR routers. r1 (AS 64500) is the router under test: it has
+# `neighbor 10.0.13.1 remove-private-AS` (no `all`) toward the eBGP peer r3
+# (AS 64511). r2 (AS 64496, a public AS) sends one prefix with the private
+# AS 64512 prepended and one plain prefix. r4 (AS 64512, a private AS)
+# sends one prefix.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   eBGP (sender, public AS)
+#   r1 eth2 -- r3 eth1   10.0.13.0/31   eBGP (receiver)
+#   r1 eth3 -- r4 eth1   10.0.14.0/31   eBGP (sender, private AS)
+#
+# The README lists the AS path that r3 gets for each prefix.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: frr-bgp-remove-private-as
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+    r3:
+      kind: frr
+      startup-config: configs/r3.conf
+    r4:
+      kind: frr
+      startup-config: configs/r4.conf
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth2", "r3:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth3", "r4:eth1"]
+      mtu: 1500
