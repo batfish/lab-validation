@@ -151,10 +151,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
 
-          # Install base dependencies from requirements.txt
-          pip install -r requirements.txt
+          # Install only what the lab tests need. requirements-dev.txt pulls in
+          # linters, docs, and Ansible tooling that cost ~35s per lab job.
+          pip install -r requirements.txt pytest
+          pip install --no-deps -e .
 
-          # Install Pybatfish based on input parameters (may override version from requirements.txt)
+          # Install Pybatfish last so the requested version replaces the one from
+          # requirements.txt.
           if [ "${{ inputs.pybatfish_version }}" != "" ]; then
             pip_args=()
             if [ "${{ inputs.pybatfish_pypi_repo }}" = "test" ]; then
@@ -184,9 +187,6 @@ jobs:
             PYBF_REF="${{ inputs.pybatfish_ref || 'master' }}"
             pip install git+https://github.com/batfish/pybatfish.git@${PYBF_REF}
           fi
-
-          pip install -r requirements-dev.txt
-          pip install -e .
 
       - name: Start Batfish service (Docker)
         if: inputs.batfish_docker != ''
