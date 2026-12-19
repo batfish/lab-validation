@@ -1,0 +1,30 @@
+# Two FRR routers. r1 (AS 64500) is the router under test: it has
+# `neighbor 10.0.12.1 allowas-in 1`. r2 (AS 64496) sends three prefixes:
+# one with r1's AS once in the path, one with r1's AS twice, one without.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   eBGP
+#
+# The README lists which prefixes r1 accepts.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: frr-bgp-allowas-in-count
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+      mtu: 1500
