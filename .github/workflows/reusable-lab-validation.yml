@@ -108,11 +108,78 @@ jobs:
             batfish/questions.tgz
           retention-days: 1
 
+  # Build wheels for the lab tests' Python dependencies once, so each lab job
+  # installs them offline without resolving or downloading packages.
+  build-python-wheels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout lab-validation
+        uses: actions/checkout@v7
+        with:
+          repository: batfish/lab-validation
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: "requirements*.txt"
+
+      - name: Build wheels
+        run: |
+          python -m pip install --upgrade pip
+
+          # A pybatfish build from git reports version 0.36.0, which does not
+          # satisfy requirements.txt, so resolve pybatfish separately from it.
+          grep -v '^pybatfish' requirements.txt > requirements-lab.txt
+          wheel_args=(-w wheels -r requirements-lab.txt pytest)
+
+          if [ "${{ inputs.pybatfish_version }}" != "" ]; then
+            pip_args=()
+            if [ "${{ inputs.pybatfish_pypi_repo }}" = "test" ]; then
+              # Use test.pypi.org first while falling back to production for dependencies.
+              pip_args=(
+                --index-url https://test.pypi.org/simple
+                --extra-index-url https://pypi.org/simple
+              )
+            fi
+
+            # A newly published version may take time to become available from the
+            # configured index. Retry the complete download instead of failing once.
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do
+              if pip wheel "${pip_args[@]}" --no-cache-dir --retries 3 \
+                --timeout 60 "${wheel_args[@]}" \
+                "pybatfish==${{ inputs.pybatfish_version }}"; then
+                break
+              elif [ "$attempt" -eq 10 ]; then
+                echo "Failed to download pybatfish after 10 attempts"
+                exit 1
+              else
+                echo "Attempt $attempt failed, waiting 30 seconds before retry..."
+                sleep 30
+              fi
+            done
+          else
+            PYBF_REF="${{ inputs.pybatfish_ref || 'master' }}"
+            pip wheel "${wheel_args[@]}" \
+              "pybatfish @ git+https://github.com/batfish/pybatfish.git@${PYBF_REF}"
+          fi
+
+          pip wheel --no-deps -w wheels .
+          ls wheels
+
+      - name: Upload Python wheels
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-wheels
+          path: wheels/
+          retention-days: 1
+
   # Matrix job to run each lab in parallel
   lab-integration-test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [discover-labs, build-batfish]
+    needs: [discover-labs, build-batfish, build-python-wheels]
     if: always() # Run even if build-batfish was skipped (for Docker mode)
     strategy:
       matrix:
@@ -130,8 +197,6 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.14"
-          cache: "pip"
-          cache-dependency-path: "requirements*.txt"
 
       - name: Set up Java 25
         uses: actions/setup-java@v6
@@ -146,47 +211,14 @@ jobs:
           name: batfish-artifacts
           path: .
 
+      - name: Download Python wheels
+        uses: actions/download-artifact@v8
+        with:
+          name: python-wheels
+          path: wheels
+
       - name: Install lab-validation dependencies
-        working-directory: lab-validation
-        run: |
-          python -m pip install --upgrade pip
-
-          # Install only what the lab tests need. requirements-dev.txt pulls in
-          # linters, docs, and Ansible tooling that cost ~35s per lab job.
-          pip install -r requirements.txt pytest
-          pip install --no-deps -e .
-
-          # Install Pybatfish last so the requested version replaces the one from
-          # requirements.txt.
-          if [ "${{ inputs.pybatfish_version }}" != "" ]; then
-            pip_args=()
-            if [ "${{ inputs.pybatfish_pypi_repo }}" = "test" ]; then
-              # Use test.pypi.org first while falling back to production for dependencies.
-              pip_args=(
-                --index-url https://test.pypi.org/simple
-                --extra-index-url https://pypi.org/simple
-              )
-            fi
-
-            # A newly published version may take time to become available from the
-            # configured index. Retry the complete install instead of failing once.
-            for attempt in 1 2 3 4 5 6 7 8 9 10; do
-              if pip install "${pip_args[@]}" --no-cache-dir --retries 3 \
-                --timeout 60 "pybatfish==${{ inputs.pybatfish_version }}"; then
-                break
-              elif [ "$attempt" -eq 10 ]; then
-                echo "Failed to install pybatfish after 10 attempts"
-                exit 1
-              else
-                echo "Attempt $attempt failed, waiting 30 seconds before retry..."
-                sleep 30
-              fi
-            done
-          else
-            # Default: install from git ref (override requirements.txt version)
-            PYBF_REF="${{ inputs.pybatfish_ref || 'master' }}"
-            pip install git+https://github.com/batfish/pybatfish.git@${PYBF_REF}
-          fi
+        run: pip install --no-index --no-deps wheels/*.whl
 
       - name: Start Batfish service (Docker)
         if: inputs.batfish_docker != ''
