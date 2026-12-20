@@ -119,6 +119,7 @@ def _get_v4_route(
         admin=parsed_route.get("admin", default_admin),
         metric=parsed_route.get("metric", 0),
         vrf=vrf,
+        source_vrf=parsed_route.get("source_vrf", None),
     )
 
 

@@ -300,6 +300,7 @@ B     192.168.122.0/24 [20/0] via 10.12.11.1 (vrf3), 00:03:11
             admin=20,
             metric=0,
             vrf="vrf4",
+            source_vrf="vrf3",
         )
     ]
 
@@ -417,6 +418,7 @@ B        10.13.11.0/30 is directly connected, 00:38:55, GigabitEthernet1
             admin=20,
             metric=0,
             vrf="d1_ce",
+            source_vrf="d4_shared",
         ),
         IosIpRoute(
             network="10.13.11.0/30",

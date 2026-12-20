@@ -1,6 +1,6 @@
 import math
 
-from pybatfish.datamodel import NextHopDiscard, NextHopIp
+from pybatfish.datamodel import NextHopDiscard, NextHopIp, NextHopVrf
 
 from lab_validation.parsers.ios.models.bgp import IosBgpRoute
 from lab_validation.parsers.ios.models.routes import IosIpRoute
@@ -353,6 +353,86 @@ def test_diff_routes_cost_route_in_multiple_vrf() -> None:
     assert IosValidator._diff_routes_cost(expected_route, batfish_route) == [
         ("vrf", math.inf)
     ]
+
+
+def _leaked_route(source_vrf: str | None) -> IosIpRoute:
+    return IosIpRoute(
+        network="192.168.122.0/24",
+        protocol="bgp",
+        next_hop_ip="10.12.11.1",
+        next_hop_int=None,
+        admin=20,
+        metric=0,
+        vrf="vrf4",
+        source_vrf=source_vrf,
+    )
+
+
+def _next_hop_vrf_route(vrf: str) -> MainRibRoute:
+    return MainRibRoute(
+        vrf="vrf4",
+        network="192.168.122.0/24",
+        next_hop=NextHopVrf(vrf=vrf),
+        protocol="bgp",
+        tag=None,
+        metric=0,
+        admin=20,
+    )
+
+
+def test_diff_routes_cost_next_hop_vrf_matches_source_vrf() -> None:
+    """A leaked route matches NextHopVrf of the VRF IOS shows in parentheses."""
+    assert (
+        IosValidator._diff_routes_cost(
+            _leaked_route("vrf3"), _next_hop_vrf_route("vrf3")
+        )
+        == []
+    )
+
+
+def test_diff_routes_cost_next_hop_vrf_mismatch() -> None:
+    """NextHopVrf of a VRF other than the source VRF is a difference."""
+    expected = [("next_hop_vrf", 5.0)]
+    assert (
+        IosValidator._diff_routes_cost(
+            _leaked_route("vrf3"), _next_hop_vrf_route("vrf5")
+        )
+        == expected
+    )
+    # Not leaked according to IOS, but Batfish says it is.
+    assert (
+        IosValidator._diff_routes_cost(_leaked_route(None), _next_hop_vrf_route("vrf4"))
+        == expected
+    )
+
+
+def test_with_leaked_source_vrf() -> None:
+    """Source VRF of a leaked connected route is the VRF of its interface."""
+    route = IosIpRoute(
+        network="192.168.123.3/32",
+        protocol="bgp",
+        next_hop_ip=None,
+        next_hop_int="Loopback1231",
+        admin=0,
+        metric=0,
+        vrf="vrf4",
+    )
+    iface_vrfs = {"loopback1231": "vrf3", "loopback1232": "vrf4"}
+    assert IosValidator._with_leaked_source_vrf(route, iface_vrfs).source_vrf == "vrf3"
+    # Interface in the route's own VRF: not leaked.
+    local = IosIpRoute(
+        network="192.168.123.4/32",
+        protocol="connected",
+        next_hop_ip=None,
+        next_hop_int="Loopback1232",
+        admin=0,
+        metric=0,
+        vrf="vrf4",
+    )
+    assert IosValidator._with_leaked_source_vrf(local, iface_vrfs) is local
+    # Source VRF already known from the route's text.
+    known = _leaked_route("vrf3")
+    assert IosValidator._with_leaked_source_vrf(known, iface_vrfs) is known
 
 
 def test_ospf_summary_ignores_ad_and_metric() -> None:
