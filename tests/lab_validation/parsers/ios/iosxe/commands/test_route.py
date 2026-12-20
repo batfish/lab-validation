@@ -233,3 +233,14 @@ C        1.1.2.10 is directly connected, Loopback10"""
             vrf="cust10",
         )
     ]
+
+
+def test_parse_leaked_route_source_vrf() -> None:
+    """The VRF in parentheses after the next hop is the route's source VRF."""
+    records: Sequence[IosIpRoute] = _parse_route_table_only(
+        """192.168.123.0/32 is subnetted, 2 subnets
+B        192.168.123.1 [20/0] via 10.12.11.1 (vrf3), 00:42:30
+B        192.168.123.2 [20/0] via 10.12.11.1, 00:42:30""",
+        vrf="vrf4",
+    )
+    assert [r.source_vrf for r in records] == ["vrf3", None]

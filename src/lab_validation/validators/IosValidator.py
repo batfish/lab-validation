@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import AbstractSet, Any
 
+import attr
 from pybatfish.datamodel import (
     NextHop,
     NextHopDiscard,
@@ -197,9 +198,14 @@ class IosValidator(VendorValidator):
 
         all_files = [default_vrf_routes_path]
 
+        # Interface (as named in routes) -> the VRF it belongs to
+        iface_vrfs: dict[str, str] = {}
         vrfs_path = self.device_path / "show_vrf.txt"
         if vrfs_path.is_file():
             vrfs = parse_show_vrf(vrfs_path.read_text())
+            for v in vrfs:
+                for iface in v.interfaces:
+                    iface_vrfs[iface.lower()] = v.name
             all_files.extend(
                 self.device_path / f"show_ip_route_vrf_{v.name}.txt" for v in vrfs
             )
@@ -208,8 +214,28 @@ class IosValidator(VendorValidator):
         for vrf_routes_file in all_files:
             vrf_routes_text = vrf_routes_file.read_text()
             ios_vrf_routes: Sequence[IosIpRoute] = parse_show_ip_route(vrf_routes_text)
-            all_vrf_ip_routes += ios_vrf_routes
+            all_vrf_ip_routes += [
+                IosValidator._with_leaked_source_vrf(r, iface_vrfs)
+                for r in ios_vrf_routes
+            ]
         return all_vrf_ip_routes
+
+    @staticmethod
+    def _with_leaked_source_vrf(
+        route: IosIpRoute, iface_vrfs: dict[str, str]
+    ) -> IosIpRoute:
+        """Fills in the source VRF of a leaked route that has an outgoing interface.
+
+        IOS prints "(vrf)" after a next-hop IP, but not for a leaked route whose next
+        hop is a directly connected interface. In that case, the source VRF is the one
+        that the interface belongs to.
+        """
+        if route.source_vrf is not None or route.next_hop_int is None:
+            return route
+        iface_vrf = iface_vrfs.get(route.next_hop_int.lower())
+        if iface_vrf is None or iface_vrf == route.vrf:
+            return route
+        return attr.evolve(route, source_vrf=iface_vrf)
 
     def _get_bgp_rib_all_vrfs(self) -> Sequence[tuple[str, IosBgpRoute]]:
         """Parses and returns the BGP rib for all VRFs."""
@@ -286,7 +312,7 @@ class IosValidator(VendorValidator):
             return []
 
         if isinstance(next_hop, NextHopVrf):
-            if next_hop.vrf != ios_route.vrf:
+            if next_hop.vrf != ios_route.source_vrf:
                 return [("next_hop_vrf", 5.0)]
             return []
 

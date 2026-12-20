@@ -19,3 +19,5 @@ class IosIpRoute:
     admin = attr.ib(type=int, converter=attr.converters.optional(int))
     metric = attr.ib(type=int, converter=attr.converters.optional(int))
     next_hop_int = attr.ib(type=Optional[str])
+    # For routes leaked from another VRF, the VRF named in parentheses after the next hop
+    source_vrf = attr.ib(type=Optional[str], default=None)
