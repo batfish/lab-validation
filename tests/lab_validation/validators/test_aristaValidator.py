@@ -355,6 +355,58 @@ def test_diff_bgp_routes_cost() -> None:
     ) == [("weight", 1.0)]
 
 
+def test_diff_bgp_routes_cost_local_preference_local_origin() -> None:
+    # ribd reports an explicit local preference 0 for locally-originated paths.
+    arista_route = AristaBgpRoute(
+        vrf="vrf",
+        network="1.1.1.1/32",
+        is_active=True,
+        is_ecmp=False,
+        not_installed_reason=None,
+        next_hop_ip=None,
+        metric=0,
+        local_preference=0,
+        as_path=(),
+        weight=0,
+        origin_protocol=None,
+        origin_type="igp",
+    )
+    batfish_route = BgpRibRoute(
+        weight=0,
+        vrf="vrf",
+        network="1.1.1.1/32",
+        next_hop=NextHopDiscard(),
+        protocol="bgp",
+        metric=0,
+        communities=(),
+        local_preference=100,
+        as_path="",
+        origin_protocol="bgp",
+        origin_type="igp",
+        tag=0,
+    )
+
+    assert AristaValidator._diff_bgp_routes_cost(arista_route, batfish_route) == []
+    assert (
+        AristaValidator._diff_bgp_routes_cost(
+            arista_route, attr.evolve(batfish_route, local_preference=0)
+        )
+        == []
+    )
+    assert AristaValidator._diff_bgp_routes_cost(
+        arista_route, attr.evolve(batfish_route, local_preference=50)
+    ) == [("local preference", 1.0)]
+
+    # A received path with explicit local preference 0 is compared as-is.
+    received = attr.evolve(arista_route, next_hop_ip="2.2.2.2", as_path=(1,))
+    received_batfish = attr.evolve(
+        batfish_route, next_hop=NextHopIp(ip="2.2.2.2"), as_path="1"
+    )
+    assert AristaValidator._diff_bgp_routes_cost(received, received_batfish) == [
+        ("local preference", 1.0)
+    ]
+
+
 def test_validate_bgp_rib_routes_ignore_non_best() -> None:
     arista_routes = [
         AristaBgpRoute(
