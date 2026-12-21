@@ -1,7 +1,9 @@
 import math
 
 import attr
+import pytest
 from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
+from pybatfish.datamodel.route import NextHop, NextHopVtep
 
 from lab_validation.parsers.junos.commands.interfaces import _to_bandwidth
 from lab_validation.parsers.junos.models.interfaces import (
@@ -785,6 +787,48 @@ def test_bgp_routes_cost_communities_order_invariant() -> None:
         tag=0,
     )
     assert _bgp_routes_cost(real, bf, compare_communities=True) == []
+
+
+def _vrf_ibgp_route(next_hop: NextHop) -> BgpRibRoute:
+    return BgpRibRoute(
+        weight=0,
+        vrf="KNOB",
+        network="203.0.113.0/24",
+        next_hop=next_hop,
+        protocol="ibgp",
+        metric=0,
+        communities=(),
+        local_preference=100,
+        as_path="",
+        origin_protocol="ibgp",
+        origin_type="incomplete",
+        tag=0,
+    )
+
+
+def test_validate_bgp_rib_routes_vrf_ibgp_session_route_not_filtered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An iBGP route learned from a session in a non-default VRF is compared."""
+    validator = JunosValidator("")
+    monkeypatch.setattr(validator, "_parse_bgp_routes", lambda: [])
+    failures = validator.validate_bgp_rib_routes(
+        [_vrf_ibgp_route(NextHopIp(ip="10.0.11.1"))]
+    )
+    assert len(failures) == 1
+    assert "No_match_found_on_the_left" in next(iter(failures.values()))
+
+
+def test_validate_bgp_rib_routes_vrf_evpn_route_filtered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An EVPN-leaked iBGP route (VTEP next hop) is not shown by the device."""
+    validator = JunosValidator("")
+    monkeypatch.setattr(validator, "_parse_bgp_routes", lambda: [])
+    failures = validator.validate_bgp_rib_routes(
+        [_vrf_ibgp_route(NextHopVtep(vni=50000, vtep="172.16.0.100"))]
+    )
+    assert failures == {}
 
 
 def test_compare_all_bgp_routes_missing() -> None:

@@ -86,13 +86,18 @@ class JunosValidator(VendorValidator):
     ) -> dict[Any, Any]:
         # Filter Batfish VRF BGP routes that don't appear in device's
         # "show route protocol bgp": EVPN-leaked routes (ibgp in non-default
-        # VRF) and locally-originated routes from connected subnets.
+        # VRF with a VTEP next hop) and locally-originated routes from
+        # connected subnets. iBGP routes learned from real sessions in a
+        # non-default instance are shown by the device and kept.
         batfish_routes = [
             r
             for r in batfish_routes
             if not (
                 r.vrf != "default"
-                and (r.protocol == "ibgp" or r.origin_protocol == "connected")
+                and (
+                    (r.protocol == "ibgp" and isinstance(r.next_hop, NextHopVtep))
+                    or r.origin_protocol == "connected"
+                )
             )
         ]
         return self._compare_all_bgp_routes(self._parse_bgp_routes(), batfish_routes)
