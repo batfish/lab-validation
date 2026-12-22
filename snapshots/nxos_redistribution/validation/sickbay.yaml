@@ -2,4 +2,4 @@ entries:
   - hostname: d3_eigrp
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/24
+      reason: "https://github.com/batfish/lab-validation/issues/24: OSPF-to-EIGRP redistribution is modeled; 192.168.123.4/32 still differs, as BGP-to-EIGRP redistribution sets tag 65001 (local AS) where NX-OS sets 65004 (first AS of the AS path)"
