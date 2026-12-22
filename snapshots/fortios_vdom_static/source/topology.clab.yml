@@ -1,0 +1,39 @@
+# One FortiGate (FortiOS 8.0.3) in multi-VDOM mode between two FRR
+# routers. All interfaces are in VDOM root: port2 in VRF 0, toward r1, and
+# port3 in VRF 1, toward r2. Each VRF has one static route through its own
+# neighbor, configured inside config vdom / edit root.
+#
+#   r1 eth1 -- fgt port2 (root, VRF 0)   10.0.12.0/30
+#   fgt port3 (root, VRF 1) -- r2 eth1   10.0.23.0/30
+#
+# vrnetlab cannot switch a FortiGate to multi-VDOM mode from a startup
+# config (FortiOS asks to confirm, then logs out), so fgt has none here.
+# After deploy, push configs/fgt.cfg with lab_builder push-config.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-vdom-static
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - staticd
+
+  nodes:
+    fgt:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["fgt:eth1", "r1:eth1"]
+      mtu: 1500
+    - endpoints: ["fgt:eth2", "r2:eth1"]
+      mtu: 1500

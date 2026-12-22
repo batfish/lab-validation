@@ -597,6 +597,16 @@ ASA validator in lab_validation yet. health-check covers BGP only.
 eth1 maps to port2; port1 is management. health-check covers BGP and OSPF,
 and validate covers interface_up, route_exists, and bgp_peer_established.
 
+In multi-VDOM mode, `get system status` reports `Virtual domain
+configuration: multiple`. Interface commands then work only under `config
+global` and routing commands only in a VDOM, so the collector runs them in
+those contexts and writes each VDOM's routing output to
+`vdom_<name>_<command>.txt`. health-check and validate do not enter a
+VDOM. vrnetlab cannot switch to multi-VDOM mode from a startup config,
+since FortiOS asks to confirm and logs out; boot without one and use
+`push-config`, which answers the prompt and logs back in. The evaluation
+VM allows only the root VDOM. See `snapshots/fortios_vdom_static/source/`.
+
 ### Nokia SR OS (SR-SIM)
 
 SR OS runs MD-CLI. It does NOT support Junos-style `show … | display json`, but it

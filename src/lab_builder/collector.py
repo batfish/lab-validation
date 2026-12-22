@@ -43,6 +43,10 @@ def collect_node(node: NodeInfo, output_dir: Path) -> CollectedData:
                 print(f"  {node.name}: FAILED {command} - {e}")
                 return result
 
+        if node.profile.vdom_commands and _fortios_multi_vdom(conn):
+            _collect_fortios_vdoms(conn, node, node_dir, result)
+            return result
+
         for command in node.profile.show_commands:
             _collect_command(conn, node, node_dir, command, result)
 
@@ -61,12 +65,24 @@ def _collect_command(
     node_dir: Path,
     command: str,
     result: CollectedData,
+    filename: str | None = None,
+    expect_string: str | None = None,
 ) -> str | None:
-    """Run one command, write its output, and record it. Returns the output."""
-    filename = command_to_filename(command)
+    """Run one command, write its output, and record it. Returns the output.
+
+    *filename* defaults to the command's conventional filename.
+    *expect_string* is the prompt to wait for when it is not the base
+    prompt, e.g. inside a FortiOS config context.
+    """
+    filename = filename or command_to_filename(command)
     filepath = node_dir / filename
     try:
-        output = conn.send_command(command, read_timeout=60)
+        if expect_string is None:
+            output = conn.send_command(command, read_timeout=60)
+        else:
+            output = conn.send_command(
+                command, read_timeout=60, expect_string=expect_string
+            )
         assert isinstance(output, str)
         filepath.write_text(output)
         result.files.append(filename)
@@ -77,6 +93,63 @@ def _collect_command(
         result.errors.append(error_msg)
         print(f"  {node.name}: FAILED {filename} - {e}")
         return None
+
+
+FORTIOS_MULTI_VDOM = "Virtual domain configuration: multiple"
+
+# 'get system vdom-property' starts each VDOM with '== [ <name> ]'.
+_FORTIOS_VDOM_HEADER = re.compile(r"^== \[ (\S+) \]", re.MULTILINE)
+
+
+def _fortios_multi_vdom(conn: BaseConnection) -> bool:
+    output = conn.send_command("get system status", read_timeout=60)
+    assert isinstance(output, str)
+    return FORTIOS_MULTI_VDOM in output
+
+
+def _collect_fortios_vdoms(
+    conn: BaseConnection, node: NodeInfo, node_dir: Path, result: CollectedData
+) -> None:
+    """Collect a FortiGate in multi-VDOM mode.
+
+    Routing commands work only inside a VDOM and interface commands only
+    under config global, so those run in their context. Each VDOM's
+    output goes to vdom_<name>_<command>.txt. The rest of show_commands,
+    such as show, run at the top level as usual.
+    """
+    profile = node.profile
+    scoped = set(profile.global_commands) | set(profile.vdom_commands)
+    for command in profile.show_commands:
+        if command not in scoped:
+            _collect_command(conn, node, node_dir, command, result)
+
+    # The prompt inside a context, e.g. 'fgt (root) #'.
+    in_context = rf"{re.escape(conn.base_prompt.strip())} \([^)]*\) #"
+    conn.send_command_timing("config global")
+    for command in profile.global_commands:
+        _collect_command(
+            conn, node, node_dir, command, result, expect_string=in_context
+        )
+    vdoms = _FORTIOS_VDOM_HEADER.findall(
+        conn.send_command("get system vdom-property", expect_string=in_context)
+    )
+    conn.send_command_timing("end")
+    print(f"  {node.name}: VDOMs {vdoms}")
+
+    for vdom in vdoms:
+        conn.send_command_timing("config vdom")
+        conn.send_command_timing(f"edit {vdom}")
+        for command in profile.vdom_commands:
+            _collect_command(
+                conn,
+                node,
+                node_dir,
+                command,
+                result,
+                filename=f"vdom_{vdom}_{command_to_filename(command)}",
+                expect_string=in_context,
+            )
+        conn.send_command_timing("end")
 
 
 def _expand_dynamic_group(

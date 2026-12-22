@@ -64,11 +64,19 @@ def run_command(node: NodeInfo, command: str, timeout: int = 60) -> str:
         conn.disconnect()
 
 
-def push_config(node: NodeInfo, config_lines: list[str]) -> str:
-    """Push configuration lines (set format) to a Junos device and commit.
+# Seconds to wait for a FortiGate to accept logins again after a command
+# that ends the session, such as set vdom-mode multi-vdom.
+FORTIOS_RELOGIN_TIMEOUT = 300
 
-    Returns the commit output.
+
+def push_config(node: NodeInfo, config_lines: list[str]) -> str:
+    """Push configuration lines to a node.
+
+    Junos lines are set format and are committed. FortiOS lines are CLI
+    config, applied as they are sent. Returns the device output.
     """
+    if node.profile.name == "fortios":
+        return _push_fortios_config(node, config_lines)
     conn = connect(node)
     try:
         conn.config_mode()
@@ -166,3 +174,39 @@ def wait_for_ssh(
         return False
     finally:
         paramiko_logger.setLevel(original_level)
+
+
+def _push_fortios_config(node: NodeInfo, config_lines: list[str]) -> str:
+    """Send FortiOS config lines one at a time.
+
+    A line that asks "(y/n)" is answered y. Switching to multi-VDOM mode
+    asks, then logs the admin out; the rest of the lines are sent over a
+    new session. vrnetlab's startup config cannot do this. Raises
+    RuntimeError if FortiOS rejects a line.
+    """
+    outputs: list[str] = []
+    conn = connect(node)
+    try:
+        for line in config_lines:
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            output: str = conn.send_command_timing(stripped, read_timeout=30)
+            outputs.append(f"{stripped}\n{output}")
+            if "Command fail" in output:
+                raise RuntimeError(f"{node.name}: {stripped!r} failed: {output}")
+            if "(y/n)" not in output:
+                continue
+            try:
+                outputs.append(conn.send_command_timing("y", read_timeout=30))
+            except (OSError, EOFError):
+                pass
+            if conn.is_alive():
+                continue
+            conn.disconnect()
+            if not wait_for_ssh(node, timeout=FORTIOS_RELOGIN_TIMEOUT, interval=10):
+                raise RuntimeError(f"{node.name}: no SSH after {stripped!r}")
+            conn = connect(node)
+    finally:
+        conn.disconnect()
+    return "\n".join(outputs)

@@ -108,3 +108,84 @@ def test_connect_does_not_retry_other_timeouts(monkeypatch, xrv_node) -> None:
     with pytest.raises(NetmikoTimeoutException, match="TCP connection"):
         device.connect(xrv_node)
     assert sleeps == []
+
+
+class FakeFortiosConn:
+    """Records sent lines; replies from a script keyed by line."""
+
+    def __init__(self, replies: dict[str, str], dies_after: str | None = None):
+        self.sent: list[str] = []
+        self.replies = replies
+        self.dies_after = dies_after
+        self.alive = True
+        self.disconnected = False
+
+    def send_command_timing(self, line: str, read_timeout: int = 30) -> str:
+        self.sent.append(line)
+        if line == self.dies_after:
+            self.alive = False
+        return self.replies.get(line, "")
+
+    def is_alive(self) -> bool:
+        return self.alive
+
+    def disconnect(self) -> None:
+        self.disconnected = True
+
+
+@pytest.fixture()
+def fortios_node() -> NodeInfo:
+    from lab_builder.config import FORTIGATE
+
+    return NodeInfo(
+        name="fgt",
+        kind="fortinet_fortigate",
+        profile=FORTIGATE,
+        management_ip="1.2.3.4",
+    )
+
+
+def test_push_fortios_config_answers_prompt_and_reconnects(
+    monkeypatch, fortios_node
+) -> None:
+    first = FakeFortiosConn(
+        {"end": "You will be logged out.\nDo you want to continue? (y/n)"},
+        dies_after="y",
+    )
+    second = FakeFortiosConn({})
+    conns = iter([first, second])
+    monkeypatch.setattr(device, "connect", lambda node, timeout=30: next(conns))
+    monkeypatch.setattr(device, "wait_for_ssh", lambda node, timeout, interval: True)
+
+    device.push_config(
+        fortios_node,
+        [
+            "config system global",
+            "    set vdom-mode multi-vdom",
+            "end",
+            "",
+            "# comment",
+            "config vdom",
+        ],
+    )
+
+    assert first.sent == [
+        "config system global",
+        "set vdom-mode multi-vdom",
+        "end",
+        "y",
+    ]
+    assert second.sent == ["config vdom"]
+    assert first.disconnected and second.disconnected
+
+
+def test_push_fortios_config_raises_on_rejected_line(monkeypatch, fortios_node) -> None:
+    conn = FakeFortiosConn(
+        {"edit vd2": "Could not create VD.\nCommand fail. Return code -4"}
+    )
+    monkeypatch.setattr(device, "connect", lambda node, timeout=30: conn)
+
+    with pytest.raises(RuntimeError, match="'edit vd2' failed"):
+        device.push_config(fortios_node, ["config vdom", "edit vd2", "next"])
+    assert conn.sent == ["config vdom", "edit vd2"]
+    assert conn.disconnected

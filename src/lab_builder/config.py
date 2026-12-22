@@ -62,6 +62,11 @@ class VendorProfile:
     # DynamicCommandGroup). Empty for vendors whose per-instance state is
     # reachable with a single wildcard/"vrf all" command.
     dynamic_command_groups: list[DynamicCommandGroup] = field(default_factory=list)
+    # FortiOS in multi-VDOM mode only: commands that work only under
+    # "config global", and commands run in each VDOM. In that mode the
+    # collector runs these instead of their show_commands entries.
+    global_commands: list[str] = field(default_factory=list)
+    vdom_commands: list[str] = field(default_factory=list)
     config_command: str = ""
     # Vendors whose Batfish input is several files per device (SONiC) map each
     # collecting command to its snapshot filename under
@@ -395,6 +400,17 @@ FORTIGATE = VendorProfile(
         "get system status",
         "get system interface",
         "get system interface physical",
+        "get router info routing-table all",
+        "get router info bgp network",
+        "get router info bgp summary",
+        "get router info bgp neighbors",
+        "get router info ospf neighbor",
+    ],
+    global_commands=[
+        "get system interface",
+        "get system interface physical",
+    ],
+    vdom_commands=[
         "get router info routing-table all",
         "get router info bgp network",
         "get router info bgp summary",

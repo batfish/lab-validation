@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import AbstractSet, Any
 
+import attr
 from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
 
 from lab_validation.parsers.fortios.commands.interfaces import (
@@ -29,7 +30,7 @@ from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_fa
 from .vendor_validator import VendorValidator
 
 # Without VDOMs, every interface is in the root VDOM. Batfish names a VRF
-# <vdom>:<vrf number>.
+# <vdom>:<vrf number>, and the validator renames device VRFs to match.
 _ROOT_VDOM = "root"
 
 # FortiOS omits the local preference of an eBGP route and the metric of a
@@ -108,8 +109,13 @@ class FortiosValidator(VendorValidator):
         self, batfish_routes: Sequence[MainRibRoute]
     ) -> dict[Any, Any]:
         """Validating main RIB routes from all VRFs"""
-        text = (self.device_path / "get_router_info_routing-table_all.txt").read_text()
-        real_routes = parse_get_router_info_routing_table_all(text)
+        real_routes = [
+            attr.evolve(r, vrf=f"{vdom}:{r.vrf}")
+            for vdom, text in self._vdom_outputs(
+                "get_router_info_routing-table_all.txt", required=True
+            )
+            for r in parse_get_router_info_routing_table_all(text)
+        ]
         # FortiOS does not list local (interface address) routes.
         bf_routes = [r for r in batfish_routes if r.protocol != "local"]
         return matched_pairs_to_failures(
@@ -120,14 +126,36 @@ class FortiosValidator(VendorValidator):
         self, batfish_routes: Sequence[BgpRibRoute]
     ) -> dict[Any, Any]:
         """Validating BGP RIB routes from all VRFs"""
-        # Snapshots collected before lab_builder have no BGP table.
-        path = self.device_path / "get_router_info_bgp_network.txt"
-        text = path.read_text() if path.is_file() else ""
-        # Batfish has only best paths.
-        real_routes = [r for r in parse_get_router_info_bgp_network(text) if r.best]
+        # Snapshots collected before lab_builder have no BGP table. Batfish
+        # has only best paths.
+        real_routes = [
+            attr.evolve(r, vrf=f"{vdom}:{r.vrf}")
+            for vdom, text in self._vdom_outputs(
+                "get_router_info_bgp_network.txt", required=False
+            )
+            for r in parse_get_router_info_bgp_network(text)
+            if r.best
+        ]
         return matched_pairs_to_failures(
             match_pairs(real_routes, batfish_routes, _bgp_rib_cost)
         )
+
+    def _vdom_outputs(self, filename: str, required: bool) -> list[tuple[str, str]]:
+        """Returns (VDOM, output) for each VDOM's output of a command.
+
+        A device in multi-VDOM mode has vdom_<name>_<filename> per VDOM.
+        Otherwise everything is in the root VDOM, in <filename>.
+        """
+        vdom_paths = sorted(self.device_path.glob(f"vdom_*_{filename}"))
+        if vdom_paths:
+            return [
+                (p.name[len("vdom_") : -len(f"_{filename}")], p.read_text())
+                for p in vdom_paths
+            ]
+        path = self.device_path / filename
+        if not required and not path.is_file():
+            return []
+        return [(_ROOT_VDOM, path.read_text())]
 
     def validate_interface_properties(
         self,
@@ -184,10 +212,6 @@ class FortiosValidator(VendorValidator):
         )
 
 
-def _batfish_vrf(vrf: str) -> str:
-    return f"{_ROOT_VDOM}:{vrf}"
-
-
 def _protocol_cost(fortios: str, batfish: str) -> CostResult:
     if fortios == batfish:
         return []
@@ -227,7 +251,7 @@ def _next_hop_cost(route: FortiosRoute, bf: MainRibRoute) -> CostResult:
 def _main_rib_cost(route: FortiosRoute, bf: MainRibRoute) -> CostResult:
     if route.network != bf.network:
         return [("network", math.inf)]
-    if _batfish_vrf(route.vrf) != bf.vrf:
+    if route.vrf != bf.vrf:
         return [("vrf", math.inf)]
     cost = _protocol_cost(route.protocol, bf.protocol)
     cost += _next_hop_cost(route, bf)
@@ -244,7 +268,7 @@ _ORIGINS = {"igp": "i", "egp": "e", "incomplete": "?"}
 def _bgp_rib_cost(route: FortiosBgpRoute, bf: BgpRibRoute) -> CostResult:
     if route.network != bf.network:
         return [("network", math.inf)]
-    if _batfish_vrf(route.vrf) != bf.vrf:
+    if route.vrf != bf.vrf:
         return [("vrf", math.inf)]
     cost: CostResult = []
     if (route.metric or 0) != bf.metric:
