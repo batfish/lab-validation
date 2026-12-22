@@ -9,11 +9,11 @@ entries:
   - hostname: "leaf[12]"
     test_name: test_bgp_rib_routes
     skip:
-      reason: "Locally-originated BGP path attribute divergence (network-statement VTEP/overlay loopbacks). https://github.com/batfish/lab-validation/issues/152"
+      reason: "Device lists a second inactive local path for loopbacks in both a network statement and redistribute connected, no Batfish match. https://github.com/batfish/lab-validation/issues/326"
   - hostname: "leaf[12]"
     test_name: test_evpn_rib_routes
     skip:
-      reason: "Locally-originated EVPN Type-5 path attribute divergence (self-originated route, local AS path, no next hop). https://github.com/batfish/lab-validation/issues/152"
+      reason: "Local preference none or 0 on the device vs 100 in Batfish for locally-originated EVPN Type-5 paths. https://github.com/batfish/lab-validation/issues/8"
   - hostname: "leaf[12]"
     test_name: test_interface_properties
     skip:
