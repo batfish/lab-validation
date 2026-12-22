@@ -2,7 +2,7 @@ entries:
   - hostname: ".*"
     test_name: test_evpn_rib_routes
     skip:
-      reason: wrong local preferences, likely related to https://github.com/batfish/lab-validation/issues/8; VTEP next hop IP divergence, https://github.com/batfish/lab-validation/issues/10
+      reason: VTEP address on the device vs the peering address in Batfish as next hop of received IMET routes, https://github.com/batfish/lab-validation/issues/328
   - hostname: ".*"
     test_name: test_bgp_rib_routes
     skip:

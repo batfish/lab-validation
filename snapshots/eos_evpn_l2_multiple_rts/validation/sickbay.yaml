@@ -13,7 +13,7 @@ entries:
   - hostname: "leaf[12]"
     test_name: test_evpn_rib_routes
     skip:
-      reason: "Local preference none or 0 on the device vs 100 in Batfish for locally-originated EVPN Type-5 paths. https://github.com/batfish/lab-validation/issues/8"
+      reason: "VTEP address on the device vs the peering address in Batfish as next hop of received IMET routes, https://github.com/batfish/lab-validation/issues/328"
   - hostname: "leaf[12]"
     test_name: test_interface_properties
     skip:

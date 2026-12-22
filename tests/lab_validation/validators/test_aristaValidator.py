@@ -778,7 +778,7 @@ def test_diff_evpn_routes_cost_special_localpref_cases() -> None:
         protocol="ibgp",
         metric=0,
         communities=(),
-        local_preference=0,
+        local_preference=100,
         as_path="1",
         origin_protocol="connected",
         origin_type="IGP",
@@ -786,7 +786,7 @@ def test_diff_evpn_routes_cost_special_localpref_cases() -> None:
         route_distinguisher="rd",
     )
 
-    # Arista route with None for local pref indicates it is effectively 0
+    # Arista route with None for local pref has the BGP default of 100
     assert AristaValidator._diff_evpn_routes_cost(arista_route, batfish_route) == []
 
     # Arista route has a not-none value for local pref, or batfish has a nonzero value
@@ -794,8 +794,32 @@ def test_diff_evpn_routes_cost_special_localpref_cases() -> None:
         attr.evolve(arista_route, local_preference=10), batfish_route
     ) == [("local_preference", 1.0)]
     assert AristaValidator._diff_evpn_routes_cost(
-        arista_route, attr.evolve(batfish_route, local_preference=10)
+        arista_route, attr.evolve(batfish_route, local_preference=0)
     ) == [("local_preference", 1.0)]
+
+    # An explicit 0 on a received path is compared as-is
+    assert AristaValidator._diff_evpn_routes_cost(
+        attr.evolve(arista_route, local_preference=0), batfish_route
+    ) == [("local_preference", 1.0)]
+
+    # A locally-originated path has no next hop and an empty AS path
+    arista_local = attr.evolve(
+        arista_route, next_hop_ip=None, as_path=(), as_path_type="Local"
+    )
+    batfish_local = attr.evolve(batfish_route, next_hop=NextHopDiscard(), as_path="")
+    assert AristaValidator._diff_evpn_routes_cost(arista_local, batfish_local) == []
+    assert AristaValidator._diff_evpn_routes_cost(
+        arista_local, attr.evolve(batfish_local, local_preference=0)
+    ) == [("local_preference", 1.0)]
+
+    # An explicit 0 on a locally-originated path matches 0 or 100
+    arista_local_zero = attr.evolve(arista_local, local_preference=0)
+    for local_preference in (0, 100):
+        batfish_zero = attr.evolve(batfish_local, local_preference=local_preference)
+        assert (
+            AristaValidator._diff_evpn_routes_cost(arista_local_zero, batfish_zero)
+            == []
+        )
 
 
 def test_compute_next_hop_cost_rfc5549_unnumbered() -> None:
