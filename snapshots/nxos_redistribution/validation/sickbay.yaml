@@ -2,4 +2,4 @@ entries:
   - hostname: d3_eigrp
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/24
+      reason: "https://github.com/batfish/lab-validation/issues/327: 192.168.123.4/32 redistributed from BGP has tag 65001 (local AS) in Batfish, 65004 (first AS of the AS path) on the device"
