@@ -6,7 +6,7 @@ entries:
   - hostname: ".*"
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/47
+      reason: "https://github.com/batfish/lab-validation/issues/47: prefix redist-rules are fixed; still differs: internal '~' redist-rule routes, and d5 does not learn d2's routes (D2-to-D5 as-path removal)"
   - hostname: ".*"
     test_name: test_bgp_rib_routes
     skip:
