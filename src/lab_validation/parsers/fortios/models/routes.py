@@ -7,7 +7,8 @@ from ...common.utils import normalized_network
 class FortiosRoute:
     """One next hop of a route in 'get router info routing-table all'."""
 
-    # The routing table's VRF number, e.g. "0".
+    # The routing table's VRF number, e.g. "0". FortiosValidator renames it
+    # to Batfish's <vdom>:<number>.
     vrf: str
     network: str = attr.ib(converter=normalized_network)
     # Batfish protocol name, e.g. "connected", "static", "bgp", "ospfE2".

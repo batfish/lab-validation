@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import lab_builder.collector as collector
 from lab_builder.collector import collect_node
 from lab_builder.config import (
@@ -267,3 +269,106 @@ def test_expanded_filenames_match_validator_glob() -> None:
         filename = command_to_filename(template.format(name="RED"))
         assert filename.startswith("info_json_state_service_vprn_RED_")
         assert filename.endswith(("_route-table.txt", "_interface.txt"))
+
+
+class _FortiosConnection:
+    """A FortiGate stub that tracks the CLI context like the device does.
+
+    In multi-VDOM mode, routing commands fail outside a VDOM and interface
+    commands outside config global.
+    """
+
+    base_prompt = "fgt "
+
+    def __init__(self, multi_vdom: bool) -> None:
+        self.multi_vdom = multi_vdom
+        self.context: list[str] = []
+        self.calls: list[tuple[str, tuple[str, ...]]] = []
+        self.disconnected = False
+
+    def send_command(
+        self, command: str, read_timeout: int = 60, expect_string: str | None = None
+    ) -> str:
+        output = self._run(command)
+        if expect_string is not None:
+            # The device prompt after the command, e.g. 'fgt (root) #'.
+            prompt = f"fgt ({self.context[-1]}) #" if self.context else "fgt #"
+            assert re.search(expect_string, prompt), (expect_string, prompt)
+        return output
+
+    def send_command_timing(self, command: str, read_timeout: int = 60) -> str:
+        return self._run(command)
+
+    def _run(self, command: str) -> str:
+        self.calls.append((command, tuple(self.context)))
+        if command in ("config global", "config vdom"):
+            self.context = [command.split()[1]]
+            return ""
+        if command.startswith("edit "):
+            self.context.append(command.split()[1])
+            return ""
+        if command == "end":
+            self.context = []
+            return ""
+        if command == "get system status":
+            mode = "multiple" if self.multi_vdom else "disable"
+            return f"Virtual domain configuration: {mode}\n"
+        if command == "get system vdom-property":
+            return "== [ root ]\nname: root\n== [ vd2 ]\nname: vd2\n"
+        needs = None
+        if self.multi_vdom and command.startswith("get router"):
+            needs = "vdom"
+        if self.multi_vdom and command.startswith("get system interface"):
+            needs = "global"
+        if needs and (not self.context or self.context[0] != needs):
+            return "command parse error\nCommand fail. Return code -61\n"
+        return f"{command} in {'/'.join(self.context) or 'top'}"
+
+    def disconnect(self) -> None:
+        self.disconnected = True
+
+
+def _fortios_node() -> NodeInfo:
+    from lab_builder.config import FORTIGATE
+
+    return NodeInfo(
+        name="fgt",
+        kind="fortinet_fortigate",
+        profile=FORTIGATE,
+        management_ip="172.20.20.2",
+    )
+
+
+def test_collect_fortios_multi_vdom(tmp_path, monkeypatch) -> None:
+    conn = _FortiosConnection(multi_vdom=True)
+    monkeypatch.setattr(collector, "connect", lambda node: conn)
+
+    result = collect_node(_fortios_node(), tmp_path)
+
+    assert result.errors == []
+    node_dir = tmp_path / "fgt"
+    assert (node_dir / "show.txt").read_text() == "show in top"
+    assert (
+        node_dir / "get_system_interface.txt"
+    ).read_text() == "get system interface in global"
+    for vdom in ("root", "vd2"):
+        assert (
+            node_dir / f"vdom_{vdom}_get_router_info_routing-table_all.txt"
+        ).read_text() == f"get router info routing-table all in vdom/{vdom}"
+    assert not (node_dir / "get_router_info_routing-table_all.txt").exists()
+    assert conn.disconnected
+
+
+def test_collect_fortios_without_vdoms(tmp_path, monkeypatch) -> None:
+    conn = _FortiosConnection(multi_vdom=False)
+    monkeypatch.setattr(collector, "connect", lambda node: conn)
+
+    result = collect_node(_fortios_node(), tmp_path)
+
+    assert result.errors == []
+    node_dir = tmp_path / "fgt"
+    assert (
+        node_dir / "get_router_info_routing-table_all.txt"
+    ).read_text() == "get router info routing-table all in top"
+    assert not list(node_dir.glob("vdom_*"))
+    assert all(context == () for _, context in conn.calls)

@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import attr
 from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
 
 from lab_validation.parsers.fortios.models.interfaces import (
@@ -373,3 +374,52 @@ def test_validate_bgp_rib_routes(tmp_path: Path) -> None:
 def test_validate_bgp_rib_routes_without_bgp_table(tmp_path: Path) -> None:
     # Snapshots collected before lab_builder have no BGP table.
     assert FortiosValidator(tmp_path).validate_bgp_rib_routes([]) == {}
+
+
+def test_validate_main_rib_routes_multi_vdom(tmp_path: Path) -> None:
+    """Each VDOM's routing table is in vdom_<name>_...; VRF n is <name>:n."""
+    (tmp_path / "vdom_root_get_router_info_routing-table_all.txt").write_text(
+        "Routing table for VRF=default(0)\n"
+        "C       10.0.12.0/30 is directly connected, port2, 00:00:20\n"
+    )
+    (tmp_path / "vdom_vd2_get_router_info_routing-table_all.txt").write_text(
+        "Routing table for VRF=default(0)\n"
+        "C       10.0.23.0/30 is directly connected, port3, 00:00:20\n"
+    )
+    validator = FortiosValidator(tmp_path)
+    routes = [
+        _main_rib_route(
+            "root:0",
+            "10.0.12.0/30",
+            NextHopInterface(interface="port2"),
+            "connected",
+            0,
+        ),
+        _main_rib_route(
+            "vd2:0", "10.0.23.0/30", NextHopInterface(interface="port3"), "connected", 0
+        ),
+    ]
+    assert validator.validate_main_rib_routes(routes) == {}
+
+    swapped = [
+        _main_rib_route(
+            "vd2:0", "10.0.12.0/30", NextHopInterface(interface="port2"), "connected", 0
+        ),
+        routes[1],
+    ]
+    assert len(validator.validate_main_rib_routes(swapped)) == 2
+
+
+def test_validate_bgp_rib_routes_multi_vdom(tmp_path: Path) -> None:
+    (tmp_path / "vdom_vd2_get_router_info_bgp_network.txt").write_text(BGP_NETWORK)
+    validator = FortiosValidator(tmp_path)
+    routes = [
+        attr.evolve(
+            _bgp_rib_route("10.255.0.1/32", NextHopDiscard(), "", 32768), vrf="vd2:0"
+        ),
+        attr.evolve(
+            _bgp_rib_route("198.51.100.0/24", NextHopIp(ip="10.0.12.2"), "65002", 0),
+            vrf="vd2:0",
+        ),
+    ]
+    assert validator.validate_bgp_rib_routes(routes) == {}
