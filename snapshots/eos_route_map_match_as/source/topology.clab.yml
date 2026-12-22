@@ -1,0 +1,44 @@
+# EOS `match as` lab. r1 is the router under test; p1, p2, p3, p4, and i1
+# are cEOS peers. See README.md.
+#
+#   r1 eth1 -- p1 eth1   10.0.1.0/31   eBGP, p1 AS 65001
+#   r1 eth2 -- p2 eth1   10.0.2.0/31   eBGP, p2 AS 65002
+#   r1 eth3 -- p3 eth1   10.0.3.0/31   eBGP, p3 AS 65003, r1 local-as 65100
+#   r1 eth4 -- i1 eth1   10.0.4.0/31   iBGP, AS 65000
+#   r1 eth5 -- p4 eth1   10.0.5.0/31   eBGP, p4 AS 65004, r1 local-as 65100
+
+name: eos-route-map-match-as
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    p1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/p1.cfg
+    p2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/p2.cfg
+    p3:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/p3.cfg
+    p4:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/p4.cfg
+    i1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/i1.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "p1:eth1"]
+    - endpoints: ["r1:eth2", "p2:eth1"]
+    - endpoints: ["r1:eth3", "p3:eth1"]
+    - endpoints: ["r1:eth4", "i1:eth1"]
+    - endpoints: ["r1:eth5", "p4:eth1"]

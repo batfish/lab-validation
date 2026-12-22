@@ -1,0 +1,32 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.1.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.2.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.3.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.4.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.5.1
+  - type: route_exists
+    node: p2
+    table: default
+    prefix: 10.1.2.0/24
+  - type: route_exists
+    node: p3
+    table: default
+    prefix: 10.1.2.0/24
+  - type: route_exists
+    node: p4
+    table: default
+    prefix: 10.1.2.0/24
+  - type: route_exists
+    node: i1
+    table: default
+    prefix: 10.1.2.0/24
