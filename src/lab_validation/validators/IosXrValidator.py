@@ -362,6 +362,10 @@ class IosXrValidator(VendorValidator):
             if af.name not in ["IPv4 Unicast", "VPNv4 Unicast"]:
                 continue
             for v in af.vrfs:
+                if v.name is None:
+                    # VPN table entries outside any local VRF. Batfish's BGP
+                    # RIB is per VRF.
+                    continue
                 for r in v.routes:
                     if r.best_path:  # Batfish only has best-path routes
                         ret.append((v.name, r))

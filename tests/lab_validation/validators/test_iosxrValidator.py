@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 
 import attr
 from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp, NextHopVrf
@@ -156,6 +157,27 @@ def test_could_have_been_leaked() -> None:
     assert IosXrValidator.could_have_been_leaked(
         ("vrf1", r1), [("vrf1", r1), ("vrf1", r2), ("vrf2", r1)]
     )
+
+
+def test_bgp_rib_skips_route_distinguishers_without_local_vrf(tmp_path: Path) -> None:
+    (tmp_path / "show_bgp_all_all.txt").write_text(
+        """Address Family: VPNv4 Unicast
+-----------------------------
+
+BGP router identifier 10.254.1.1, local AS number 65001
+BGP generic scan interval 60 secs
+Origin codes: i - IGP, e - EGP, ? - incomplete
+   Network            Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.254.1.1:65101 (default for vrf blue)
+*> 10.0.0.0/8         10.1.1.2                 0         32768 ?
+Route Distinguisher: 10.254.1.3:65102
+*>i12.1.1.0/24        10.254.1.3               0    100      0 ?
+
+Processed 2 prefixes, 2 paths
+"""
+    )
+    routes = IosXrValidator(tmp_path)._get_bgp_rib_all_vrfs()
+    assert [(vrf, r.network) for vrf, r in routes] == [("blue", "10.0.0.0/8")]
 
 
 def test_origin_types() -> None:

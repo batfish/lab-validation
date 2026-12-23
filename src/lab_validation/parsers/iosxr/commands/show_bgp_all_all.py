@@ -49,7 +49,9 @@ _STATUS_CODES = [
 def parse_show_bgp_all_all(bgp_output: str) -> Sequence[IosXrBgpAddressFamily]:
     """Parses IOS XR 'show bgp all all' output."""
     # TODO Handle show data for device with no active BGP
-    parsed_afs = OneOrMore(_bgp_address_family()).parse_string(bgp_output)
+    parsed_afs = OneOrMore(_bgp_address_family()).parse_string(
+        bgp_output, parse_all=True
+    )
     afs = []
     for record in parsed_afs:
         name = record["af"]
@@ -66,7 +68,8 @@ def parse_show_bgp_all_all(bgp_output: str) -> Sequence[IosXrBgpAddressFamily]:
 
 def _convert_vrf(record: Any) -> IosXrBgpVrf:
     vrf_info = record.get("vrf_info", {})
-    name = vrf_info.get("vrf_name", "default")
+    # A route distinguisher that no local VRF uses has no VRF name.
+    name = vrf_info.get("vrf_name") if vrf_info else "default"
     route_distinguisher = vrf_info.get("rd")
     return IosXrBgpVrf(
         name=name,
@@ -215,10 +218,16 @@ def _af_table_routes_vrf_rd() -> ParserElement:
     return Group(
         Literal("Route Distinguisher: ").suppress()
         + route_distinguisher.set_results_name("rd")
-        + Literal("(default for vrf ").suppress()
-        + Word(alphanums + "-_").set_results_name("vrf_name")
-        + Literal(")").suppress()
-        + White("\n", exact=1).suppress()
+        # Not Optional(): that would consume the newline before failing to match.
+        + MatchFirst(
+            [
+                Literal("(default for vrf ").suppress()
+                + Word(alphanums + "-_").set_results_name("vrf_name")
+                + Literal(")").suppress()
+                + White("\n", exact=1).suppress(),
+                White("\n", exact=1).suppress(),
+            ]
+        )
     )
 
 
