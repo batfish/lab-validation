@@ -12,9 +12,9 @@ from lab_validation.validators.batfish_models.interface_properties import (
 
 from .CumulusFrrValidator import CumulusFrrValidator
 
-# Linux interfaces outside the device config: the management port and the
-# docker bridge. Batfish does not model them.
-HOST_ONLY_INTERFACES = frozenset({"eth0", "docker0"})
+# Linux interfaces outside the device config: the management port, the docker
+# bridge, and pimd's register interfaces. Batfish does not model them.
+HOST_ONLY_INTERFACES = frozenset({"eth0", "docker0", "pimreg", "pim6reg"})
 
 
 class FrrValidator(CumulusFrrValidator):

@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 
 from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
 
@@ -567,3 +568,75 @@ def test_compute_protocol_cost() -> None:
 
     assert compute_protocol_cost("ospf", "bgp") == [("protocol", math.inf)]
     assert compute_protocol_cost("connected", "static") == [("protocol", math.inf)]
+
+
+def _batfish_interface(name: str, active: bool) -> InterfaceProperties:
+    return InterfaceProperties(
+        name=name,
+        access_vlan=None,
+        active=active,
+        all_prefixes=[],
+        allowed_vlans=None,
+        bandwidth=int(8e9),
+        description=None,
+        native_vlan=None,
+        mtu=1500,
+        speed=None,
+        switchport=False,
+        switchport_mode=None,
+        vrf="default",
+    )
+
+
+def test_compare_interfaces_unknown_speed_zero() -> None:
+    """FRR shows speed 0 for a loopback, which is not a bandwidth."""
+    show_interfaces = [
+        FrrInterface(name="lo", bandwidth=0, mtu=1500, admin=True, line=True)
+    ]
+    results = CumulusFrrValidator._compare_all_interfaces(
+        show_interfaces, [_batfish_interface("lo", True)]
+    )
+    assert results["batfish_mismatch"] == {}
+
+
+def test_compare_interfaces_line_down() -> None:
+    """An interface that is admin up with no line protocol is not active."""
+    show_interfaces = [
+        FrrInterface(name="swp1", bandwidth=int(8e9), mtu=1500, admin=True, line=False)
+    ]
+    results = CumulusFrrValidator._compare_all_interfaces(
+        show_interfaces, [_batfish_interface("swp1", False)]
+    )
+    assert results["batfish_mismatch"] == {}
+
+
+def test_compare_interfaces_unused_port() -> None:
+    """Ports that were never brought up are not in the device's config."""
+    unused = FrrInterface(
+        name="swp4",
+        bandwidth=4294967295000000,
+        mtu=1500,
+        admin=False,
+        line=False,
+    )
+    shutdown = FrrInterface(
+        name="swp5", bandwidth=int(1e9), mtu=1500, admin=False, line=False
+    )
+    results = CumulusFrrValidator._compare_all_interfaces([unused, shutdown], [])
+    assert results["batfish_missing"] == {"swp5": shutdown}
+
+
+def test_validate_interface_properties_no_differences(tmp_path: Path) -> None:
+    """A device that matches Batfish has no differences of any kind."""
+    (tmp_path / CumulusFrrValidator.SHOW_INTERFACES_FILENAME_TXT).write_text(
+        "Interface swp1 is up, line protocol is up\n"
+        "  index 3 metric 0 mtu 1500 speed 8000\n"
+    )
+    validator = CumulusFrrValidator(tmp_path)
+
+    assert (
+        validator.validate_interface_properties(
+            [_batfish_interface("swp1", True)], set()
+        )
+        == {}
+    )

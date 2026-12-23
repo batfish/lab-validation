@@ -28,6 +28,10 @@ from lab_validation.validators.batfish_models.runtime_data import (
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import ValidationError, VendorValidator
 
+# The bandwidth of a port that was never brought up: FRR shows the kernel's
+# "unknown" speed, 2^32-1 Mbps.
+UNKNOWN_SPEED_BANDWIDTH = 4294967295 * 1000000
+
 
 class CumulusFrrValidator(VendorValidator):
     # Plain TEXT files
@@ -83,7 +87,10 @@ class CumulusFrrValidator(VendorValidator):
         batfish_interfaces: Sequence[InterfaceProperties],
         vni_ifaces: AbstractSet[str],
     ) -> dict[Any, Any]:
-        return self._compare_all_interfaces(self._show_interfaces(), batfish_interfaces)
+        diffs = self._compare_all_interfaces(
+            self._show_interfaces(), batfish_interfaces
+        )
+        return {kind: found for kind, found in diffs.items() if found}
 
     def validate_main_rib_routes(
         self, batfish_routes: Sequence[MainRibRoute]
@@ -181,7 +188,12 @@ class CumulusFrrValidator(VendorValidator):
             diffs["batfish_extra"][name] = batfish_iface_index[name]
         for name, show_iface_detail in show_iface_index.items():
             if name not in batfish_iface_index:
-                diffs["batfish_missing"][name] = show_iface_index[name]
+                # Batfish has only the ports in the device's config.
+                if (
+                    show_iface_detail.admin
+                    or show_iface_detail.bandwidth != UNKNOWN_SPEED_BANDWIDTH
+                ):
+                    diffs["batfish_missing"][name] = show_iface_detail
                 continue
             batfish_mismatch = CumulusFrrValidator._compare_interfaces(
                 show_iface_detail, batfish_iface_index[name]
@@ -196,12 +208,17 @@ class CumulusFrrValidator(VendorValidator):
     ) -> dict[str, str]:
         diff = {}
 
-        if batfish_iface_detail.active != show_iface_detail.admin:
+        show_active = show_iface_detail.admin and bool(show_iface_detail.line)
+        if batfish_iface_detail.active != show_active:
             diff["active"] = (
-                f"Batfish: {batfish_iface_detail.active}, show_data: {show_iface_detail.admin}"
+                f"Batfish: {batfish_iface_detail.active}, show_data: {show_active}"
             )
 
-        if batfish_iface_detail.bandwidth != show_iface_detail.bandwidth:
+        # FRR shows speed 0 when it has none, e.g., on a loopback.
+        if (
+            show_iface_detail.bandwidth
+            and batfish_iface_detail.bandwidth != show_iface_detail.bandwidth
+        ):
             diff["bandwidth"] = (
                 f"Batfish: {batfish_iface_detail.bandwidth}, show_data: {show_iface_detail.bandwidth}"
             )
