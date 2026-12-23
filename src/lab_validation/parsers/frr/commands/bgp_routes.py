@@ -31,7 +31,8 @@ BGPD_NOT_RUNNING = "bgpd is not running"
 
 
 def parse_show_ip_bgp_vrf_all_json(text: str) -> Sequence[FrrBgpRoute]:
-    if text.strip() == BGPD_NOT_RUNNING:
+    # vtysh prints nothing when bgpd has no BGP instance.
+    if text.strip() in ("", BGPD_NOT_RUNNING):
         return []
     json_obj = json.loads(text)
     routes: list[FrrBgpRoute] = []

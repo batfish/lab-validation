@@ -3,7 +3,7 @@ entries:
     test_name: test_interface_properties
     skip:
       reason: https://github.com/batfish/lab-validation/issues/43
-  - hostname: ".*"
+  - hostname: "cumulusfrr2"
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/42
+      reason: "Batfish drops numbered community lists, so the inbound AS-path prepend is missing: https://github.com/batfish/lab-validation/issues/342"
