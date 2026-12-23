@@ -38,12 +38,10 @@ What r1 has (`show bgp vrf all ipv4 unicast json` on r1):
 | 192.0.2.128/26 | yes | yes     |
 
 Batfish 2026.12.10.3967 (a main-branch build) accepts 192.0.2.64/26, whose
-path has r1's AS twice, and installs it (batfish/batfish#10619): it
-applies `allowas-in` without the count, with no parse warning.
-
-`test_bgp_rib_routes` and `test_main_rib_routes` on r1 are sickbayed for
-192.0.2.64/26: batfish/batfish#10619. `checks.yaml` verifies the routes
-that are present; no check type asserts that a prefix is absent.
+path has r1's AS twice, and installs it: it applies `allowas-in` without
+the count (batfish/batfish#10619). The Batfish column shows that build.
+`checks.yaml` verifies the routes that are present; no check type asserts
+that a prefix is absent.
 
 Interface properties are sickbayed for the loopback bandwidth mismatch in
 batfish/lab-validation#43.
