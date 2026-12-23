@@ -6,7 +6,7 @@ entries:
   - hostname: ".*"
     test_name: test_bgp_rib_routes
     skip:
-      reason: inactive ECMP paths with no Batfish match, https://github.com/batfish/lab-validation/issues/326; Missing VTEP next hop show data, https://github.com/batfish/lab-validation/issues/10
+      reason: inactive ECMP paths with no Batfish match, https://github.com/batfish/lab-validation/issues/326; active MLAG iBGP VRF paths that Batfish lacks, https://github.com/batfish/lab-validation/issues/1
   - hostname: "DC1-(LEAF|SVC).B"
     test_name: test_main_rib_routes
     skip:
