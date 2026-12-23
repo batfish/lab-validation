@@ -12,6 +12,7 @@ AS_PATH_TYPE = "asPathType"
 BGP_ROUTE_ENTRIES = "bgpRouteEntries"
 BGP_ROUTE_PATHS = "bgpRoutePaths"
 ECMP = "ecmp"
+LOCAL_AGG = "localAgg"
 LOCAL_PREFERENCE = "localPreference"
 MED = "med"
 NEXT_HOP = "nextHop"
@@ -66,9 +67,7 @@ def _get_bgp_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaBgpRou
                     not_installed_reason=path[ROUTE_TYPE].get(
                         NOT_INSTALLED_REASON, None
                     ),
-                    origin_protocol=get_origin_protocol(
-                        path[AS_PATH_ENTRY].get(AS_PATH_TYPE)
-                    ),
+                    origin_protocol=_get_path_origin_protocol(path),
                     origin_type=origin_type,
                 )
             )
@@ -81,6 +80,14 @@ def get_weight(weight: int | None, next_hop_ip: str | None) -> int | None:
         return 0
     else:
         return weight
+
+
+def _get_path_origin_protocol(path: dict[str, Any]) -> str | None:
+    # EOS marks the path an aggregate-address generates with localAgg and gives
+    # it asPathType Local, or null on older releases. The key is otherwise absent.
+    if path[ROUTE_TYPE].get(LOCAL_AGG, False):
+        return "aggregate"
+    return get_origin_protocol(path[AS_PATH_ENTRY].get(AS_PATH_TYPE))
 
 
 _ORIGIN_TYPE_MAP = {"i": "igp", "e": "egp", "?": "incomplete"}

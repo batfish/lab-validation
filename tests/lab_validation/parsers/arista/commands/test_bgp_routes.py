@@ -501,3 +501,21 @@ def test_get_origin_protocol_confed_external() -> None:
 def test_get_origin_protocol_unknown() -> None:
     with pytest.raises(KeyError):
         get_origin_protocol("Unknown")
+
+
+@pytest.mark.parametrize("as_path_type", ['"Local"', "null"])
+def test_parse_local_aggregate_protocol(as_path_type: str) -> None:
+    """A localAgg path is an aggregate, whether or not EOS reports asPathType."""
+    text = f"""
+    {{"vrfs": {{"default": {{"bgpRouteEntries": {{"10.1.0.0/16": {{
+        "address": "10.1.0.0",
+        "bgpRoutePaths": [{{
+            "asPathEntry": {{"asPathType": {as_path_type}, "asPath": "65000 ?"}},
+            "nextHop": "",
+            "weight": 0,
+            "routeType": {{"active": true, "ecmp": false, "localAgg": true}}
+        }}]
+    }}}}}}}}}}
+    """
+    [route] = parse_show_ip_bgp_vrf_all_json(text)
+    assert route.origin_protocol == "aggregate"

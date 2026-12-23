@@ -36,16 +36,6 @@ Without `summary-only`, the contributors are not suppressed: c3 receives
 `10.1.1.96/27`, `10.1.1.98/32`, AND the `0.0.0.0/0` aggregate. Contrast with
 `eos_bgp_agg_vrf_summary_only`, where c3 receives only the aggregate.
 
-Sickbay entries in `validation/sickbay.yaml` track the same peripheral
-route-attribute discrepancies as the summary-only lab (the aggregate exists
-in both):
-
-- **Aggregate AS_PATH** (batfish/batfish#10094): EOS builds the aggregate's
-  AS_PATH from contributor ASes; Batfish leaves it empty. Cascades to c2/c3
-  as-path and to c1 (AS 65001) accepting vs rejecting the re-advertised
-  aggregate. c2 also has the locally-originated weight divergence
-  (batfish/lab-validation#152).
-
 `advertise-only` local-RIB-install semantics are modeled correctly since
 batfish/batfish#10096: the device does not install the aggregate in the VRF
 main RIB, and Batfish now matches.
