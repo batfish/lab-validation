@@ -379,31 +379,9 @@ class AristaValidator(VendorValidator):
         if batfish_route.metric != arista_metric:
             cost.append(("metric", 1.0))
 
-        # Arista's "show ip bgp" omits localPreference for locally-
-        # originated paths on newer EOS (4.36+ multi-agent), parsed as
-        # None. Older EOS (4.23 ribd) reports explicit 0. In both cases
-        # the effective local-pref used on iBGP export is the BGP
-        # default 100 (see lab-validation#8 and private issue analysis).
-        # We treat None (field absent) as 100. An explicit 0 on a
-        # locally-originated path (no next hop, empty AS path) is also the
-        # RIB's stored value, not an effective one, so it matches either 0
-        # or 100 in Batfish. An explicit 0 on a received path is compared
-        # as-is. A route-map that sets local-preference 0 on a local path
-        # is indistinguishable from the default here (see #8).
-        arista_local_pref = (
-            arista_route.local_preference
-            if arista_route.local_preference is not None
-            else 100
-        )
-        is_locally_originated = (
-            arista_route.next_hop_ip is None and not arista_route.as_path
-        )
-        accepted_local_prefs = (
-            {0, 100}
-            if arista_local_pref == 0 and is_locally_originated
-            else {arista_local_pref}
-        )
-        if batfish_route.local_preference not in accepted_local_prefs:
+        if batfish_route.local_preference not in AristaValidator._accepted_local_prefs(
+            arista_route
+        ):
             cost.append(("local preference", 1.0))
 
         if batfish_route.weight != arista_route.weight:
@@ -550,6 +528,32 @@ class AristaValidator(VendorValidator):
         return matched_pairs_to_failures(matched_routes)
 
     @staticmethod
+    def _accepted_local_prefs(
+        arista_route: AristaBgpRoute | AristaEvpnRoute,
+    ) -> set[int]:
+        """The Batfish local preferences that match a BGP or EVPN path."""
+        # EOS omits localPreference for locally-originated paths on newer
+        # versions (4.36+ multi-agent), parsed as None. Older EOS (4.23
+        # ribd) reports explicit 0. In both cases the effective local-pref
+        # used on iBGP export is the BGP default 100 (see lab-validation#8
+        # and private issue analysis). We treat None (field absent) as 100.
+        # An explicit 0 on a locally-originated path (no next hop, empty AS
+        # path) is also the RIB's stored value, not an effective one, so it
+        # matches either 0 or 100 in Batfish. An explicit 0 on a received
+        # path is compared as-is. A route-map that sets local-preference 0
+        # on a local path is indistinguishable from the default here (see
+        # #8).
+        local_pref = (
+            arista_route.local_preference
+            if arista_route.local_preference is not None
+            else 100
+        )
+        is_locally_originated = (
+            arista_route.next_hop_ip is None and not arista_route.as_path
+        )
+        return {0, 100} if local_pref == 0 and is_locally_originated else {local_pref}
+
+    @staticmethod
     def _diff_evpn_routes_cost(
         arista_route: AristaEvpnRoute,
         batfish_route: EvpnRibRoute,
@@ -572,12 +576,9 @@ class AristaValidator(VendorValidator):
             arista_route, batfish_route.next_hop
         )
 
-        arista_local_pref = (
-            arista_route.local_preference
-            if arista_route.local_preference is not None
-            else 0
-        )
-        if batfish_route.local_preference != arista_local_pref:
+        if batfish_route.local_preference not in AristaValidator._accepted_local_prefs(
+            arista_route
+        ):
             cost.append(("local_preference", 1.0))
 
         if batfish_route.as_path != arista_route.as_path:
