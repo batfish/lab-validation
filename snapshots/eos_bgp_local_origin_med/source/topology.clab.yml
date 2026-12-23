@@ -1,0 +1,31 @@
+# EOS MED of locally originated BGP routes. r1 originates one prefix per
+# case and sends it to an eBGP peer (r2) and an iBGP peer (r3), with no
+# outbound route-maps. r2 originates one more case. See README.md.
+#
+#   r2 eth1 -- r1 eth1   10.0.12.0/31   eBGP, r1 AS 65001, r2 AS 65002
+#   r1 eth2 -- r3 eth1   10.0.13.0/31   iBGP, AS 65001
+#   r1 eth3 -- r3 eth2   10.1.13.0/24   on r1 only; r3 eth2 is an unconfigured switchport
+#   r1 eth4 -- r2 eth2   10.1.14.0/24   on r1 only; r2 eth2 is an unconfigured switchport
+
+name: eos-bgp-local-origin-med
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+    r3:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth1"]
+    - endpoints: ["r1:eth3", "r3:eth2"]
+    - endpoints: ["r1:eth4", "r2:eth2"]

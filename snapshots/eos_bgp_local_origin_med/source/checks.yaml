@@ -1,0 +1,133 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.1.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.2.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.3.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.4.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.5.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.6.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.7.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.8.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.9.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.10.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.11.0/31
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.12.1/32
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.1.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.2.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.3.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.4.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.5.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.6.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.7.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.8.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.9.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.10.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.11.0/31
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.12.1/32
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.2.10.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.2.10.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.13.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.14.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.13.0/24
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.14.0/24
+  - type: interface_up
+    node: r1
+    interface: Ethernet3
+  - type: interface_up
+    node: r1
+    interface: Ethernet4
