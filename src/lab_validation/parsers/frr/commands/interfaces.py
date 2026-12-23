@@ -1,4 +1,5 @@
 import logging
+import re
 from collections.abc import Sequence
 
 from pyparsing import Group, OneOrMore, ParseResults
@@ -12,6 +13,13 @@ _state_code = ["up", "down"]
 
 def parse_show_interface(text: str) -> Sequence[FrrInterface]:
     logger = logging.getLogger(__name__)
+    # FRR knows only the name of a "pseudo interface": it has no state, MTU, or
+    # speed to compare.
+    text = "".join(
+        block
+        for block in re.split(r"(?m)^(?=Interface )", text)
+        if not re.search(r"(?m)^\s*pseudo interface\s*$", block)
+    )
     all_parse_results = OneOrMore(Group(interface_block())).scan_string(text)
     results: list[FrrInterface] = []
 
