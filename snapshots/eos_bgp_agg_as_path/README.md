@@ -50,8 +50,7 @@ aggregate (`65001` present), which Batfish had modeled as an empty AS_PATH.
 This lab pinned down the multi-contributor case that #10094 left open: the
 carried path is the common leading sequence, not a set union, and divergent
 ASes are dropped under atomic-aggregate. Batfish now reproduces the
-common-leading-sequence behavior (#10094 fixed); the remaining sickbay
-covers only the aggregator's local-weight difference (#152).
+common-leading-sequence behavior (#10094 fixed).
 
 ## Rebuilding
 
