@@ -3,11 +3,6 @@ entries:
     test_name: test_interface_properties
     skip:
       reason: Not Implemented
-  - hostname: d5
-    test_name: test_main_rib_routes
-    skip:
-      # d5 lacks the routes d2 exports after removing AS 65001.
-      reason: https://github.com/batfish/lab-validation/issues/323
   - hostname: ".*"
     test_name: test_bgp_rib_routes
     skip:
