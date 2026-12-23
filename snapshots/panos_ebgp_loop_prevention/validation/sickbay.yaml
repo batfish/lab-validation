@@ -3,10 +3,11 @@ entries:
     test_name: test_interface_properties
     skip:
       reason: Not Implemented
-  - hostname: ".*"
+  - hostname: d2|d5
     test_name: test_main_rib_routes
     skip:
-      reason: "https://github.com/batfish/lab-validation/issues/322 and https://github.com/batfish/lab-validation/issues/323"
+      # The d2-d5 session is not modeled, and d5 lacks d2's routes.
+      reason: https://github.com/batfish/lab-validation/issues/323
   - hostname: ".*"
     test_name: test_bgp_rib_routes
     skip:

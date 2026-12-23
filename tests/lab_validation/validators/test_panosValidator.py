@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 
 import attr
 from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
@@ -238,3 +239,31 @@ def test_diff_routes_cost_metric_none() -> None:
     assert PanosValidator._diff_routes_cost(
         real_route, attr.evolve(bf_route, metric=10)
     ) == [("metric", 1.0)]
+
+
+def test_validate_main_rib_routes_skips_internal_routes(tmp_path: Path) -> None:
+    """A `~`-only entry is not expected in Batfish's main RIB."""
+    (tmp_path / "run_show_routing_route.txt").write_text(
+        """
+flags: A:active, ?:loose, C:connect, H:host, S:static, ~:internal, R:rip, O:ospf, B:bgp,
+       Oi:ospf intra-area, Oo:ospf inter-area, O1:ospf ext-type-1, O2:ospf ext-type-2, E:ecmp, M:multicast
+
+
+VIRTUAL ROUTER: default (id 1)
+  ==========
+destination                                 nexthop                                 metric flags      age   interface          next-AS
+192.168.123.1/32                            0.0.0.0                                 0      A H
+192.168.123.1/32                            0.0.0.0                                 1        ~
+total routes shown: 2
+"""
+    )
+    batfish_route = MainRibRoute(
+        vrf="default",
+        network="192.168.123.1/32",
+        next_hop=NextHopInterface(interface="loopback.1"),
+        protocol="local",
+        tag=None,
+        metric=0,
+        admin=0,
+    )
+    assert PanosValidator(tmp_path).validate_main_rib_routes([batfish_route]) == {}
