@@ -1,0 +1,21 @@
+# Junos resolution RIB import policy applied to BGP protocol next hops.
+# See README.md for the cases.
+#
+#   r1 ge-0/0/0 ---- 10.2.0.0/31 (iBGP, AS 65002) ---- ge-0/0/0 r2
+#   r1 ge-0/0/1 ---- 10.40.0.0/26 (no protocols)  ---- ge-0/0/1 r2
+
+name: junos-resolution-rib-bgp-next-hop
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]

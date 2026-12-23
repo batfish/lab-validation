@@ -1,0 +1,40 @@
+# Validation checks for the Junos resolution RIB BGP next-hop lab.
+# Confirms the iBGP session is up, the resolver statics are installed,
+# and the case 1 control route (next hop resolved through an accepted
+# /24) is installed. Whether the other case routes are installed or
+# hidden is the result, so they are not checked.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.2.0.1
+    description: "r1 -> r2 iBGP"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.2.0.0
+    description: "r2 -> r1 iBGP"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.30.0.0/24
+    description: "resolver static /24"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.30.0.128/25
+    description: "resolver static /25"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.31.0.0/25
+    description: "resolver static /25 with nothing shorter"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.32.0.0/26
+    description: "resolver static /26"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.1.0/24
+    description: "case 1 control: next hop resolved through an accepted /24"
