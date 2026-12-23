@@ -1,0 +1,13 @@
+# Junos hides 10.100.3.0/24 and 10.100.6.0/24 on r1: the resolution RIB
+# import policy rejects every route that covers their BGP protocol next
+# hops. Batfish does not apply the resolution policy to BGP next hops and
+# installs both.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/46
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/46
