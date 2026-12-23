@@ -43,18 +43,6 @@ On the device, c2's VRF learns both contributors, advertises only the
 aggregate (PfxAdv 1), and c3's BGP RIB holds exactly `{0.0.0.0/0}` —
 matching Batfish. This is the outage-reproducing suppression.
 
-Sickbay entries in `validation/sickbay.yaml` track peripheral
-route-attribute discrepancies that remain:
-
-- **Aggregate AS_PATH** (batfish/batfish#10094): EOS builds the
-  locally-generated aggregate's AS_PATH from contributor ASes (device
-  `asPath "65001 ?"`), while Batfish leaves it empty. This cascades: c2's
-  aggregate carries `(65001,)` vs `()`; c3 receives `(4270728986, 65001)`
-  vs `(4270728986,)`; and c1 (AS 65001) rejects the re-advertised aggregate
-  as an AS-path loop, while Batfish — modeling an empty as-path — installs
-  it in c1's BGP and main RIBs. c2 also has the locally-originated weight
-  divergence (32768 vs 0), batfish/lab-validation#152.
-
 `advertise-only` local-RIB-install semantics are modeled correctly since
 batfish/batfish#10096: the device does not install the aggregate in the VRF
 main RIB, and Batfish now matches. The EOS `dropRoute` route type (how `ip
