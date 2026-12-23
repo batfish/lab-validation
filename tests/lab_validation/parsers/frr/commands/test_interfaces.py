@@ -100,3 +100,26 @@ Interface swp1 is up, line protocol is up
             bandwidth=1000000,
         )
     ]
+
+
+def test_parse_pseudo_interface_is_skipped() -> None:
+    """A pseudo interface has no mtu line; the next block's is not its own."""
+    input_text = """
+Interface clab-6ff9b157 is down
+  Link ups:       0    last: (never)
+  Link downs:     0    last: (never)
+  vrf: default
+  pseudo interface
+Interface eth0 is up, line protocol is up
+  index 2 metric 0 mtu 1500 speed 10000 txqlen 0
+  Type: Ethernet
+"""
+    assert parse_show_interface(input_text) == [
+        FrrInterface(
+            name="eth0",
+            admin=True,
+            line=True,
+            mtu=1500,
+            bandwidth=10000000000,
+        )
+    ]
