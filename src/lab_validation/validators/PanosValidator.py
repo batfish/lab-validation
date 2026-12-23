@@ -29,7 +29,9 @@ class PanosValidator(VendorValidator):
         self, batfish_routes: Sequence[MainRibRoute]
     ) -> dict[Any, Any]:
         """Validating main RIB routes from all VRFs"""
-        real_routes: Sequence[PanosMainRibRoute] = self._get_main_rib_all_vrfs()
+        # Entries flagged only `~` (internal) are not active routes: `show
+        # routing route` lists them for BGP redist-rule prefixes.
+        real_routes = [r for r in self._get_main_rib_all_vrfs() if r.flags != {"~"}]
         matched_routes = match_pairs(
             real_routes,
             batfish_routes,
