@@ -84,6 +84,26 @@ def test_diff_routes_cost() -> None:
     ) == [("nhint", 5.0)]
 
 
+@pytest.mark.parametrize(
+    "arista_protocol,batfish_protocol",
+    [
+        ("ospfinterarea", "ospfIA"),
+        ("ospfexternaltype1", "ospfE1"),
+        ("ospfexternaltype2", "ospfE2"),
+    ],
+)
+def test_compute_protocol_cost_ospf_route_types(
+    arista_protocol: str, batfish_protocol: str
+) -> None:
+    assert (
+        AristaValidator.compute_protocol_cost(arista_protocol, batfish_protocol) == []
+    )
+    # The EOS route type is one specific OSPF subtype, not intra-area.
+    assert AristaValidator.compute_protocol_cost(arista_protocol, "ospf") == [
+        ("ospf subtype", 1.0)
+    ]
+
+
 def test_compute_protocol_cost() -> None:
     # same value
     assert AristaValidator.compute_protocol_cost("ibgp", "ibgp") == []

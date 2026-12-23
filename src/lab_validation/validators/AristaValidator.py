@@ -49,6 +49,13 @@ _ARISTA_IFACE_ABBREVIATIONS = {
     "Vl": "Vlan",
 }
 
+# EOS main RIB route types (lowercased) for the OSPF subtypes, by Batfish name.
+_EOS_OSPF_ROUTE_TYPES = {
+    "ospfinterarea": "ospfIA",
+    "ospfexternaltype1": "ospfE1",
+    "ospfexternaltype2": "ospfE2",
+}
+
 
 def _canonicalize_arista_interface(name: str) -> str:
     """Expand an abbreviated Arista interface name to its canonical form."""
@@ -217,6 +224,7 @@ class AristaValidator(VendorValidator):
         arista_protocol: str, batfish_protocol: str
     ) -> CostResult:
         """Computes the cost related to protocol differences in Main RIB."""
+        arista_protocol = _EOS_OSPF_ROUTE_TYPES.get(arista_protocol, arista_protocol)
         if arista_protocol == batfish_protocol:
             return []
 
