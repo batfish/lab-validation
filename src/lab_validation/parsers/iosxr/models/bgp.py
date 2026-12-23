@@ -25,7 +25,7 @@ class IosXrBgpRoute:
 class IosXrBgpVrf:
     """One vrf in one address-family in the IOS XR 'show bgp all all' command."""
 
-    name = attr.ib(type=str, kw_only=True)
+    name = attr.ib(type=Optional[str], kw_only=True)
     route_distinguisher = attr.ib(type=Optional[str], kw_only=True)
     routes = attr.ib(type=Sequence[IosXrBgpRoute], kw_only=True)
 

@@ -1,3 +1,6 @@
+import pytest
+from pyparsing import ParseException
+
 from lab_validation.parsers.iosxr.commands.show_bgp_all_all import (
     _af_table_routes_vrf_route,
     parse_show_bgp_all_all,
@@ -252,6 +255,54 @@ Processed 1 prefixes, 1 paths
             ),
         ),
     )
+
+
+def test_route_distinguisher_without_local_vrf() -> None:
+    """RDs that no local VRF uses have no '(default for vrf X)' suffix."""
+    records = parse_show_bgp_all_all(
+        """Address Family: VPNv4 Unicast
+-----------------------------
+
+BGP router identifier 10.254.1.1, local AS number 65001
+BGP generic scan interval 60 secs
+
+Status codes: s suppressed, d damped, h history, * valid, > best
+              i - internal, r RIB-failure, S stale, N Nexthop-discard
+Origin codes: i - IGP, e - EGP, ? - incomplete
+   Network            Next Hop            Metric LocPrf Weight Path
+Route Distinguisher: 10.254.1.1:65101 (default for vrf blue)
+*> 10.0.0.0/8         10.1.1.2                 0         32768 ?
+Route Distinguisher: 10.254.1.3:65102
+*>i12.1.1.0/24        10.254.1.3               0    100      0 ?
+* i                   10.254.1.3               0    100      0 ?
+
+Processed 2 prefixes, 3 paths
+"""
+    )
+    assert [
+        (v.name, v.route_distinguisher, [r.network for r in v.routes])
+        for v in records[0].vrfs
+    ] == [
+        ("blue", "10.254.1.1:65101", ["10.0.0.0/8"]),
+        (None, "10.254.1.3:65102", ["12.1.1.0/24", "12.1.1.0/24"]),
+    ]
+
+
+def test_unparsed_output_raises() -> None:
+    with pytest.raises(ParseException):
+        parse_show_bgp_all_all(
+            """Address Family: IPv4 Unicast
+----------------------------
+
+BGP router identifier 10.188.62.3, local AS number 65100
+BGP generic scan interval 60 secs
+Origin codes: i - IGP, e - EGP, ? - incomplete
+   Network            Next Hop            Metric LocPrf Weight Path
+this line is not a route
+
+Processed 1 prefixes, 1 paths
+"""
+        )
 
 
 def test_6152() -> None:
