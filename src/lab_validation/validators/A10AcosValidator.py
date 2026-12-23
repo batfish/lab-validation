@@ -47,6 +47,11 @@ class A10AcosValidator(VendorValidator):
         self, batfish_routes: Sequence[MainRibRoute]
     ) -> dict[Any, Any]:
         """Validate main RIB routes."""
+        # `show ip route all` does not list the VIP, NAT, and floating IP routes
+        # that Batfish models as tagged kernel routes. Without `show ip route
+        # acos` there is nothing to compare them to.
+        if not (self.device_path / "show_ip_route_acos.txt").is_file():
+            batfish_routes = [r for r in batfish_routes if not _is_acos_route(r)]
         return _compare_all_main_rib_routes(
             self._parse_main_rib_routes(), batfish_routes
         )
@@ -185,6 +190,13 @@ def _main_rib_cost(a10_route: A10MainRibRoute, bf_route: MainRibRoute) -> CostRe
 
 
 _bf_kernel_route_tags = {"N": 1, "VF": 2, "V": 3, "F": 4}
+
+
+def _is_acos_route(bf_route: MainRibRoute) -> bool:
+    """Whether the route is one that only `show ip route acos` lists."""
+    return (
+        bf_route.protocol == "kernel" and bf_route.tag in _bf_kernel_route_tags.values()
+    )
 
 
 def _main_rib_protocol_cost(

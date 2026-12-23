@@ -1,12 +1,19 @@
 import math
+from pathlib import Path
 
 import attr
+import pytest
 from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
 
 from lab_validation.parsers.a10.models.bgp import A10BgpRoute
 from lab_validation.parsers.a10.models.routes import A10MainRibRoute
 
-from .A10AcosValidator import _bf_kernel_route_tags, _bgp_rib_cost, _main_rib_cost
+from .A10AcosValidator import (
+    A10AcosValidator,
+    _bf_kernel_route_tags,
+    _bgp_rib_cost,
+    _main_rib_cost,
+)
 from .batfish_models.routes import BgpRibRoute, MainRibRoute
 
 
@@ -184,3 +191,45 @@ def test_main_rib_cost_acos() -> None:
         )
         == []
     )
+
+
+@pytest.mark.parametrize("acos_collected", [False, True])
+def test_validate_main_rib_routes_acos_collection(
+    tmp_path: Path, acos_collected: bool
+) -> None:
+    """ACOS routes are compared only if `show ip route acos` was collected."""
+    (tmp_path / "show_ip_route_all.txt").write_text(
+        "Codes: K - kernel, C - connected\n"
+        "Gateway of last resort is not set\n"
+        "\n"
+        "C       10.0.0.0/24 is directly connected, ethernet 1, 1d16h16m\n"
+    )
+    if acos_collected:
+        (tmp_path / "show_ip_route_acos.txt").write_text(
+            "Codes: V - VIP, NM - NAT Map\n\n"
+        )
+    connected = MainRibRoute(
+        network="10.0.0.0/24",
+        vrf="default",
+        protocol="connected",
+        next_hop=NextHopInterface(interface="Ethernet1"),
+        admin=0,
+        metric=0,
+        tag=None,
+    )
+    vip = MainRibRoute(
+        network="10.0.1.1/32",
+        vrf="default",
+        protocol="kernel",
+        next_hop=NextHopDiscard(),
+        admin=0,
+        metric=0,
+        tag=_bf_kernel_route_tags["V"],
+    )
+
+    failures = A10AcosValidator(tmp_path).validate_main_rib_routes([connected, vip])
+
+    if acos_collected:
+        assert list(failures.values()) == ["No_match_found_on_the_left"]
+    else:
+        assert failures == {}
