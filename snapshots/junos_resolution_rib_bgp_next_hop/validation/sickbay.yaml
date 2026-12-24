@@ -1,13 +1,17 @@
-# Junos hides 10.100.3.0/24 and 10.100.6.0/24 on r1: the resolution RIB
-# import policy rejects every route that covers their BGP protocol next
-# hops. Batfish does not apply the resolution policy to BGP next hops and
-# installs both.
+# Junos installs 10.100.2.0/24 on r1: the resolution RIB import policy
+# rejects the longest-prefix match of its BGP next hop, and the device
+# resolves through a shorter route that the policy accepts. Batfish
+# checks only the longest-prefix match for BGP next hops and lacks it.
 entries:
   - hostname: r1
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/46
+      reason: >-
+        BGP next hop does not fall back to a shorter accepted prefix:
+        https://github.com/batfish/lab-validation/issues/353
   - hostname: r1
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/46
+      reason: >-
+        BGP next hop does not fall back to a shorter accepted prefix:
+        https://github.com/batfish/lab-validation/issues/353
