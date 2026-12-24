@@ -1,4 +1,5 @@
 import math
+import re
 from collections.abc import Sequence
 from os import PathLike, path
 from typing import (
@@ -43,6 +44,9 @@ from lab_validation.validators.batfish_models.runtime_data import (
 
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
+
+# A ge/xe/et port, optionally channelized.
+_PHYSICAL_PORT = re.compile(r"(?:ge|xe|et)-\d+/\d+/\d+(?::\d+)?")
 
 
 class JunosValidator(VendorValidator):
@@ -125,6 +129,12 @@ class JunosValidator(VendorValidator):
 
         # Get the extra interfaces in Batfish
         for name in batfish_index.keys() - real_index.keys():
+            # "show interfaces" lists only the ports the hardware has, but the
+            # configuration may name others, e.g., a QFX factory default. A unit
+            # missing from a port that the device does list is still reported.
+            port = name.split(".")[0]
+            if _PHYSICAL_PORT.fullmatch(port) and port not in real_index:
+                continue
             diffs[name] = f"Extra interface in Batfish: {batfish_index[name]}"
 
         # Get the missing interfaces in Batfish

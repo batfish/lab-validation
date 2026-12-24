@@ -1,13 +1,8 @@
 entries:
-  - hostname: SW1|SW3|SW4|SW5|SW7|SW8
-    test_name: "test_interface_properties"
-    skip:
-      reason: "Batfish has configured ports that show interfaces lacks: https://github.com/batfish/lab-validation/issues/57"
-
   - hostname: SW2|SW6
     test_name: "test_interface_properties"
     skip:
-      reason: "Batfish has configured ports that show interfaces lacks: https://github.com/batfish/lab-validation/issues/57 and lacks lo0: https://github.com/batfish/lab-validation/issues/359"
+      reason: "Batfish lacks lo0, which the configuration does not mention: https://github.com/batfish/lab-validation/issues/359"
 
   - hostname: SW6|SW7|SW8
     test_name: "test_main_rib_routes"
