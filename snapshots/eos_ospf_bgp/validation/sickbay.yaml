@@ -2,9 +2,9 @@ entries:
   - hostname: np02
     test_name: test_bgp_rib_routes
     skip:
-      reason: next hop of aggregate 10.203.0.0/16 (device none, Batfish discard); local path weight now matches, https://github.com/batfish/lab-validation/issues/29
+      reason: next hop of aggregate 10.203.0.0/16 (device none, Batfish discard); Batfish keeps np02's local aggregate active, https://github.com/batfish/lab-validation/issues/356
 
   - hostname: dlh15|np02
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/29
+      reason: Batfish keeps np02's local aggregate 10.203.0.0/16 active, adding a second E2 path on dlh15, https://github.com/batfish/lab-validation/issues/356
