@@ -1,0 +1,14 @@
+access-list cached ACL log flows: total 0, denied 0 (deny-flow-max 4096)
+            alert-interval 300
+access-list MGMT_IN; 1 elements; name hash: 0x7e2a9ad3
+access-list MGMT_IN line 1 extended permit tcp any any eq ssh (hitcnt=0) 0x290c8bb5 
+access-list I; 5 elements; name hash: 0xe927cde1
+access-list I line 1 extended permit object-group TCPUDP any host 10.0.2.1 eq domain (hitcnt=0) 0x1584d56d 
+  access-list I line 1 extended permit udp any host 10.0.2.1 eq domain (hitcnt=0) 0x21820192 
+  access-list I line 1 extended permit tcp any host 10.0.2.1 eq domain (hitcnt=0) 0x2bcc9c15 
+access-list I line 2 extended permit object-group TCPUDP any host 10.0.9.2 eq 179 (hitcnt=0) 0x8b613043 
+  access-list I line 2 extended permit udp any host 10.0.9.2 eq 179 (hitcnt=0) 0xfda86631 
+  access-list I line 2 extended permit tcp any host 10.0.9.2 eq bgp (hitcnt=1) 0x47ecf03e 
+access-list I line 3 extended deny ip any any (hitcnt=3) 0xc7ecd883 
+access-list O; 1 elements; name hash: 0x1287d85f
+access-list O line 1 extended deny ip any any (hitcnt=30) 0x7d75f65d 
