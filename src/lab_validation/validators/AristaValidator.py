@@ -384,7 +384,18 @@ class AristaValidator(VendorValidator):
         )
 
         arista_metric = 0 if arista_route.metric is None else arista_route.metric
-        if batfish_route.metric != arista_metric:
+        accepted_metrics = {arista_metric}
+        # Older EOS (4.21, 4.23) shows metric 1 for a locally-originated
+        # non-/32 path and advertises it with metric 0. EOS 4.36 shows no
+        # implicit metric (eos_bgp_local_origin_med). A route-map that sets
+        # metric 1 on such a path looks the same in the older output.
+        if (
+            arista_metric == 1
+            and AristaValidator._is_locally_originated(arista_route)
+            and not arista_route.network.endswith("/32")
+        ):
+            accepted_metrics.add(0)
+        if batfish_route.metric not in accepted_metrics:
             cost.append(("metric", 1.0))
 
         if batfish_route.local_preference not in AristaValidator._accepted_local_prefs(
@@ -556,10 +567,15 @@ class AristaValidator(VendorValidator):
             if arista_route.local_preference is not None
             else 100
         )
-        is_locally_originated = (
-            arista_route.next_hop_ip is None and not arista_route.as_path
-        )
-        return {0, 100} if local_pref == 0 and is_locally_originated else {local_pref}
+        if local_pref == 0 and AristaValidator._is_locally_originated(arista_route):
+            return {0, 100}
+        return {local_pref}
+
+    @staticmethod
+    def _is_locally_originated(
+        arista_route: AristaBgpRoute | AristaEvpnRoute,
+    ) -> bool:
+        return arista_route.next_hop_ip is None and not arista_route.as_path
 
     @staticmethod
     def _diff_evpn_routes_cost(
