@@ -1,0 +1,12 @@
+# Expected failures for the OSPF lab of batfish/batfish#10616.
+#
+# transit is an ABR in the middle of area 0. On the device it passes the
+# summary LSAs abr1 originates into area 0 on to area0, which has
+# 10.1.255.1/32 and 10.1.0.0/30 as O IA routes via transit. Batfish's ABR
+# only passes inter-area routes on into a different area, so area0 has
+# neither route.
+entries:
+  - hostname: "area0"
+    test_name: test_main_rib_routes
+    skip:
+      reason: "An ABR in the middle of area 0 does not pass on inter-area routes another ABR originates into area 0, so area0 lacks O IA 10.1.255.1/32 and 10.1.0.0/30. https://github.com/batfish/batfish/issues/10616"
