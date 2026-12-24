@@ -22,7 +22,7 @@ entries:
   - hostname: bor0[1-2]
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/49,  https://github.com/batfish/lab-validation/issues/50
+      reason: MED 100 on the device vs 0 in Batfish (https://github.com/batfish/lab-validation/issues/49) and origin type igp vs incomplete (https://github.com/batfish/lab-validation/issues/325) for 10.100.0.0/16 and 10.200.0.0/16
   - hostname: spine01|spine02
     test_name: test_bgp_rib_routes
     skip:

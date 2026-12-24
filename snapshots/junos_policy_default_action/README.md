@@ -79,8 +79,8 @@ policy".
 
 ## Batfish triage
 
-The main and BGP RIB tests on `dut` and `receiver` are sickbayed for
-batfish/batfish#10576. Batfish converts `default-action` to the
-environment's default action, which no Junos chain reads, and it
-evaluates `from policy` after the term's other conditions, skipping it
-when one fails.
+Batfish converted `default-action` to the environment's default action,
+which no Junos chain reads, and it evaluated `from policy` after the
+term's other conditions, skipping it when one failed
+(batfish/batfish#10576). Since batfish/batfish#10577, Batfish matches
+the device on every scenario.
