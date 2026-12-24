@@ -1950,3 +1950,51 @@ def test_exclude_iface_unconfigured_lo0_unit() -> None:
     # A lo0.0 with an address is configured: report it and lo0.
     assert not JunosValidator._exclude_iface("lo0.0", missing)
     assert not JunosValidator._exclude_iface("lo0", missing)
+
+
+@pytest.mark.parametrize("family,reported", [("aenet", False), ("inet", True)])
+def test_validate_interface_properties_lag_member_unit(
+    tmp_path: Path, family: str, reported: bool
+) -> None:
+    # Each ae0 member lists a unit of family aenet that Batfish does not model.
+    show = {
+        "interface-information": [
+            {
+                "physical-interface": [
+                    {
+                        "name": [{"data": "ge-0/0/0"}],
+                        "admin-status": [{"data": "up"}],
+                        "oper-status": [{"data": "up"}],
+                        "speed": [{"data": "1000mbps"}],
+                        "logical-interface": [
+                            {
+                                "name": [{"data": "ge-0/0/0.0"}],
+                                "if-config-flags": [{"iff-up": [{}]}],
+                                "address-family": [
+                                    {"address-family-name": [{"data": family}]}
+                                ],
+                            }
+                        ],
+                    }
+                ]
+            }
+        ]
+    }
+    (tmp_path / JunosValidator.SHOW_INTERFACE_FILENAME).write_text(json.dumps(show))
+    physical = InterfaceProperties(
+        name="ge-0/0/0",
+        active=True,
+        all_prefixes=[],
+        allowed_vlans=None,
+        bandwidth=int(1e9),
+        description=None,
+        mtu=1514,
+        speed=int(1e9),
+        switchport=False,
+        switchport_mode=None,
+        vrf="default",
+    )
+
+    diffs = JunosValidator(tmp_path).validate_interface_properties([physical], set())
+
+    assert list(diffs) == (["ge-0/0/0.0"] if reported else [])

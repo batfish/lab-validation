@@ -30,3 +30,6 @@ class JunosInterface:
     interface_type: str
     # A logical interface with no address other than IPv6 link-local.
     addressless: bool = attr.ib(default=False, eq=False)
+    # A logical unit that binds a member port to an aggregated Ethernet
+    # bundle (address family "aenet"). Junos creates it on each member.
+    lag_member: bool = attr.ib(default=False, eq=False)

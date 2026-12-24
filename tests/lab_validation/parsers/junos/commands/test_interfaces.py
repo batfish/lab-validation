@@ -1685,3 +1685,33 @@ def test_parse_show_interfaces_json_addressless(
     text = json.dumps({"interface-information": [{"physical-interface": [physical]}]})
     parsed = parse_show_interfaces_json(text)
     assert [i.addressless for i in parsed] == [False, addressless]
+
+
+@pytest.mark.parametrize(
+    "family,lag_member",
+    [
+        (
+            {
+                "address-family-name": [{"data": "aenet"}],
+                "ae-bundle-name": [{"data": "ae0.0"}],
+            },
+            True,
+        ),
+        ({"address-family-name": [{"data": "inet"}]}, False),
+    ],
+)
+def test_parse_show_interfaces_json_lag_member(family: dict, lag_member: bool) -> None:
+    unit = {
+        "name": [{"data": "ge-0/0/0.0"}],
+        "if-config-flags": [{}],
+        "address-family": [family],
+    }
+    physical = {
+        "name": [{"data": "ge-0/0/0"}],
+        "admin-status": [{"data": "up"}],
+        "oper-status": [{"data": "up"}],
+        "logical-interface": [unit],
+    }
+    text = json.dumps({"interface-information": [{"physical-interface": [physical]}]})
+    parsed = parse_show_interfaces_json(text)
+    assert [i.lag_member for i in parsed] == [False, lag_member]
