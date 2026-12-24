@@ -1,15 +1,20 @@
 entries:
-  - hostname: SW1|SW2|SW3|SW4|SW5|SW6|SW7|SW8
+  - hostname: SW1|SW3|SW4|SW5|SW7|SW8
     test_name: "test_interface_properties"
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/57
+      reason: "Batfish has configured ports that show interfaces lacks: https://github.com/batfish/lab-validation/issues/57"
+
+  - hostname: SW2|SW6
+    test_name: "test_interface_properties"
+    skip:
+      reason: "Batfish has configured ports that show interfaces lacks: https://github.com/batfish/lab-validation/issues/57 and lacks lo0: https://github.com/batfish/lab-validation/issues/359"
 
   - hostname: SW6|SW7|SW8
     test_name: "test_main_rib_routes"
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/57
+      reason: "Batfish has iBGP routes from sessions with passive neighbors that the device does not establish: https://github.com/batfish/lab-validation/issues/358"
 
   - hostname: SW5|SW6|SW7|SW8
     test_name: "test_bgp_rib_routes"
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/57
+      reason: "Batfish has iBGP routes from sessions with passive neighbors that the device does not establish: https://github.com/batfish/lab-validation/issues/358"
