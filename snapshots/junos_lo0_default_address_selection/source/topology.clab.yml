@@ -1,0 +1,24 @@
+# Does Junos create lo0.0 when the configuration has nothing under
+# interfaces lo0, and does `system default-address-selection` decide it?
+# See README.md and batfish/lab-validation#365.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31
+#
+# r1: no default-address-selection. r2: default-address-selection set.
+# Neither router configures lo0 or routing-options router-id.
+
+name: junos-lo0-default-address-selection
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
