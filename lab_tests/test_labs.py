@@ -11,6 +11,7 @@ import pytest
 from _pytest.config import Config
 from pybatfish.client.session import Session
 from pybatfish.datamodel.answer import TableAnswer
+from pybatfish.datamodel.flow import HeaderConstraints
 from pybatfish.datamodel.route import BgpRoute
 from pybatfish.util import escape_name
 
@@ -498,6 +499,59 @@ def test_routing_policy_matches(
             prefix,
             row.Action,
         )
+
+
+def test_filter_matches(
+    bf: Session,
+    snapshot: str,
+    hostname: str,
+    vendor: Vendor,
+    pytestconfig: Config,
+) -> None:
+    """Compare Batfish's filter decisions with the device's for given packets.
+
+    validation/filter_matches.json lists, per node, packets and the action the
+    device took on each in a named filter, as the device itself reported it
+    (for Cisco ASA, its packet-tracer; checks.yaml asserts the same verdicts on
+    the live device before collection with packet_tracer checks). Each case is
+    {"filter": name, "headers": HeaderConstraints fields, "action": "PERMIT" or
+    "DENY"}. Batfish's testFilters must give the same action.
+    """
+    path = (
+        snapshot_path(pytestconfig.getoption(LAB_NAME_CONFIG_OPTION))
+        / "validation"
+        / "filter_matches.json"
+    )
+    if not path.exists():
+        pytest.skip("No filter cases")
+    cases = json.loads(path.read_text()).get(hostname, [])
+    if not cases:
+        pytest.skip(f"No filter cases for {hostname}")
+    mismatches = []
+    for case in cases:
+        rows = (
+            bf.q.testFilters(
+                headers=HeaderConstraints(**case["headers"]),
+                nodes=escape_name(hostname.lower()),
+                filters=escape_name(case["filter"]),
+            )
+            .answer(snapshot=snapshot)
+            .frame()
+        )
+        if len(rows) != 1:
+            mismatches.append(
+                f"{case['filter']} {case['headers']}: Batfish returned "
+                f"{len(rows)} rows, expected 1 (does the filter exist?)"
+            )
+            continue
+        row = rows.iloc[0]
+        if row.Action != case["action"]:
+            mismatches.append(
+                f"{case['filter']} {case['headers']}: device {case['action']}, "
+                f"Batfish {row.Action} (line: {row.Line_Content})"
+            )
+    if mismatches:
+        raise ValidationError("\n".join(mismatches))
 
 
 @pytest.fixture(scope="module")
