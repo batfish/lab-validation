@@ -30,3 +30,32 @@ checks:
     node: i1
     table: default
     prefix: 10.1.2.0/24
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.6.1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.21.1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.23.1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.7.0.0/24
+  - type: route_exists
+    node: r1
+    table: V
+    prefix: 10.8.0.0/24
+  - type: route_exists
+    node: r1
+    table: V
+    prefix: 10.9.0.0/24
+  - type: route_exists
+    node: c1
+    table: default
+    prefix: 10.23.0.0/24
+  - type: route_exists
+    node: x1
+    table: default
+    prefix: 10.22.0.0/24

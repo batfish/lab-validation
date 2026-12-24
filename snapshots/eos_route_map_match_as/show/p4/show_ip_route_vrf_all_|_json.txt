@@ -67,6 +67,22 @@
                         }
                     ]
                 },
+                "10.1.0.0/16": {
+                    "hardwareProgrammed": true,
+                    "routeType": "eBGP",
+                    "routeLeaked": false,
+                    "kernelProgrammed": true,
+                    "preference": 200,
+                    "metric": 510,
+                    "routeAction": "forward",
+                    "directlyConnected": false,
+                    "vias": [
+                        {
+                            "nexthopAddr": "10.0.5.0",
+                            "interface": "Ethernet1"
+                        }
+                    ]
+                },
                 "10.2.0.0/24": {
                     "hardwareProgrammed": true,
                     "routeType": "eBGP",
@@ -139,6 +155,38 @@
                     "routeAction": "drop",
                     "directlyConnected": true,
                     "vias": []
+                },
+                "10.6.0.0/24": {
+                    "hardwareProgrammed": true,
+                    "routeType": "eBGP",
+                    "routeLeaked": false,
+                    "kernelProgrammed": true,
+                    "preference": 200,
+                    "metric": 599,
+                    "routeAction": "forward",
+                    "directlyConnected": false,
+                    "vias": [
+                        {
+                            "nexthopAddr": "10.0.5.0",
+                            "interface": "Ethernet1"
+                        }
+                    ]
+                },
+                "10.7.0.0/24": {
+                    "hardwareProgrammed": true,
+                    "routeType": "eBGP",
+                    "routeLeaked": false,
+                    "kernelProgrammed": true,
+                    "preference": 200,
+                    "metric": 599,
+                    "routeAction": "forward",
+                    "directlyConnected": false,
+                    "vias": [
+                        {
+                            "nexthopAddr": "10.0.5.0",
+                            "interface": "Ethernet1"
+                        }
+                    ]
                 },
                 "10.255.0.1/32": {
                     "hardwareProgrammed": true,

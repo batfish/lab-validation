@@ -3,7 +3,7 @@
 !
 no aaa root
 !
-username admin privilege 15 role network-admin secret sha512 $6$lU.2z14t0sDb8/mu$DsshtZ9rF2tQvpDTRF.7WgOx.dwCW8i/GmKIvkicsIczcMy1fP1DQCTntdS2HMeaRAoEYZugwefVmZXoGAVoO/
+username admin privilege 15 role network-admin secret sha512 $6$PRF5beK6KdpomODv$4c6sTOhUktiFuWsemlSKTK15ho0sROyUuguVeRkAGpxjKkH7WNI1RAYcRYeki6K4H/IdiPqQG17IKSEN.41Bv1
 !
 no service interface inactive port-id allocation disabled
 !
@@ -27,8 +27,8 @@ interface Loopback0
    ip address 10.255.0.11/32
 !
 interface Management0
-   ip address 172.20.20.3/24
-   ipv6 address 3fff:172:20:20::3/64
+   ip address 172.20.20.9/24
+   ipv6 address 3fff:172:20:20::9/64
 !
 ip routing
 !

@@ -1,11 +1,18 @@
-# EOS `match as` lab. r1 is the router under test; p1, p2, p3, p4, and i1
-# are cEOS peers. See README.md.
+# EOS `match as` lab. r1 is the router under test; p1-p4, p6-p8, i1, and
+# i2 are its cEOS peers. r2 is a second router under test, in a
+# confederation, with peers c1 and x1. See README.md.
 #
 #   r1 eth1 -- p1 eth1   10.0.1.0/31   eBGP, p1 AS 65001
 #   r1 eth2 -- p2 eth1   10.0.2.0/31   eBGP, p2 AS 65002
 #   r1 eth3 -- p3 eth1   10.0.3.0/31   eBGP, p3 AS 65003, r1 local-as 65100
 #   r1 eth4 -- i1 eth1   10.0.4.0/31   iBGP, AS 65000
 #   r1 eth5 -- p4 eth1   10.0.5.0/31   eBGP, p4 AS 65004, r1 local-as 65100
+#   r1 eth6 -- p6 eth1   10.0.6.0/31   eBGP, p6 AS 65006, r1 listen range
+#   r1 eth7 -- p7 eth1   unnumbered    eBGP, p7 AS 65007, RFC 5549
+#   r1 eth8 -- p8 eth1   10.0.8.0/31   eBGP in r1 VRF V (local-as 65200), p8 AS 65008
+#   r1 eth9 -- i2 eth1   10.0.9.0/31   iBGP in r1 VRF V, i2 AS 65200
+#   r2 eth1 -- c1 eth1   10.0.21.0/31  confederation 65020: r2 65021, c1 65022
+#   r2 eth2 -- x1 eth1   10.0.23.0/31  eBGP, x1 AS 65023
 
 name: eos-route-map-match-as
 
@@ -36,9 +43,43 @@ topology:
       image: ceos:4.36.0.1F
       startup-config: configs/i1.cfg
 
+    p6:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/p6.cfg
+    p7:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/p7.cfg
+    p8:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/p8.cfg
+    i2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/i2.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+    c1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/c1.cfg
+    x1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/x1.cfg
   links:
     - endpoints: ["r1:eth1", "p1:eth1"]
     - endpoints: ["r1:eth2", "p2:eth1"]
     - endpoints: ["r1:eth3", "p3:eth1"]
     - endpoints: ["r1:eth4", "i1:eth1"]
     - endpoints: ["r1:eth5", "p4:eth1"]
+    - endpoints: ["r1:eth6", "p6:eth1"]
+    - endpoints: ["r1:eth7", "p7:eth1"]
+    - endpoints: ["r1:eth8", "p8:eth1"]
+    - endpoints: ["r1:eth9", "i2:eth1"]
+    - endpoints: ["r2:eth1", "c1:eth1"]
+    - endpoints: ["r2:eth2", "x1:eth1"]

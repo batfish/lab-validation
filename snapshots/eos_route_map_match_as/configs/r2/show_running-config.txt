@@ -1,0 +1,120 @@
+! Command: show running-config
+! device: r2 (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$dj3G5w2dzdugFcYS$lyTO9I5FcfduioxZOKCe.yliVe8SbnG4u3wm7EUXWgkWIR2rzxUsmUlAqCBpaOINN071kxBIe6Ud7tJFh1.dt0
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname r2
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.21.0/31
+!
+interface Ethernet2
+   no switchport
+   ip address 10.0.23.0/31
+!
+interface Loopback0
+   ip address 10.255.20.1/32
+!
+interface Management0
+   ip address 172.20.20.14/24
+   ipv6 address 3fff:172:20:20::e/64
+!
+ip routing
+!
+route-map C1_IN permit 10
+   match as 65020
+   set local-preference 120
+!
+route-map C1_IN permit 20
+   match as 65021
+   set local-preference 121
+!
+route-map C1_IN permit 30
+   match as 65022
+   set local-preference 122
+!
+route-map C1_IN permit 40
+   set local-preference 199
+!
+route-map C1_OUT permit 10
+   match as 65022
+   set metric 222
+!
+route-map C1_OUT permit 20
+   match as 65020
+   set metric 220
+!
+route-map C1_OUT permit 30
+   match as 65021
+   set metric 221
+!
+route-map C1_OUT permit 40
+   match as 65023
+   set metric 223
+!
+route-map C1_OUT permit 50
+   set metric 299
+!
+route-map X1_IN permit 10
+   match as 65020
+   set local-preference 120
+!
+route-map X1_IN permit 20
+   match as 65021
+   set local-preference 121
+!
+route-map X1_IN permit 30
+   match as 65023
+   set local-preference 123
+!
+route-map X1_IN permit 40
+   set local-preference 199
+!
+route-map X1_OUT permit 10
+   match as 65023
+   set metric 323
+!
+route-map X1_OUT permit 20
+   match as 65021
+   set metric 321
+!
+route-map X1_OUT permit 30
+   match as 65020
+   set metric 320
+!
+route-map X1_OUT permit 40
+   match as 65022
+   set metric 322
+!
+route-map X1_OUT permit 50
+   set metric 399
+!
+router bgp 65021
+   router-id 10.255.20.1
+   bgp confederation identifier 65020
+   bgp confederation peers 65022
+   neighbor 10.0.21.1 remote-as 65022
+   neighbor 10.0.21.1 next-hop-self
+   neighbor 10.0.21.1 route-map C1_IN in
+   neighbor 10.0.21.1 route-map C1_OUT out
+   neighbor 10.0.23.1 remote-as 65023
+   neighbor 10.0.23.1 route-map X1_IN in
+   neighbor 10.0.23.1 route-map X1_OUT out
+   network 10.255.20.1/32
+!
+end
