@@ -378,6 +378,10 @@ CISCO_ASAV = VendorProfile(
         "show bgp",
         "show bgp neighbors",
         "show ospf neighbor",
+        # ACLs as the ASA expands them (object-groups to single entries), with
+        # hit counts, and the connection table: what the ASA permitted.
+        "show access-list",
+        "show conn",
     ],
     config_command="show running-config",
     boot_timeout_seconds=900,
