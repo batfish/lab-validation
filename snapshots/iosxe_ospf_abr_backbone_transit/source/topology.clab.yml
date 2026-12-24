@@ -1,0 +1,42 @@
+# Five Cisco IOS-XE (CSR1000v) routers running OSPF, for batfish/batfish#10616.
+#
+#   |------------- area 0 -------------|-- area 1 --|
+#   area0 ----- transit ----- abr1 ----------- lan1
+#                  |
+#                  +--------- area2        (area 2)
+#
+# abr1 is the ABR for area 1. transit sits in the middle of area 0 and is
+# also an ABR, for area 2. The summary LSAs abr1 originates into area 0
+# reach area0 through transit, so area0 has lan1's prefixes as O IA routes.
+# All links are point-to-point /30s with OSPF cost 10.
+
+name: iosxe-ospf-abr-backbone-transit
+
+topology:
+  nodes:
+    area0:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/area0.cfg
+    transit:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/transit.cfg
+    abr1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/abr1.cfg
+    lan1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/lan1.cfg
+    area2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/area2.cfg
+
+  links:
+    - endpoints: ["area0:eth1", "transit:eth1"]
+    - endpoints: ["transit:eth2", "abr1:eth1"]
+    - endpoints: ["abr1:eth2", "lan1:eth1"]
+    - endpoints: ["transit:eth3", "area2:eth1"]
