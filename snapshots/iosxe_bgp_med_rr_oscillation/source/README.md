@@ -41,18 +41,32 @@ three paths into AS 65000 are:
 - r3: e3 to c3, AS path `3`, MED 5
 
 At b the IGP metric to the next hop is 3 for r2 (c2), 4 for r3 (c3) and 12
-for r1 (c1). Comparing pairs: r2 beats r3 on IGP metric, r3 beats r1 on IGP
-metric, and r1 beats r2 on MED (same neighbor AS 2). No path beats both
+for r1 (c1). By the usual best-path rules r2 beats r3 and r3 beats r1 on IGP
+metric, and r1 beats r2 on MED (same neighbor AS 2), so no path beats both
 others. When b reflects r1 to c2, c2 prefers it over its own eBGP r2,
 because MED is compared before eBGP over iBGP, and stops advertising r2.
 
 ### Arrival order
 
-IOS-XE without `bgp deterministic-med` compares a prefix's paths pairwise
-in the order of its path list, newest first. With three paths that prefer
-each other in a cycle, the oldest path decides: r3 oldest gives r3, r2
-oldest gives r2, and r1 oldest gives the oscillation of RFC 3345. The lab
-fixes the order so that r3 is always oldest at b:
+Which path b selects depends on the order in which the paths reach it. With
+e2's `advertise-map` removed and the three eBGP sessions brought up one at a
+time, in all six orders and twice each, b was stable every time and selected
+the path it had held longest:
+
+| Sessions brought up | Paths at b | b's best |
+| ------------------- | ---------- | -------- |
+| r1, r2, r3          | r1, r3     | r1       |
+| r1, r3, r2          | r1, r3     | r1       |
+| r2, r1, r3          | r1, r3     | r1       |
+| r2, r3, r1          | r1, r2, r3 | r2       |
+| r3, r1, r2          | r1, r2, r3 | r3       |
+| r3, r2, r1          | r1, r2, r3 | r3       |
+
+With only r1 and r3 at b and r1 received first, b keeps r1 although r3 has
+the lower IGP metric. No order oscillated. With `bgp deterministic-med` on a
+and b, b selected r3 in all six orders.
+
+The lab fixes the order so that r3 is always oldest at b:
 
 - e3 also originates a marker, 198.18.0.0/24, and sends it with r3.
 - e2 advertises its prefixes only once the marker has come back to it
@@ -71,10 +85,11 @@ the control-prefix filters are on the IOS-XE side.
 
 b has all three paths, r1 and r2 received after r3, and selects r3 with
 next hop 10.255.0.13 (`show/b/show_ip_bgp_all.txt`, `show/b/show_ip_route.txt`).
-Comparing newest first: r1 beats r2 on MED, then r3 beats r1 on IGP
-metric. Because b's best is r3, c2 receives r3 from b, keeps its eBGP r2
-and keeps advertising it, so b's paths do not change again and the
-selection is stable. a selects r1 and has r3 from b as its other path.
+Because b's best is r3, c2 receives r3 from b, keeps its eBGP r2 and keeps
+advertising it, so b's paths do not change again and the selection is stable.
+a selects r1 and has r3 from b as its other path. b also selected r3 after
+hard and soft clears, a flap of each eBGP session, and a flap of the b-c3
+link. In an order where r1 or r2 reaches b first, b selects that path instead.
 
 ## Startup configs
 
