@@ -311,6 +311,7 @@ def test_configuration_format(
         Vendor.ARISTA: {"ARISTA"},
         Vendor.AWS: {"AWS"},
         Vendor.CHECKPOINTGAIA: {"CHECK_POINT_GATEWAY"},
+        Vendor.CISCO_ASA: {"CISCO_ASA"},
         Vendor.CISCO_IOS: {"CISCO_IOS"},
         Vendor.CISCO_IOS_XE: {"CISCO_IOS"},
         Vendor.CISCO_NX: {"CISCO_NX"},

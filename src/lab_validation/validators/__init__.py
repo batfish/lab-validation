@@ -24,6 +24,7 @@ class Vendor(enum.Enum):
     A10_ACOS = "a10_acos"
     AOSCX = "aoscx"
     ARISTA = "arista"
+    CISCO_ASA = "asa"
     AWS = "aws"
     CHECKPOINTGAIA = "checkpoint_gw"
     CISCO_IOS = "ios"
