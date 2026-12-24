@@ -1146,6 +1146,134 @@ def _fortios_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
     return CheckResult(check, node.name, state == "Established", f"{neighbor}: {state}")
 
 
+# ---------------------------------------------------------------------------
+# Cisco ASA checks
+# ---------------------------------------------------------------------------
+
+
+def _asa_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
+    """Check that an ASA interface and its line protocol are up.
+
+    ASA prints ``Interface GigabitEthernet0/0 "inside", is up, line protocol
+    is up`` as the first line of ``show interface <name>``.
+    """
+    try:
+        output = run_command(node, f"show interface {interface}")
+    except Exception as e:
+        return CheckResult("interface_up", node.name, False, f"command failed: {e}")
+    first = output.strip().splitlines()[0].rstrip() if output.strip() else ""
+    if first.startswith(f"Interface {interface} ") and first.endswith(
+        "is up, line protocol is up"
+    ):
+        return CheckResult("interface_up", node.name, True, f"{interface}: up")
+    return CheckResult("interface_up", node.name, False, f"{interface}: {first}")
+
+
+def _asa_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
+    """Check that a route to a prefix exists in the ASA routing table.
+
+    Only the global table (``default``) is supported. ASA prints ``Routing
+    entry for <prefix>`` for an installed route, as IOS does.
+    """
+    if table != "default":
+        return CheckResult(
+            "route_exists", node.name, False, f"ASA table {table} is not supported"
+        )
+    network = ipaddress.ip_network(prefix)
+    command = f"show route {network.network_address} {network.netmask}"
+    try:
+        output = run_command(node, command)
+    except Exception as e:
+        return CheckResult("route_exists", node.name, False, f"command failed: {e}")
+    if f"Routing entry for {network.network_address} {network.netmask}" in output:
+        return CheckResult(
+            "route_exists", node.name, True, f"{prefix} in {table}: found"
+        )
+    return CheckResult(
+        "route_exists", node.name, False, f"{prefix} in {table}: not found"
+    )
+
+
+@dataclass
+class AsaPacketTracerPhase:
+    """One phase of ASA packet-tracer output."""
+
+    type: str
+    result: str
+    config: list[str]
+
+
+def parse_asa_packet_tracer(output: str) -> tuple[str, list[AsaPacketTracerPhase]]:
+    """Parse ASA packet-tracer output into its final action and its phases.
+
+    The action is the value of the last ``Action:`` line (``allow`` or
+    ``drop``), or "" if there is none.
+    """
+    phases: list[AsaPacketTracerPhase] = []
+    action = ""
+    current: AsaPacketTracerPhase | None = None
+    in_config = False
+    for raw in output.splitlines():
+        line = raw.strip()
+        if line.startswith("Phase:"):
+            current = AsaPacketTracerPhase("", "", [])
+            phases.append(current)
+            in_config = False
+        elif line.startswith("Action:"):
+            action = line.split(":", 1)[1].strip()
+            current = None
+            in_config = False
+        elif line == "Result:":
+            # A bare "Result:" opens the summary that follows the phases.
+            current = None
+            in_config = False
+        elif current is None:
+            continue
+        elif line.startswith("Type:"):
+            current.type = line.split(":", 1)[1].strip()
+        elif line.startswith("Result:"):
+            current.result = line.split(":", 1)[1].strip()
+        elif line.startswith("Config:"):
+            in_config = True
+        elif line.startswith("Additional Information:"):
+            in_config = False
+        elif in_config and line:
+            current.config.append(line)
+    return action, phases
+
+
+def _asa_check_packet_tracer(node: NodeInfo, spec: dict[str, Any]) -> CheckResult:
+    """Run ASA packet-tracer for one packet and check the device's verdict.
+
+    Spec keys: interface (nameif), protocol (tcp or udp), source,
+    source_port, destination, destination_port, action (allow or drop), and
+    optionally rule: an ACL line that must appear in the Config of an
+    ACCESS-LIST phase, i.e. the rule the device says decided the packet.
+    """
+    check = "packet_tracer"
+    command = (
+        f"packet-tracer input {spec['interface']} {spec['protocol']} "
+        f"{spec['source']} {spec['source_port']} "
+        f"{spec['destination']} {spec['destination_port']}"
+    )
+    try:
+        output = run_command(node, command)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+    action, phases = parse_asa_packet_tracer(output)
+    problems = []
+    if action != spec["action"]:
+        problems.append(f"action {action or 'missing'}, expected {spec['action']}")
+    rule = spec.get("rule")
+    if rule is not None:
+        acl_lines = [c for p in phases if p.type == "ACCESS-LIST" for c in p.config]
+        if rule not in acl_lines:
+            problems.append(f"rule {rule!r} not in ACL phases {acl_lines}")
+    if problems:
+        return CheckResult(check, node.name, False, f"{command}: {'; '.join(problems)}")
+    return CheckResult(check, node.name, True, f"{command}: {action}")
+
+
 def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     if node.profile.name == "aoscx":
         return _aoscx_check_interface_up(node, interface)
@@ -1161,6 +1289,8 @@ def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
         return _iosxe_check_interface_up(node, interface)
     if node.profile.name == "fortios":
         return _fortios_check_interface_up(node, interface)
+    if node.profile.name == "asa":
+        return _asa_check_interface_up(node, interface)
     return _junos_check_interface_up(node, interface)
 
 
@@ -1179,6 +1309,8 @@ def check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
         return _sros_check_route_exists(node, table, prefix)
     if node.profile.name == "fortios":
         return _fortios_check_route_exists(node, table, prefix)
+    if node.profile.name == "asa":
+        return _asa_check_route_exists(node, table, prefix)
     return _junos_check_route_exists(node, table, prefix)
 
 
@@ -1245,6 +1377,16 @@ CHECK_FUNCTIONS = {
         spec["trace_file"],
         spec["next_hops"],
         spec["link_local"],
+    ),
+    "packet_tracer": lambda node, spec: (
+        _asa_check_packet_tracer(node, spec)
+        if node.profile.name == "asa"
+        else CheckResult(
+            "packet_tracer",
+            node.name,
+            False,
+            f"packet_tracer is not implemented for {node.profile.name}",
+        )
     ),
     "bgp_peer_bufsize": lambda node, spec: _junos_check_bgp_peer_bufsize(
         node, spec["neighbor"], spec["receive_buffer"], spec["send_buffer"]
