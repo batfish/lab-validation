@@ -46,9 +46,19 @@ def parse_show_interfaces_json(text: str) -> Sequence[JunosInterface]:
                 .get("mtu", [{}])[0]
                 .get("data", None),
                 interface_type="Logical interface",
+                addressless=_is_addressless(logical_iface_data),
             )
             interfaces.append(junos_interface)
     return interfaces
+
+
+def _is_addressless(logical_iface_data: dict) -> bool:
+    return all(
+        local["data"].startswith("fe80:")
+        for family in logical_iface_data.get("address-family", [])
+        for address in family.get("interface-address", [])
+        for local in address.get("ifa-local", [])
+    )
 
 
 def _get_admin(admin_status: str) -> bool:

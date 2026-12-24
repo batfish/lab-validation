@@ -139,8 +139,14 @@ class JunosValidator(VendorValidator):
 
         # Get the missing interfaces in Batfish
         missing_in_batfish = real_index.keys() - batfish_index.keys()
+        # Junos can list lo0.0 when the configuration does not mention lo0.
+        unconfigured = {
+            name
+            for name, iface in real_index.items()
+            if name == "lo0.0" and iface.addressless
+        }
         for name in missing_in_batfish:
-            if not self._exclude_iface(name, missing_in_batfish):
+            if not self._exclude_iface(name, missing_in_batfish, unconfigured):
                 diffs[name] = f"Missing interface in Batfish: {real_index[name]}"
 
         # Get the diff for common interfaces
@@ -153,7 +159,11 @@ class JunosValidator(VendorValidator):
         return diffs
 
     @staticmethod
-    def _exclude_iface(iface_name: str, missing_in_batfish: set[str]) -> bool:
+    def _exclude_iface(
+        iface_name: str,
+        missing_in_batfish: set[str],
+        unconfigured: AbstractSet[str] = frozenset(),
+    ) -> bool:
         # Junos reports many internal/pseudo interfaces that Batfish does not
         # model. Rather than enumerating every one, use prefix-based exclusion
         # to handle both existing (17.x) and newer (25.x) Junos versions.
@@ -195,7 +205,8 @@ class JunosValidator(VendorValidator):
             "lo0.16385",  # non-configurable router control traffic
         }
 
-        if iface_name in _EXCLUDE_EXACT:
+        excluded_exact = _EXCLUDE_EXACT | unconfigured
+        if iface_name in excluded_exact:
             return True
         if iface_name.startswith(_EXCLUDE_PREFIXES):
             return True
@@ -203,7 +214,7 @@ class JunosValidator(VendorValidator):
         # Batfish creates lo0 only when it is configured. Junos always reports it,
         # so skip it unless a configured unit is missing too.
         if iface_name == "lo0" and not any(
-            n.startswith("lo0.") and n not in _EXCLUDE_EXACT for n in missing_in_batfish
+            n.startswith("lo0.") and n not in excluded_exact for n in missing_in_batfish
         ):
             return True
 

@@ -1940,3 +1940,13 @@ def test_validate_interface_properties_absent_port(
     diffs = JunosValidator(tmp_path).validate_interface_properties([real, extra], set())
 
     assert list(diffs) == ([bf_name] if reported else [])
+
+
+def test_exclude_iface_unconfigured_lo0_unit() -> None:
+    # junos_default_address_selection SW2: lo0.0 is listed without being configured.
+    missing = {"lo0", "lo0.0", "lo0.16385"}
+    assert JunosValidator._exclude_iface("lo0.0", missing, {"lo0.0"})
+    assert JunosValidator._exclude_iface("lo0", missing, {"lo0.0"})
+    # A lo0.0 with an address is configured: report it and lo0.
+    assert not JunosValidator._exclude_iface("lo0.0", missing)
+    assert not JunosValidator._exclude_iface("lo0", missing)
