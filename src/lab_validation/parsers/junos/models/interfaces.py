@@ -28,3 +28,5 @@ class JunosInterface:
     bandwidth: int | None  # in bits per second
     mtu: int | str | None = attr.ib(converter=_optional_bw)  # in bytes
     interface_type: str
+    # A logical interface with no address other than IPv6 link-local.
+    addressless: bool = attr.ib(default=False, eq=False)

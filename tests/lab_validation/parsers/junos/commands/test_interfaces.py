@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from lab_validation.parsers.junos.commands.interfaces import (
     _get_admin,
     _get_admin_logical,
@@ -1654,3 +1656,32 @@ def test_to_bandwidth() -> None:
     assert _to_bandwidth("1gbps") == 1000000000
     assert _to_bandwidth(None) is None
     assert _to_bandwidth("1KBPS") == 1000
+
+
+@pytest.mark.parametrize(
+    "addresses,addressless",
+    [
+        ([], True),
+        (["fe80::205:860f:fc71:6f00"], True),
+        (["1.1.1.1", "fe80::205:860f:fc71:3200"], False),
+    ],
+)
+def test_parse_show_interfaces_json_addressless(
+    addresses: list[str], addressless: bool
+) -> None:
+    unit = {
+        "name": [{"data": "lo0.0"}],
+        "if-config-flags": [{}],
+        "address-family": [
+            {"interface-address": [{"ifa-local": [{"data": a}]} for a in addresses]}
+        ],
+    }
+    physical = {
+        "name": [{"data": "lo0"}],
+        "admin-status": [{"data": "up"}],
+        "oper-status": [{"data": "up"}],
+        "logical-interface": [unit],
+    }
+    text = json.dumps({"interface-information": [{"physical-interface": [physical]}]})
+    parsed = parse_show_interfaces_json(text)
+    assert [i.addressless for i in parsed] == [False, addressless]
