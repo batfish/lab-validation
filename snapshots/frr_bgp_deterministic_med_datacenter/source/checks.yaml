@@ -1,0 +1,37 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.14.1
+  - type: bgp_peer_established
+    node: r5
+    neighbor: 10.0.25.1
+  - type: bgp_peer_established
+    node: r5
+    neighbor: 10.0.35.1
+  - type: bgp_peer_established
+    node: r5
+    neighbor: 10.0.45.1
+  # Deterministic MED would select r2: r3 (MED 10) is the best path from
+  # neighbor AS 65001 and beats r4 (MED 100) there, and r2 (AS 65002) beats r3
+  # on router ID. FRR 10.7.1 instead compares each arriving path with the
+  # paths it already has. r4's path arrives last and beats r2's, the best so
+  # far, as eBGP over iBGP; the MED is not compared, as the neighbor ASes
+  # differ.
+  - type: route_next_hops
+    description: datacenter profile, r1 selects r4 even though r3 is the best path from AS 65001
+    node: r1
+    table: default
+    prefix: 192.0.2.0/24
+    next_hops: [10.0.14.1]
+  - type: route_next_hops
+    description: control, traditional profile, r5 selects r4 as r1 does
+    node: r5
+    table: default
+    prefix: 192.0.2.0/24
+    next_hops: [10.0.45.1]
