@@ -1,0 +1,8 @@
+# Batfish drops an ASA extended ACL line that names a service object-group in
+# the destination-port position ("This syntax is unrecognized"), so ACL-IN
+# denies and ACL-DENY permits tcp/443 where the device permits and denies it.
+entries:
+  - hostname: asa1
+    test_name: test_filter_matches
+    skip:
+      reason: https://github.com/batfish/batfish/issues/9015

@@ -1,0 +1,69 @@
+# Preconditions for the ASA service object-group lab (batfish/batfish#9015).
+#
+# The packet_tracer checks run the ASA's own packet-tracer for each packet in
+# validation/filter_matches.json and require the verdict recorded there, so
+# a collection only succeeds when the device still decides as the lab says.
+
+checks:
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/0
+    description: inside link to h1 up
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/1
+    description: outside link to h2 up
+  - type: route_exists
+    node: asa1
+    table: default
+    prefix: 10.10.10.0/24
+    description: inside subnet connected
+  - type: route_exists
+    node: asa1
+    table: default
+    prefix: 10.11.11.0/24
+    description: outside subnet connected
+  - type: packet_tracer
+    node: asa1
+    interface: inside
+    protocol: tcp
+    source: 10.10.10.1
+    source_port: 40000
+    destination: 10.11.11.1
+    destination_port: 443
+    action: allow
+    rule: access-list ACL-IN extended permit tcp host 10.10.10.1 host 10.11.11.1 object-group OGS-TEST-TCP
+    description: ACL-IN permits tcp/443 by its object-group line; ACL-PLAIN (out) permits it too
+  - type: packet_tracer
+    node: asa1
+    interface: inside
+    protocol: tcp
+    source: 10.10.10.1
+    source_port: 40000
+    destination: 10.11.11.1
+    destination_port: 80
+    action: drop
+    rule: Implicit Rule
+    description: ACL-IN drops tcp/80, which the object-group does not list
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 10.11.11.1
+    source_port: 40000
+    destination: 10.10.10.1
+    destination_port: 443
+    action: drop
+    rule: access-list ACL-DENY extended deny tcp host 10.11.11.1 host 10.10.10.1 object-group OGS-TEST-TCP
+    description: ACL-DENY drops tcp/443 by its object-group deny line
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 10.11.11.1
+    source_port: 40000
+    destination: 10.10.10.1
+    destination_port: 80
+    action: allow
+    rule: access-list ACL-DENY extended permit ip any any
+    description: ACL-DENY permits tcp/80 by its last line
