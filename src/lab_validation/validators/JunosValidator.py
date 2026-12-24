@@ -139,11 +139,13 @@ class JunosValidator(VendorValidator):
 
         # Get the missing interfaces in Batfish
         missing_in_batfish = real_index.keys() - batfish_index.keys()
-        # Junos can list lo0.0 when the configuration does not mention lo0.
+        # Junos can list lo0.0 when the configuration does not mention lo0, and
+        # lists a unit of family aenet on each member of an aggregated
+        # Ethernet bundle, which Batfish does not model as an interface.
         unconfigured = {
             name
             for name, iface in real_index.items()
-            if name == "lo0.0" and iface.addressless
+            if (name == "lo0.0" and iface.addressless) or iface.lag_member
         }
         for name in missing_in_batfish:
             if not self._exclude_iface(name, missing_in_batfish, unconfigured):
