@@ -1,0 +1,28 @@
+# Junos `chassis fabric redundancy-mode` lab (batfish/batfish#10400).
+#
+# r1 (redundancy-mode increased-bandwidth) and r2 (redundancy-mode
+# redundant) each bundle two links into ae0:
+#
+#   r1 ge-0/0/0 -- r2 ge-0/0/0
+#   r1 ge-0/0/1 -- r2 ge-0/0/1
+#
+#   ae0.0: r1 10.0.0.0/31, r2 10.0.0.1/31
+#   lo0.0: r1 10.255.0.1/32, r2 10.255.0.2/32 (static routes over ae0)
+
+name: junos-chassis-fabric-redundancy-mode
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    # ethN is Junos ge-0/0/(N-1)
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
