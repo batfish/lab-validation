@@ -1,0 +1,75 @@
+# Lab-state preconditions and checks for junos_chassis_fabric_redundancy_mode
+# (batfish/batfish#10400).
+#
+# Both routers need ae0 up with both members, and each needs its static
+# route to the other's loopback. The commit checks record that
+# vJunos-router accepts either redundancy mode and rejects a redundant
+# Ethernet (reth) interface, which needs an SRX chassis cluster.
+
+checks:
+  # --- link preconditions ---
+
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0
+    description: "r1 ae0 member ge-0/0/0 up"
+
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/1
+    description: "r1 ae0 member ge-0/0/1 up"
+
+  - type: interface_up
+    node: r1
+    interface: ae0
+    description: "r1 ae0 up (redundancy-mode increased-bandwidth)"
+
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/0
+    description: "r2 ae0 member ge-0/0/0 up"
+
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/1
+    description: "r2 ae0 member ge-0/0/1 up"
+
+  - type: interface_up
+    node: r2
+    interface: ae0
+    description: "r2 ae0 up (redundancy-mode redundant)"
+
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.255.0.2/32
+    description: "r1 static route to r2 loopback via ae0"
+
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 10.255.0.1/32
+    description: "r2 static route to r1 loopback via ae0"
+
+  # --- syntax ---
+
+  - type: commit_check_accepts
+    node: r1
+    config_lines:
+      - "set chassis fabric redundancy-mode redundant"
+    description: "redundancy-mode redundant accepted on r1"
+
+  - type: commit_check_accepts
+    node: r2
+    config_lines:
+      - "set chassis fabric redundancy-mode increased-bandwidth"
+    description: "redundancy-mode increased-bandwidth accepted on r2"
+
+  - type: commit_check_rejects
+    node: r1
+    config_lines:
+      - "set interfaces ge-0/0/2 gigether-options redundant-parent reth0"
+      - "set interfaces reth0 redundant-ether-options redundancy-group 1"
+      - "set interfaces reth0 unit 0 family inet address 10.0.1.0/31"
+    expected_error: "gigether options parsing fails"
+    description: "reth member rejected on vJunos-router (no chassis cluster)"
