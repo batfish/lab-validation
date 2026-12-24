@@ -9,6 +9,7 @@ import pytest
 
 from lab_builder.config import (
     ARISTA_CEOS,
+    CISCO_ASAV,
     FRR,
     NOKIA_SRSIM,
     SONIC_VM,
@@ -19,6 +20,7 @@ from lab_builder.models import NodeInfo
 from lab_builder.snapshot import (
     _eth_to_vendor_interface,
     _generate_layer1_topology,
+    asa_nameifs,
     build_snapshot,
     frr_concatenated_config,
 )
@@ -311,3 +313,57 @@ class TestFrrConcatenatedConfig:
     def test_eth_maps_to_itself(self) -> None:
         node = NodeInfo(name="r0", kind="frr", profile=FRR, management_ip="1.2.3.8")
         assert _eth_to_vendor_interface("eth2", node) == "eth2"
+
+
+ASA_RUNNING_CONFIG = """\
+interface GigabitEthernet0/0
+ nameif outside
+ security-level 0
+ ip address 10.0.1.1 255.255.255.252
+!
+interface GigabitEthernet0/1
+ shutdown
+ no nameif
+!
+access-list A extended permit ip any any
+"""
+
+
+def test_asa_nameifs() -> None:
+    assert asa_nameifs(ASA_RUNNING_CONFIG) == {"GigabitEthernet0/0": "outside"}
+
+
+def test_layer1_topology_uses_asa_nameif(tmp_path: Path, arista_node: NodeInfo) -> None:
+    topo = tmp_path / "topology.clab.yml"
+    topo.write_text(
+        """
+name: test
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+    fw:
+      kind: cisco_asav
+  links:
+    - endpoints: ["r1:eth1", "fw:eth1"]
+    - endpoints: ["r1:eth2", "fw:eth2"]
+"""
+    )
+    fw = NodeInfo(
+        name="fw", kind="cisco_asav", profile=CISCO_ASAV, management_ip="1.2.3.6"
+    )
+    snapshot_dir = tmp_path / "snapshot"
+    config_dir = snapshot_dir / "configs" / "fw"
+    config_dir.mkdir(parents=True)
+    (config_dir / command_to_filename(CISCO_ASAV.config_command)).write_text(
+        ASA_RUNNING_CONFIG
+    )
+    _generate_layer1_topology(topo, [arista_node, fw], snapshot_dir)
+
+    l1 = json.loads((snapshot_dir / "batfish" / "layer1_topology.json").read_text())
+    # eth1 is GigabitEthernet0/0, which has a nameif; eth2 is GigabitEthernet0/1,
+    # which has none and keeps its hardware name.
+    assert [e["node2"] for e in l1["edges"]] == [
+        {"hostname": "fw", "interfaceName": "outside"},
+        {"hostname": "fw", "interfaceName": "GigabitEthernet0/1"},
+    ]

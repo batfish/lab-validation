@@ -37,6 +37,11 @@ def _get_route(route_json: dict[Any, Any]) -> list[FrrIpRoute]:
     assert all(item in route_json for item in assert_list)
     route: list[FrrIpRoute] = []
     for i in range(len(route_json["nexthops"])):
+        # A recursive next hop is followed by the next hops that resolve it,
+        # marked "resolver". Those say how the route is forwarded, not a
+        # separate next hop of the route.
+        if route_json["nexthops"][i].get("resolver", False):
+            continue
         route += [
             FrrIpRoute(
                 # We only have `vrf-id` available, We will do mapping in validation.

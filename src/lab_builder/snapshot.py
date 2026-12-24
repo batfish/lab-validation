@@ -162,6 +162,44 @@ def _eth_to_vendor_interface(eth_name: str, node: NodeInfo) -> str:
     return f"{prefix}{vendor_num}"
 
 
+def asa_nameifs(config_text: str) -> dict[str, str]:
+    """Map each ASA hardware interface to its ``nameif`` in a running config.
+
+    Batfish names an ASA interface by its ``nameif`` (``inside``, ``outside``)
+    rather than its hardware name (``GigabitEthernet0/0``), so layer-1 edges
+    must use the ``nameif`` for Batfish to match them.
+    """
+    names: dict[str, str] = {}
+    current: str | None = None
+    for line in config_text.splitlines():
+        m = re.match(r"interface (\S+)\s*$", line)
+        if m:
+            current = m.group(1)
+            continue
+        if not line.startswith(" "):
+            current = None
+            continue
+        m = re.match(r" nameif (\S+)\s*$", line)
+        if m and current is not None:
+            names[current] = m.group(1)
+    return names
+
+
+def _batfish_interface_name(eth_name: str, node: NodeInfo, snapshot_dir: Path) -> str:
+    """The name Batfish gives the interface behind a containerlab endpoint."""
+    iface = _eth_to_vendor_interface(eth_name, node)
+    if node.profile.name == "asa":
+        config_file = (
+            snapshot_dir
+            / node.profile.config_dir
+            / node.name
+            / command_to_filename(node.profile.config_command)
+        )
+        if config_file.exists():
+            return asa_nameifs(config_file.read_text()).get(iface, iface)
+    return iface
+
+
 def _generate_layer1_topology(
     topology_file: Path, nodes: list[NodeInfo], snapshot_dir: Path
 ) -> None:
@@ -186,8 +224,8 @@ def _generate_layer1_topology(
         node2 = nodes_by_name.get(node2_name)
         if node1 is None or node2 is None:
             continue
-        iface1 = _eth_to_vendor_interface(eth1, node1)
-        iface2 = _eth_to_vendor_interface(eth2, node2)
+        iface1 = _batfish_interface_name(eth1, node1, snapshot_dir)
+        iface2 = _batfish_interface_name(eth2, node2, snapshot_dir)
         edges.append(
             {
                 "node1": {"hostname": node1_name, "interfaceName": iface1},

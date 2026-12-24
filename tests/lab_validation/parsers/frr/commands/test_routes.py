@@ -444,3 +444,40 @@ def test_parse_show_ip_route_vrf_all_json_by_vrf() -> None:
         FrrIpRoute(next_hop_int="Ethernet0", next_hop_ip="192.168.12.1", **bgp),
         FrrIpRoute(next_hop_int="Ethernet4", next_hop_ip="192.168.12.3", **bgp),
     ]
+
+
+def test_parse_show_ip_route_vrf_all_json_by_vrf_recursive() -> None:
+    """The next hop that resolves a recursive next hop is not a route of its own."""
+    text = """
+    {
+      "default":{
+        "10.1.12.0/24":[
+          {
+            "prefix":"10.1.12.0/24",
+            "protocol":"bgp",
+            "selected":true,
+            "distance":20,
+            "metric":0,
+            "vrfId":0,
+            "nexthops":[
+              {"flags":5,"ip":"10.255.1.12","afi":"ipv4","active":true,"recursive":true,"weight":1},
+              {"flags":3,"fib":true,"ip":"10.0.2.1","afi":"ipv4","interfaceIndex":45,"interfaceName":"eth1","resolver":true,"active":true,"weight":1}
+            ]
+          }
+        ]
+      }
+    }
+    """
+    assert parse_show_ip_route_vrf_all_json_by_vrf(text) == [
+        FrrIpRoute(
+            vrf="default",
+            network="10.1.12.0/24",
+            next_hop_int=None,
+            next_hop_ip="10.255.1.12",
+            protocol="bgp",
+            admin_distance=20,
+            metric=0,
+            active=True,
+            blackhole=False,
+        )
+    ]
