@@ -1,0 +1,39 @@
+# Preconditions: the sessions are up and n2 has all three of n1's
+# prefixes. The AS paths themselves are what the lab records.
+
+checks:
+  - type: interface_up
+    node: dut
+    interface: GigabitEthernet2
+    description: dut link to n1 up
+  - type: interface_up
+    node: dut
+    interface: GigabitEthernet3
+    description: dut link to n2 up
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.1.1
+    description: dut eBGP to n1
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.2.3
+    description: dut eBGP to n2
+  - type: bgp_peer_established
+    node: n2
+    neighbor: 10.0.2.2
+    description: n2 eBGP to dut
+  - type: route_exists
+    node: n2
+    table: default
+    prefix: 198.51.100.0/24
+    description: n2 has the all-private-path prefix
+  - type: route_exists
+    node: n2
+    table: default
+    prefix: 192.0.2.0/24
+    description: n2 has the 64512 200 prefix
+  - type: route_exists
+    node: n2
+    table: default
+    prefix: 203.0.113.0/24
+    description: n2 has the 64512 200 64513 prefix

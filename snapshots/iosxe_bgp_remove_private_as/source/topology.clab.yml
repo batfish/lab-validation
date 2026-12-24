@@ -1,0 +1,30 @@
+# Three Cisco IOS-XE (CSR1000v) routers in a line for plain
+# `neighbor X remove-private-as` (without `all`).
+#
+#   n1 Gi2 10.0.1.1/24 --- 10.0.1.2/24 Gi2 dut Gi3 10.0.2.2/24 --- 10.0.2.3/24 Gi2 n2
+#   AS 64512 (private)          AS 100                              AS 300
+#
+# n1 originates three prefixes with an all-private path and with two
+# mixed private/public paths; dut sends them to n2 with plain
+# remove-private-as. See README.md.
+
+name: iosxe-bgp-remove-private-as
+
+topology:
+  nodes:
+    n1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/n1.cfg
+    dut:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dut.cfg
+    n2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/n2.cfg
+
+  links:
+    - endpoints: ["n1:eth1", "dut:eth1"]
+    - endpoints: ["dut:eth2", "n2:eth1"]

@@ -1,0 +1,10 @@
+entries:
+  # batfish/batfish#10618: n2 receives 192.0.2.0/24 as `100 64512 200` and
+  # 203.0.113.0/24 as `100 64512 200 64513`, because IOS's plain
+  # `remove-private-as` leaves alone a path that also holds a public ASN.
+  # Batfish treats the plain form as `remove-private-as all` and gives
+  # `100 200` for both.
+  - hostname: n2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "https://github.com/batfish/batfish/issues/10618"
