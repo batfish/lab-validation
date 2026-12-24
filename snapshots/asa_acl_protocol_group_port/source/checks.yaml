@@ -1,0 +1,22 @@
+checks:
+  - type: interface_up
+    node: r1
+    interface: eth1
+  - type: interface_up
+    node: r2
+    interface: eth1
+  # Session B crosses the ASA through
+  # "permit object-group TCPUDP host 10.0.9.1 host 10.0.9.2 eq bgp".
+  - type: bgp_peer_established
+    description: control, the ASA permits TCP/179 by a protocol-group line with "eq bgp"
+    node: r2
+    neighbor: 10.0.9.1
+  - type: route_exists
+    description: control, 203.0.113.0/24 is learned over session B
+    node: r2
+    table: default
+    prefix: 203.0.113.0/24
+  # Session A (10.0.1.1 <-> 10.0.2.1) is not Established on the device: its
+  # only permit is "... object-group TCPUDP ... eq domain", which does not
+  # match TCP/179. checks.yaml has no check type for a session that is down
+  # or a route that is absent; the collected show output records it.
