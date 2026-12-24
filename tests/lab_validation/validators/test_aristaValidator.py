@@ -375,6 +375,66 @@ def test_diff_bgp_routes_cost() -> None:
     ) == [("weight", 1.0)]
 
 
+def test_diff_bgp_routes_cost_metric_local_origin() -> None:
+    # Older EOS shows metric 1 for locally-originated non-/32 paths.
+    arista_route = AristaBgpRoute(
+        vrf="vrf",
+        network="1.1.1.0/24",
+        is_active=True,
+        is_ecmp=False,
+        not_installed_reason=None,
+        next_hop_ip=None,
+        metric=1,
+        local_preference=0,
+        as_path=(),
+        weight=0,
+        origin_protocol=None,
+        origin_type="igp",
+    )
+    batfish_route = BgpRibRoute(
+        weight=0,
+        vrf="vrf",
+        network="1.1.1.0/24",
+        next_hop=NextHopDiscard(),
+        protocol="bgp",
+        metric=0,
+        communities=(),
+        local_preference=100,
+        as_path="",
+        origin_protocol="connected",
+        origin_type="igp",
+        tag=0,
+    )
+
+    assert AristaValidator._diff_bgp_routes_cost(arista_route, batfish_route) == []
+    assert (
+        AristaValidator._diff_bgp_routes_cost(
+            arista_route, attr.evolve(batfish_route, metric=1)
+        )
+        == []
+    )
+    assert AristaValidator._diff_bgp_routes_cost(
+        arista_route, attr.evolve(batfish_route, metric=50)
+    ) == [("metric", 1.0)]
+
+    # A host route is compared as-is.
+    assert AristaValidator._diff_bgp_routes_cost(
+        attr.evolve(arista_route, network="1.1.1.1/32"),
+        attr.evolve(batfish_route, network="1.1.1.1/32"),
+    ) == [("metric", 1.0)]
+
+    # A received path with metric 1 is compared as-is.
+    received = attr.evolve(
+        arista_route, next_hop_ip="2.2.2.2", as_path=(1,), local_preference=100
+    )
+    received_batfish = attr.evolve(
+        batfish_route, next_hop=NextHopIp(ip="2.2.2.2"), as_path="1"
+    )
+    assert AristaValidator._diff_bgp_routes_cost(received, received_batfish) == [
+        ("metric", 1.0)
+    ]
+
+
 def test_diff_bgp_routes_cost_local_preference_local_origin() -> None:
     # ribd reports an explicit local preference 0 for locally-originated paths.
     arista_route = AristaBgpRoute(

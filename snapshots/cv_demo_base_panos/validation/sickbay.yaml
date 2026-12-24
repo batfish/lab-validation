@@ -11,14 +11,14 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/lab-validation/issues/49
-  - hostname: leaf0[12]
-    test_name: test_bgp_rib_routes
-    skip:
-      reason: https://github.com/batfish/lab-validation/issues/2
   - hostname: bl0[12]
     test_name: test_bgp_rib_routes
     skip:
       reason: origin type igp on the device vs incomplete in Batfish for 10.100.0.0/16 and 10.200.0.0/16 (local paths now match), https://github.com/batfish/lab-validation/issues/325
+  - hostname: leaf0[12]
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: origin type igp on the device vs incomplete in Batfish for 10.100.0.0/16 and 10.200.0.0/16, https://github.com/batfish/lab-validation/issues/325
   - hostname: bor0[1-2]
     test_name: test_bgp_rib_routes
     skip:
