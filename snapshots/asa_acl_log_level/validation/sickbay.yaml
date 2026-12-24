@@ -1,0 +1,14 @@
+# asa1 denies BGP sessions 2, 3, 6, 10 and 11 with access-list lines whose
+# `log` option is `log warnings`, `log interval 60` or `log warnings
+# interval 60`. Batfish drops those lines, so in its model the sessions
+# come up and r2 has 10.1.2.0/24, 10.1.3.0/24, 10.1.6.0/24, 10.1.10.0/24
+# and 10.1.11.0/24, which the device's r2 does not.
+entries:
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10632
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10632
