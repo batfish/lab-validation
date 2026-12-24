@@ -1,4 +1,6 @@
+import json
 import math
+from pathlib import Path
 
 import attr
 import pytest
@@ -1883,3 +1885,58 @@ def test_exclude_iface_unconfigured_lo0() -> None:
     assert JunosValidator("")._exclude_iface("lo0", {"lo0", "lo0.16384", "lo0.16385"})
     # A configured unit is missing too: report lo0.
     assert not JunosValidator("")._exclude_iface("lo0", {"lo0", "lo0.0", "lo0.16384"})
+
+
+@pytest.mark.parametrize(
+    "bf_name,reported",
+    [
+        # The device lacks the port: configured, but not in the hardware.
+        ("et-0/0/0", False),
+        ("et-0/0/0.0", False),
+        ("ge-0/0/0", False),
+        ("xe-0/0/19:2", False),
+        ("xe-0/0/19:2.0", False),
+        # The device has the port but not the unit.
+        ("xe-0/0/0.5", True),
+        # Not a physical port.
+        ("ae0", True),
+        ("irb.10", True),
+        ("lo0.5", True),
+    ],
+)
+def test_validate_interface_properties_absent_port(
+    tmp_path: Path, bf_name: str, reported: bool
+) -> None:
+    show = {
+        "interface-information": [
+            {
+                "physical-interface": [
+                    {
+                        "name": [{"data": "xe-0/0/0"}],
+                        "admin-status": [{"data": "up"}],
+                        "oper-status": [{"data": "up"}],
+                        "speed": [{"data": "10Gbps"}],
+                    }
+                ]
+            }
+        ]
+    }
+    (tmp_path / JunosValidator.SHOW_INTERFACE_FILENAME).write_text(json.dumps(show))
+    real = InterfaceProperties(
+        name="xe-0/0/0",
+        active=True,
+        all_prefixes=[],
+        allowed_vlans=None,
+        bandwidth=int(1e10),
+        description=None,
+        mtu=1500,
+        speed=int(1e10),
+        switchport=False,
+        switchport_mode=None,
+        vrf="default",
+    )
+    extra = attr.evolve(real, name=bf_name)
+
+    diffs = JunosValidator(tmp_path).validate_interface_properties([real, extra], set())
+
+    assert list(diffs) == ([bf_name] if reported else [])
