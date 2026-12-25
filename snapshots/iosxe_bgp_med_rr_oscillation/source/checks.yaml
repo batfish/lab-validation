@@ -112,3 +112,15 @@ checks:
     table: default
     prefix: 203.0.113.0/24
     description: b has e2's update to c2
+  # e3 learns e2's prefixes last, through c3. Without these the lab can be
+  # collected before they arrive.
+  - type: route_exists
+    node: e3
+    table: default
+    prefix: 198.51.100.0/24
+    description: e3 has e2's 198.51.100.0/24 through AS 65000
+  - type: route_exists
+    node: e3
+    table: default
+    prefix: 203.0.113.0/24
+    description: e3 has e2's 203.0.113.0/24 through AS 65000

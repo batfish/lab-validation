@@ -1,8 +1,8 @@
 For address family: IPv4 Unicast
 BGP neighbor is 10.255.0.2,  remote AS 65000, internal link
   BGP version 4, remote router ID 10.255.0.2
-  BGP state = Established, up for 00:01:26
-  Last read 00:00:06, last write 00:00:06, hold time is 180, keepalive interval is 60 seconds
+  BGP state = Established, up for 00:01:36
+  Last read 00:00:33, last write 00:00:33, hold time is 180, keepalive interval is 60 seconds
   Neighbor sessions:
     1 active, is not multisession capable (disabled)
   Neighbor capabilities:
@@ -28,7 +28,7 @@ BGP neighbor is 10.255.0.2,  remote AS 65000, internal link
 
   Address tracking is enabled, the RIB does have a route to 10.255.0.2
   Route to peer address reachability Up: 1; Down: 0
-    Last notification 00:01:28
+    Last notification 00:01:37
   Connections established 1; dropped 0
   Last reset never
   Interface associated: (none) (peering address NOT in same link)
@@ -37,51 +37,51 @@ BGP neighbor is 10.255.0.2,  remote AS 65000, internal link
   SSO is disabled
 Connection state is ESTAB, I/O status: 1, unread input bytes: 0            
 Connection is ECN Disabled, Mininum incoming TTL 0, Outgoing TTL 255
-Local host: 10.255.0.1, Local port: 21773
-Foreign host: 10.255.0.2, Foreign port: 179
+Local host: 10.255.0.1, Local port: 179
+Foreign host: 10.255.0.2, Foreign port: 48993
 Connection tableid (VRF): 0
 Maximum output segment queue size: 50
 
 Enqueued packets for retransmit: 0, input: 0  mis-ordered: 0 (0 bytes)
 
-Event Timers (current time is 0x2E2B3):
+Event Timers (current time is 0x35C2A):
 Timer          Starts    Wakeups            Next
-Retrans             6          0             0x0
+Retrans             5          0             0x0
 TimeWait            0          0             0x0
-AckHold             7          4             0x0
+AckHold             5          3             0x0
 SendWnd             0          0             0x0
 KeepAlive           0          0             0x0
 GiveUp              0          0             0x0
-PmtuAger            1          0         0xAB7C4
+PmtuAger            0          0             0x0
 DeadWait            0          0             0x0
 Linger              0          0             0x0
 ProcessQ            0          0             0x0
 
-iss: 1870668519  snduna: 1870668788  sndnxt: 1870668788
-irs: 3747159247  rcvnxt: 3747159741
+iss: 4156804186  snduna: 4156804455  sndnxt: 4156804455
+irs: 3986486927  rcvnxt: 3986487421
 
 sndwnd:  16116  scale:      0  maxrcvwnd:  16384
 rcvwnd:  15891  scale:      0  delrcvwnd:    493
 
-SRTT: 551 ms, RTTO: 3075 ms, RTV: 2524 ms, KRTT: 0 ms
-minRTT: 3 ms, maxRTT: 1000 ms, ACK hold: 200 ms
-uptime: 86707 ms, Sent idletime: 6685 ms, Receive idletime: 6685 ms 
-Status Flags: active open
+SRTT: 487 ms, RTTO: 3168 ms, RTV: 2681 ms, KRTT: 0 ms
+minRTT: 0 ms, maxRTT: 1000 ms, ACK hold: 200 ms
+uptime: 96767 ms, Sent idletime: 33082 ms, Receive idletime: 33082 ms 
+Status Flags: passive open, gen tcbs
 Option Flags: nagle, path mtu capable
 IP Precedence value : 6
 
 Datagrams (max data segment is 1460 bytes):
-Rcvd: 12 (out of order: 0), with data: 7, total data bytes: 493
-Sent: 12 (retransmit: 0, fastretransmit: 0, partialack: 0, Second Congestion: 0), with data: 5, total data bytes: 268
+Rcvd: 11 (out of order: 0), with data: 6, total data bytes: 493
+Sent: 11 (retransmit: 0, fastretransmit: 0, partialack: 0, Second Congestion: 0), with data: 5, total data bytes: 268
 
  Packets received in fast path: 0, fast processed: 0, slow path: 0
  fast lock acquisition failures: 0, slow path: 0
-TCP Semaphore      0x7FD8DB257590  FREE 
+TCP Semaphore      0x7F38DA9AB1B8  FREE 
 
 BGP neighbor is 10.255.0.11,  remote AS 65000, internal link
   BGP version 4, remote router ID 10.255.0.11
-  BGP state = Established, up for 00:01:16
-  Last read 00:00:06, last write 00:00:06, hold time is 180, keepalive interval is 60 seconds
+  BGP state = Established, up for 00:01:36
+  Last read 00:00:33, last write 00:00:33, hold time is 180, keepalive interval is 60 seconds
   Neighbor sessions:
     1 active, is not multisession capable (disabled)
   Neighbor capabilities:
@@ -107,7 +107,7 @@ BGP neighbor is 10.255.0.11,  remote AS 65000, internal link
 
   Address tracking is enabled, the RIB does have a route to 10.255.0.11
   Route to peer address reachability Up: 1; Down: 0
-    Last notification 00:01:18
+    Last notification 00:01:39
   Connections established 1; dropped 0
   Last reset never
   Interface associated: (none) (peering address NOT in same link)
@@ -116,46 +116,46 @@ BGP neighbor is 10.255.0.11,  remote AS 65000, internal link
   SSO is disabled
 Connection state is ESTAB, I/O status: 1, unread input bytes: 0            
 Connection is ECN Disabled, Mininum incoming TTL 0, Outgoing TTL 255
-Local host: 10.255.0.1, Local port: 35149
-Foreign host: 10.255.0.11, Foreign port: 179
+Local host: 10.255.0.1, Local port: 179
+Foreign host: 10.255.0.11, Foreign port: 33061
 Connection tableid (VRF): 0
 Maximum output segment queue size: 50
 
 Enqueued packets for retransmit: 0, input: 0  mis-ordered: 0 (0 bytes)
 
-Event Timers (current time is 0x2E2B3):
+Event Timers (current time is 0x35C2A):
 Timer          Starts    Wakeups            Next
 Retrans             6          0             0x0
 TimeWait            0          0             0x0
-AckHold             6          3             0x0
+AckHold             4          1             0x0
 SendWnd             0          0             0x0
 KeepAlive           0          0             0x0
 GiveUp              0          0             0x0
-PmtuAger            1          0         0xADFC0
+PmtuAger            0          0             0x0
 DeadWait            0          0             0x0
 Linger              0          0             0x0
 ProcessQ            0          0             0x0
 
-iss: 1110520906  snduna: 1110521289  sndnxt: 1110521289
-irs: 4289352012  rcvnxt: 4289352253
+iss: 3538849414  snduna: 3538849797  sndnxt: 3538849797
+irs:  113227635  rcvnxt:  113227876
 
 sndwnd:  16002  scale:      0  maxrcvwnd:  16384
 rcvwnd:  16144  scale:      0  delrcvwnd:    240
 
 SRTT: 551 ms, RTTO: 3075 ms, RTV: 2524 ms, KRTT: 0 ms
-minRTT: 1 ms, maxRTT: 1000 ms, ACK hold: 200 ms
-uptime: 76468 ms, Sent idletime: 6686 ms, Receive idletime: 6685 ms 
-Status Flags: active open
+minRTT: 0 ms, maxRTT: 1000 ms, ACK hold: 200 ms
+uptime: 96111 ms, Sent idletime: 33083 ms, Receive idletime: 33082 ms 
+Status Flags: passive open, gen tcbs
 Option Flags: nagle, path mtu capable
 IP Precedence value : 6
 
 Datagrams (max data segment is 1460 bytes):
-Rcvd: 11 (out of order: 0), with data: 5, total data bytes: 240
-Sent: 12 (retransmit: 0, fastretransmit: 0, partialack: 0, Second Congestion: 0), with data: 7, total data bytes: 382
+Rcvd: 12 (out of order: 0), with data: 5, total data bytes: 240
+Sent: 11 (retransmit: 0, fastretransmit: 0, partialack: 0, Second Congestion: 0), with data: 7, total data bytes: 382
 
  Packets received in fast path: 0, fast processed: 0, slow path: 0
  fast lock acquisition failures: 0, slow path: 0
-TCP Semaphore      0x7FD8DB2574C0  FREE 
+TCP Semaphore      0x7F38DA9AB0E8  FREE 
 
 
 For address family: IPv6 Unicast
@@ -171,8 +171,8 @@ For address family: MVPNv6 Unicast
 For address family: IPv4 Label-Unicast
 BGP neighbor is 10.255.0.2,  remote AS 65000, internal link
   BGP version 4, remote router ID 10.255.0.2
-  BGP state = Established, up for 00:01:26
-  Last read 00:00:06, last write 00:00:06, hold time is 180, keepalive interval is 60 seconds
+  BGP state = Established, up for 00:01:36
+  Last read 00:00:33, last write 00:00:33, hold time is 180, keepalive interval is 60 seconds
   Neighbor sessions:
     1 active, is not multisession capable (disabled)
   Neighbor capabilities:
@@ -198,7 +198,7 @@ BGP neighbor is 10.255.0.2,  remote AS 65000, internal link
 
   Address tracking is enabled, the RIB does have a route to 10.255.0.2
   Route to peer address reachability Up: 1; Down: 0
-    Last notification 00:01:28
+    Last notification 00:01:37
   Connections established 1; dropped 0
   Last reset never
   Interface associated: (none) (peering address NOT in same link)
@@ -207,51 +207,51 @@ BGP neighbor is 10.255.0.2,  remote AS 65000, internal link
   SSO is disabled
 Connection state is ESTAB, I/O status: 1, unread input bytes: 0            
 Connection is ECN Disabled, Mininum incoming TTL 0, Outgoing TTL 255
-Local host: 10.255.0.1, Local port: 21773
-Foreign host: 10.255.0.2, Foreign port: 179
+Local host: 10.255.0.1, Local port: 179
+Foreign host: 10.255.0.2, Foreign port: 48993
 Connection tableid (VRF): 0
 Maximum output segment queue size: 50
 
 Enqueued packets for retransmit: 0, input: 0  mis-ordered: 0 (0 bytes)
 
-Event Timers (current time is 0x2E2B4):
+Event Timers (current time is 0x35C2A):
 Timer          Starts    Wakeups            Next
-Retrans             6          0             0x0
+Retrans             5          0             0x0
 TimeWait            0          0             0x0
-AckHold             7          4             0x0
+AckHold             5          3             0x0
 SendWnd             0          0             0x0
 KeepAlive           0          0             0x0
 GiveUp              0          0             0x0
-PmtuAger            1          0         0xAB7C4
+PmtuAger            0          0             0x0
 DeadWait            0          0             0x0
 Linger              0          0             0x0
 ProcessQ            0          0             0x0
 
-iss: 1870668519  snduna: 1870668788  sndnxt: 1870668788
-irs: 3747159247  rcvnxt: 3747159741
+iss: 4156804186  snduna: 4156804455  sndnxt: 4156804455
+irs: 3986486927  rcvnxt: 3986487421
 
 sndwnd:  16116  scale:      0  maxrcvwnd:  16384
 rcvwnd:  15891  scale:      0  delrcvwnd:    493
 
-SRTT: 551 ms, RTTO: 3075 ms, RTV: 2524 ms, KRTT: 0 ms
-minRTT: 3 ms, maxRTT: 1000 ms, ACK hold: 200 ms
-uptime: 86708 ms, Sent idletime: 6686 ms, Receive idletime: 6686 ms 
-Status Flags: active open
+SRTT: 487 ms, RTTO: 3168 ms, RTV: 2681 ms, KRTT: 0 ms
+minRTT: 0 ms, maxRTT: 1000 ms, ACK hold: 200 ms
+uptime: 96768 ms, Sent idletime: 33083 ms, Receive idletime: 33083 ms 
+Status Flags: passive open, gen tcbs
 Option Flags: nagle, path mtu capable
 IP Precedence value : 6
 
 Datagrams (max data segment is 1460 bytes):
-Rcvd: 12 (out of order: 0), with data: 7, total data bytes: 493
-Sent: 12 (retransmit: 0, fastretransmit: 0, partialack: 0, Second Congestion: 0), with data: 5, total data bytes: 268
+Rcvd: 11 (out of order: 0), with data: 6, total data bytes: 493
+Sent: 11 (retransmit: 0, fastretransmit: 0, partialack: 0, Second Congestion: 0), with data: 5, total data bytes: 268
 
  Packets received in fast path: 0, fast processed: 0, slow path: 0
  fast lock acquisition failures: 0, slow path: 0
-TCP Semaphore      0x7FD8DB257590  FREE 
+TCP Semaphore      0x7F38DA9AB1B8  FREE 
 
 BGP neighbor is 10.255.0.11,  remote AS 65000, internal link
   BGP version 4, remote router ID 10.255.0.11
-  BGP state = Established, up for 00:01:16
-  Last read 00:00:06, last write 00:00:06, hold time is 180, keepalive interval is 60 seconds
+  BGP state = Established, up for 00:01:36
+  Last read 00:00:33, last write 00:00:33, hold time is 180, keepalive interval is 60 seconds
   Neighbor sessions:
     1 active, is not multisession capable (disabled)
   Neighbor capabilities:
@@ -277,7 +277,7 @@ BGP neighbor is 10.255.0.11,  remote AS 65000, internal link
 
   Address tracking is enabled, the RIB does have a route to 10.255.0.11
   Route to peer address reachability Up: 1; Down: 0
-    Last notification 00:01:18
+    Last notification 00:01:39
   Connections established 1; dropped 0
   Last reset never
   Interface associated: (none) (peering address NOT in same link)
@@ -286,46 +286,46 @@ BGP neighbor is 10.255.0.11,  remote AS 65000, internal link
   SSO is disabled
 Connection state is ESTAB, I/O status: 1, unread input bytes: 0            
 Connection is ECN Disabled, Mininum incoming TTL 0, Outgoing TTL 255
-Local host: 10.255.0.1, Local port: 35149
-Foreign host: 10.255.0.11, Foreign port: 179
+Local host: 10.255.0.1, Local port: 179
+Foreign host: 10.255.0.11, Foreign port: 33061
 Connection tableid (VRF): 0
 Maximum output segment queue size: 50
 
 Enqueued packets for retransmit: 0, input: 0  mis-ordered: 0 (0 bytes)
 
-Event Timers (current time is 0x2E2B8):
+Event Timers (current time is 0x35C2E):
 Timer          Starts    Wakeups            Next
 Retrans             6          0             0x0
 TimeWait            0          0             0x0
-AckHold             6          3             0x0
+AckHold             4          1             0x0
 SendWnd             0          0             0x0
 KeepAlive           0          0             0x0
 GiveUp              0          0             0x0
-PmtuAger            1          0         0xADFC0
+PmtuAger            0          0             0x0
 DeadWait            0          0             0x0
 Linger              0          0             0x0
 ProcessQ            0          0             0x0
 
-iss: 1110520906  snduna: 1110521289  sndnxt: 1110521289
-irs: 4289352012  rcvnxt: 4289352253
+iss: 3538849414  snduna: 3538849797  sndnxt: 3538849797
+irs:  113227635  rcvnxt:  113227876
 
 sndwnd:  16002  scale:      0  maxrcvwnd:  16384
 rcvwnd:  16144  scale:      0  delrcvwnd:    240
 
 SRTT: 551 ms, RTTO: 3075 ms, RTV: 2524 ms, KRTT: 0 ms
-minRTT: 1 ms, maxRTT: 1000 ms, ACK hold: 200 ms
-uptime: 76473 ms, Sent idletime: 6691 ms, Receive idletime: 6690 ms 
-Status Flags: active open
+minRTT: 0 ms, maxRTT: 1000 ms, ACK hold: 200 ms
+uptime: 96115 ms, Sent idletime: 33087 ms, Receive idletime: 33086 ms 
+Status Flags: passive open, gen tcbs
 Option Flags: nagle, path mtu capable
 IP Precedence value : 6
 
 Datagrams (max data segment is 1460 bytes):
-Rcvd: 11 (out of order: 0), with data: 5, total data bytes: 240
-Sent: 12 (retransmit: 0, fastretransmit: 0, partialack: 0, Second Congestion: 0), with data: 7, total data bytes: 382
+Rcvd: 12 (out of order: 0), with data: 5, total data bytes: 240
+Sent: 11 (retransmit: 0, fastretransmit: 0, partialack: 0, Second Congestion: 0), with data: 7, total data bytes: 382
 
  Packets received in fast path: 0, fast processed: 0, slow path: 0
  fast lock acquisition failures: 0, slow path: 0
-TCP Semaphore      0x7FD8DB2574C0  FREE 
+TCP Semaphore      0x7F38DA9AB0E8  FREE 
 
 
 For address family: IPv6 Label-Unicast
