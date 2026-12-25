@@ -1,0 +1,12 @@
+# Expected failures for the FortiOS IPsec static route lab.
+#
+# Each FortiGate lists its static route through the IPsec tunnel as
+# "via <peer> tunnel <tunnel>", the peer being the tunnel's phase-1
+# remote-gw. Batfish does not parse config vpn ipsec phase1-interface or
+# phase2-interface, so it has the route on the tunnel interface but no
+# next-hop IP.
+entries:
+  - hostname: "fgt[12]"
+    test_name: test_main_rib_routes
+    skip:
+      reason: "Batfish does not parse config vpn ipsec phase1-interface, so the static route through the tunnel has no next-hop IP; the device lists the tunnel's remote-gw. https://github.com/batfish/batfish/issues/8817"

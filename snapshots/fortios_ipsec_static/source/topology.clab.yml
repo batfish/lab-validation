@@ -1,0 +1,28 @@
+# Two FortiGates (FortiOS 8.0.3) joined by an IKEv2 route-based IPsec
+# tunnel over port2. Each tunnel's phase-1 interface is named after its
+# peer's address, as the FortiOS VPN wizard names them, and each FortiGate
+# has a static route to the other's loopback subnet through the tunnel.
+# port2 is the only member of a zone named "INTERNET".
+#
+#   fgt1 port2 10.0.12.1/30 -------- 10.0.12.2/30 port2 fgt2
+#   fgt1 lo1   10.2.0.1/27                  10.1.0.1/27 lo1 fgt2
+#   tunnel "10.0.12.2" on fgt1  <==IPsec==>  tunnel "10.0.12.1" on fgt2
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-ipsec-static
+
+topology:
+  nodes:
+    fgt1:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt1.cfg
+    fgt2:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt2.cfg
+
+  links:
+    - endpoints: ["fgt1:eth1", "fgt2:eth1"]
+      mtu: 1500
