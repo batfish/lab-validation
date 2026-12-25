@@ -1,0 +1,61 @@
+# Preconditions for the EVPN Type-5 route-install lab
+# (batfish/batfish#8832): every BGP session is up, leaf1 learns
+# 115.103.155.156/32 in VRF PROD from xcon, and leaf2, which has no BGP
+# neighbor in PROD, installs that prefix in PROD from the Type-5 route
+# the spine passes on. If leaf2 has the route on the device, its absence
+# from leaf2's PROD table in Batfish is a modeling gap.
+
+checks:
+  # IPv4 underlay
+  - type: bgp_peer_established
+    node: spine
+    neighbor: 10.250.155.33
+    description: "spine -> leaf1 IPv4 underlay"
+  - type: bgp_peer_established
+    node: spine
+    neighbor: 10.250.155.49
+    description: "spine -> leaf2 IPv4 underlay"
+  # The EVPN sessions over Loopback0 are not in `show ip bgp summary`,
+  # which is what bgp_peer_established reads on EOS; the Type-5 routes
+  # that cross in both directions below show that they are up.
+  # VRF PROD session between leaf1 and the non-EVPN router
+  - type: bgp_peer_established
+    node: xcon
+    neighbor: 10.250.153.24
+    description: "xcon -> leaf1 vrf PROD"
+
+  # Each leaf's VTEP address is reachable over the underlay.
+  - type: route_exists
+    node: leaf2
+    table: default
+    prefix: 10.250.152.5/32
+    description: "leaf2 reaches leaf1's VTEP 10.250.152.5"
+  - type: route_exists
+    node: leaf1
+    table: default
+    prefix: 10.250.152.7/32
+    description: "leaf1 reaches leaf2's VTEP 10.250.152.7"
+
+  # The prefix the issue is about.
+  - type: route_exists
+    node: leaf1
+    table: PROD
+    prefix: 115.103.155.156/32
+    description: "leaf1 PROD learns 115.103.155.156/32 from xcon"
+  - type: route_exists
+    node: leaf2
+    table: PROD
+    prefix: 115.103.155.156/32
+    description: "leaf2 PROD installs 115.103.155.156/32 from leaf1's Type-5 route"
+
+  # Tenant loopbacks cross in both directions as Type-5 routes.
+  - type: route_exists
+    node: leaf2
+    table: PROD
+    prefix: 10.250.153.53/32
+    description: "leaf2 PROD installs leaf1's tenant loopback"
+  - type: route_exists
+    node: leaf1
+    table: PROD
+    prefix: 10.250.153.54/32
+    description: "leaf1 PROD installs leaf2's tenant loopback"
