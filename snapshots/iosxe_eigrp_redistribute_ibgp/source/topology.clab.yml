@@ -1,0 +1,32 @@
+# Three-router Cisco IOS-XE (CSR1000v) lab: an iBGP route redistributed
+# into EIGRP with `bgp redistribute-internal` (batfish/batfish#8848).
+#
+# Topology:
+#   r2 ---[Gi2]---[Gi2]--- r3 ---[Gi3]---[Gi2]--- r4
+#       10.0.23.0/24             10.0.34.0/24
+#   r2-r3: iBGP AS 64512       r3-r4: EIGRP AS 1
+#
+# r2 originates 192.168.2.0/24 (Loopback1) into BGP with `redistribute
+# connected`. r3 learns it over iBGP and, with `bgp redistribute-internal`,
+# redistributes it into EIGRP 1. r4 installs it as an EIGRP external route.
+
+name: iosxe-eigrp-redistribute-ibgp
+
+topology:
+  nodes:
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+    r3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r3.cfg
+    r4:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r4.cfg
+
+  links:
+    - endpoints: ["r2:eth1", "r3:eth1"]
+    - endpoints: ["r3:eth2", "r4:eth1"]

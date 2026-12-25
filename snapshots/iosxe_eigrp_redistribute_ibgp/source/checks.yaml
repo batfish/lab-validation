@@ -1,0 +1,39 @@
+# Preconditions for iosxe_eigrp_redistribute_ibgp.
+#
+# r3 learns 192.168.2.0/24 from r2 over iBGP and, because its BGP process
+# has `bgp redistribute-internal`, redistributes it into EIGRP 1; r4 then
+# installs it as an EIGRP external route. The EIGRP adjacency r3-r4 has no
+# check type of its own: the routes r4 learns over it stand for it.
+
+checks:
+  - type: interface_up
+    node: r3
+    interface: GigabitEthernet2
+    description: r3 link to r2 up
+  - type: interface_up
+    node: r3
+    interface: GigabitEthernet3
+    description: r3 link to r4 up
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.23.3
+    description: r2 iBGP to r3
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.0.23.2
+    description: r3 iBGP to r2
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 192.168.2.0/24
+    description: r3 installed r2's 192.168.2.0/24 from iBGP
+  - type: route_exists
+    node: r4
+    table: default
+    prefix: 10.0.23.0/24
+    description: r4 learned r3's EIGRP-enabled subnet 10.0.23.0/24 (EIGRP r3-r4 up)
+  - type: route_exists
+    node: r4
+    table: default
+    prefix: 192.168.2.0/24
+    description: r4 learned the iBGP route 192.168.2.0/24 that r3 redistributed into EIGRP

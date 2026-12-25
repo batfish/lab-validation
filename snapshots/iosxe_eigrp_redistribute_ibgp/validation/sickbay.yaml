@@ -1,0 +1,9 @@
+# Batfish does not model `bgp redistribute-internal` on IOS, and its EIGRP
+# policy for `redistribute bgp` matches eBGP routes only. It predicts that
+# r3 does not put the iBGP route 192.168.2.0/24 into EIGRP 1, so r4 has no
+# route to it; the device installs it on r4 as D EX via 10.0.34.3.
+entries:
+  - hostname: r4
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8848
