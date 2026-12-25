@@ -337,5 +337,17 @@ class IosValidator(VendorValidator):
         if ios_protocol in eigrp_sub_types and batfish_protocol in eigrp_sub_types:
             return [("protocol", 1.0)]
 
+        # IOS prints the IS-IS level of a route (L1, L2), and Batfish labels
+        # IS-IS routes by level too. If they disagree, return 1.
+        isis_sub_types = {
+            "isis",
+            "isisL1",
+            "isisL2",
+            "isisEL1",
+            "isisEL2",
+        }
+        if ios_protocol in isis_sub_types and batfish_protocol in isis_sub_types:
+            return [("protocol", 1.0)]
+
         # Protocols are completely different. (TODO: update when we have labs with other protocols that have subtypes)
         return [("protocol", math.inf)]
