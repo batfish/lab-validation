@@ -1,0 +1,13 @@
+entries:
+  # batfish/batfish#10671: Batfish does not model Junos `passive` and
+  # establishes the r1--r2 session, which the device leaves down because
+  # both ends are passive. r1 and r2 get each other's routes over it, and
+  # r1 passes r2's routes on to r3; the device has none of these routes.
+  - hostname: r1|r2|r3
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10671
+  - hostname: r1|r2|r3
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10671
