@@ -17,6 +17,7 @@ from lab_validation.validators.batfish_models.routes import (
     MainRibRoute,
 )
 from lab_validation.validators.batfish_models.runtime_data import NodeRuntimeData
+from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
 
 
 class ValidationError(Exception):
@@ -55,3 +56,13 @@ class VendorValidator(ABC):
         if not evpn_routes:
             return {}
         return {"Problem": "Time to implement EVPN validation"}
+
+    def validate_vxlan_vni_properties(
+        self, vnis: Sequence[VxlanVniProperties]
+    ) -> dict[Any, Any] | None:
+        """Compares each L2 VNI's BUM flood list with what the device reports.
+
+        Returns None when the vendor's validator does not implement the
+        comparison or the lab has no device data for it; the test skips.
+        """
+        return None

@@ -1,4 +1,5 @@
 from collections import defaultdict
+from typing import Any
 
 import pandas as pd
 from pybatfish.datamodel.answer import TableAnswer
@@ -11,6 +12,7 @@ from lab_validation.validators.batfish_models.routes import (
     EvpnRibRoute,
     MainRibRoute,
 )
+from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
 
 _VLAN_IFACE_PREFIXES = ("irb.", "vlan")
 
@@ -157,3 +159,39 @@ def get_batfish_evpn_routes(
         ),
         axis=1,
     ).values.tolist()
+
+
+def get_batfish_vxlan_vnis(
+    vxlan_vni_properties: pd.DataFrame, hostname: str
+) -> list[VxlanVniProperties]:
+    """Rows of Batfish's vxlanVniProperties answer for one node."""
+
+    def _opt(value: Any) -> Any:
+        return (
+            None
+            if value is None or (isinstance(value, float) and pd.isna(value))
+            else value
+        )
+
+    vnis = []
+    for _, row in vxlan_vni_properties.iterrows():
+        if row["Node"] != hostname:
+            continue
+        flood = _opt(row.get("VTEP_Flood_List"))
+        vlan = _opt(row.get("VLAN"))
+        local = _opt(row.get("Local_VTEP_IP"))
+        mcast = _opt(row.get("Multicast_Group"))
+        vnis.append(
+            VxlanVniProperties(
+                node=row["Node"],
+                vrf=row["VRF"],
+                vni=int(row["VNI"]),
+                vlan=None if vlan is None else int(vlan),
+                local_vtep_ip=None if local is None else str(local),
+                multicast_group=None if mcast is None else str(mcast),
+                vtep_flood_list=(
+                    None if flood is None else frozenset(str(ip) for ip in flood)
+                ),
+            )
+        )
+    return vnis

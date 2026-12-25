@@ -20,6 +20,7 @@ from lab_tests.bf_getters import (
     get_batfish_evpn_routes,
     get_batfish_interfaces,
     get_batfish_main_rib_routes,
+    get_batfish_vxlan_vnis,
     get_vni_backed_ifaces,
 )
 from lab_tests.lab_getters import get_host_nos, snapshot_path
@@ -282,6 +283,17 @@ def bgp_rib_routes(bf, snapshot) -> pd.DataFrame:
 
 
 @pytest.fixture(scope="module")
+def vxlan_vni_properties(bf: Session, snapshot: str) -> pd.DataFrame:
+    """Batfish's L2 VNIs, with the flood list each is left with after the data plane."""
+    frame: pd.DataFrame = (
+        bf.q.vxlanVniProperties(question_name="vxlan_vnis")
+        .answer(snapshot=snapshot)
+        .frame()
+    )
+    return frame
+
+
+@pytest.fixture(scope="module")
 def evpn_rib_routes(bf, snapshot) -> pd.DataFrame:
     """Grabs Routes (EVPN RIB) for the given snapshot.
 
@@ -440,6 +452,29 @@ def test_evpn_rib_routes(
     batfish_routes = get_batfish_evpn_routes(evpn_rib_routes, hostname.lower())
 
     result = validator.validate_evpn_rib_routes(batfish_routes)
+    try:
+        assert result == {}
+    except AssertionError as e:
+        raise ValidationError from e
+
+
+def test_vxlan_vni_properties(
+    hostname: str,
+    vendor: Vendor,
+    vxlan_vni_properties: pd.DataFrame,
+    validators: dict[str, VendorValidator | None],
+) -> None:
+    """Each L2 VNI floods BUM traffic to the VTEPs the device replicates to."""
+    validator = validators[hostname]
+    if validator is None:
+        pytest.skip(f"Vendor {vendor} has no validator")
+        return
+
+    batfish_vnis = get_batfish_vxlan_vnis(vxlan_vni_properties, hostname.lower())
+    result = validator.validate_vxlan_vni_properties(batfish_vnis)
+    if result is None:
+        pytest.skip(f"No VNI ingress replication data for {hostname}")
+        return
     try:
         assert result == {}
     except AssertionError as e:
