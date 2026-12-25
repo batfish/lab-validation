@@ -1,0 +1,23 @@
+# Preconditions for the FortiOS IPsec static route lab. A static route
+# through an IPsec tunnel interface is in the routing table only while the
+# tunnel is up, so each route check also checks the tunnel.
+
+checks:
+  - type: interface_up
+    node: fgt1
+    interface: port2
+    description: fgt1 link to fgt2 up
+  - type: interface_up
+    node: fgt2
+    interface: port2
+    description: fgt2 link to fgt1 up
+  - type: route_exists
+    node: fgt1
+    table: default
+    prefix: 10.1.0.0/27
+    description: fgt1 has its static route through tunnel 10.0.12.2
+  - type: route_exists
+    node: fgt2
+    table: default
+    prefix: 10.2.0.0/27
+    description: fgt2 has its static route through tunnel 10.0.12.1
