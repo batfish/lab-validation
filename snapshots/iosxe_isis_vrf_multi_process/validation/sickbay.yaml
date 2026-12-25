@@ -1,0 +1,11 @@
+# Batfish keeps one IS-IS process per VRF for IOS and ignores the process
+# tag, and it does not parse `vrf <name>` under `router isis`. The second
+# stanza, `router isis v1a` / ` vrf v1`, replaces the global process
+# `core`, and its NET is lost after the `vrf` line, so Batfish builds no
+# IS-IS process at all. Each router installs the peer's Loopback0
+# (i L2, global) and Loopback1 (i L1, vrf v1); Batfish installs neither.
+entries:
+  - hostname: r1|r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8759
