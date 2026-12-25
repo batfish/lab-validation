@@ -1,0 +1,54 @@
+# Preconditions for iosxe_bgp_filter_list.
+#
+# Two routes must be absent, and there is no check type for an absent
+# route; the collected show ip route and show ip bgp all record them:
+# - r2 must not have 192.168.3.0/24: r1's `filter-list 5 out` toward r2
+#   permits only routes with an empty AS path.
+# - r1 must not have 192.168.33.0/24: r1's `filter-list 10 in` from r3
+#   permits only AS path 65003, and r3 sends it with 65003 65003 65003.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet3
+    description: r1 link to r3 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.3
+    description: r1 eBGP to r3
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.0.13.1
+    description: r3 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.2.0/24
+    description: r1 learned r2's subnet
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.3.0/24
+    description: r1 accepted 192.168.3.0/24 (AS path 65003) through filter-list 10 in
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 learned r1's own subnet through filter-list 5 out
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 192.168.2.0/24
+    description: r3 learned r2's subnet through r1, which has no filter toward r3
