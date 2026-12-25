@@ -984,3 +984,46 @@ def test_diff_bgp_routes_cost_rfc5549_unnumbered() -> None:
     assert AristaValidator._diff_bgp_routes_cost(arista_route, batfish_route_et2) == [
         ("nhint", 5.0)
     ]
+
+
+def _bf_switchport_iface(name: str, mode: str | None) -> InterfaceProperties:
+    return InterfaceProperties(
+        name=name,
+        access_vlan=None,
+        active=True,
+        all_prefixes=[],
+        allowed_vlans=None,
+        bandwidth=int(1e8),
+        description=None,
+        native_vlan=None,
+        mtu=1500,
+        speed=int(1e3),
+        switchport=mode not in (None, "NONE"),
+        switchport_mode=mode,
+        vrf="default",
+    )
+
+
+def test_compare_all_interfaces_switchport_mode() -> None:
+    device = [
+        AristaInterface(name=n, bandwidth=int(1e5), mtu=1500, line=True)
+        for n in ("Ethernet1", "Port-Channel1", "Loopback0")
+    ]
+    modes = {"Ethernet1": "ACCESS", "Port-Channel1": "TRUNK"}
+    matching = [
+        _bf_switchport_iface("Ethernet1", "ACCESS"),
+        _bf_switchport_iface("Port-Channel1", "TRUNK"),
+        _bf_switchport_iface("Loopback0", "NONE"),
+    ]
+    assert AristaValidator._compare_all_interfaces(device, matching, modes) == {}
+    differing = [
+        _bf_switchport_iface("Ethernet1", "TRUNK"),
+        _bf_switchport_iface("Port-Channel1", "TRUNK"),
+        _bf_switchport_iface("Loopback0", "ACCESS"),
+    ]
+    assert AristaValidator._compare_all_interfaces(device, differing, modes) == {
+        "ethernet1": {"switchport_mode": "Batfish: TRUNK, Arista: ACCESS"},
+        "loopback0": {"switchport_mode": "Batfish: ACCESS, Arista: NONE"},
+    }
+    # Without the collected command, the mode is not compared.
+    assert AristaValidator._compare_all_interfaces(device, differing) == {}
