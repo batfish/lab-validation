@@ -1,0 +1,25 @@
+# Preconditions: the eBGP session is up and r2 holds both prefixes.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.1.0/24
+    description: r2 learned 10.1.1.0/24 (space regex case) from r1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.2.0/24
+    description: r2 learned 10.1.2.0/24 (underscore regex case) from r1
