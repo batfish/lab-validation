@@ -1,0 +1,30 @@
+# Preconditions for iosxe_bgp_policy_list.
+#
+# r1 must not install 192.168.3.0/24: its inbound route-map FROM_R2 matches
+# policy-list ONE, whose prefix list permits only 192.168.2.0/24. There is
+# no check type for an absent route; the collected show ip route and
+# show ip bgp all on r1 record it.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.2.0/24
+    description: r1 accepted 192.168.2.0/24 through route-map FROM_R2 (policy-list ONE)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 learned r1's subnet via eBGP
