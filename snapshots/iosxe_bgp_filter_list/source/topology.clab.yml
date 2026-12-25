@@ -1,0 +1,31 @@
+# Three-router Cisco IOS-XE (CSR1000v) lab for BGP `neighbor ... filter-list`.
+#
+# Topology:
+#   r3 ---[Gi3]---[Gi3]--- r1 ---[Gi2]---[Gi2]--- r2
+#   10.0.13.3/24   10.0.13.1/24   10.0.12.1/24   10.0.12.2/24
+#   AS 65003            AS 65001                 AS 65002
+#
+# r1 filters what it sends to r2 with `filter-list 5 out` (as-path list 5
+# permits only ^$, routes r1 originates) and what it accepts from r3 with
+# `filter-list 10 in` (as-path list 10 permits only ^65003$).
+
+name: iosxe-bgp-filter-list
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+    r3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth2"]

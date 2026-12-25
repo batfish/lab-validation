@@ -1,0 +1,23 @@
+# Batfish parses `neighbor ... filter-list` on IOS but does not apply it.
+# r1's `filter-list 10 in` from r3 permits only AS path ^65003$, so the
+# device drops 192.168.33.0/24 (65003 65003 65003); r1's `filter-list 5 out`
+# toward r2 permits only ^$, so r2 receives only 192.168.1.0/24. Batfish
+# predicts r1 installs 192.168.33.0/24 and r2 installs 192.168.3.0/24 and
+# 192.168.33.0/24.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8966
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8966
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8966
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8966
