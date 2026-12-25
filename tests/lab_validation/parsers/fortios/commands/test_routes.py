@@ -109,8 +109,7 @@ S       10.1.0.0/27 [10/0] via 10.0.12.2 tunnel 10.0.12.2, 00:00:57, [1/0]
 """
     routes = parse_get_router_info_routing_table_all(text)
     assert [
-        (r.network, r.protocol, r.admin, r.next_hop_ip, r.next_hop_int)
-        for r in routes
+        (r.network, r.protocol, r.admin, r.next_hop_ip, r.next_hop_int) for r in routes
     ] == [("10.1.0.0/27", "static", 10, "10.0.12.2", "10.0.12.2")]
 
 
