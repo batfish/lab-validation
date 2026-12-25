@@ -1,0 +1,126 @@
+# Preconditions: every BGP session Established, the loopbacks in OSPF,
+# and 192.0.2.0/24 installed everywhere in AS 65000. No check names the
+# path b selects for 192.0.2.0/24: that is what the lab records.
+checks:
+  - type: bgp_peer_established
+    node: a
+    neighbor: 10.255.0.2
+    description: a iBGP to b
+  - type: bgp_peer_established
+    node: a
+    neighbor: 10.255.0.11
+    description: a iBGP to client c1
+  - type: bgp_peer_established
+    node: b
+    neighbor: 10.255.0.1
+    description: b iBGP to a
+  - type: bgp_peer_established
+    node: b
+    neighbor: 10.255.0.12
+    description: b iBGP to client c2
+  - type: bgp_peer_established
+    node: b
+    neighbor: 10.255.0.13
+    description: b iBGP to client c3
+  - type: bgp_peer_established
+    node: c1
+    neighbor: 10.255.0.1
+    description: c1 iBGP to a
+  - type: bgp_peer_established
+    node: c1
+    neighbor: 10.1.1.2
+    description: c1 eBGP to e2
+  - type: bgp_peer_established
+    node: c2
+    neighbor: 10.255.0.2
+    description: c2 iBGP to b
+  - type: bgp_peer_established
+    node: c2
+    neighbor: 10.1.2.2
+    description: c2 eBGP to e2
+  - type: bgp_peer_established
+    node: c3
+    neighbor: 10.255.0.2
+    description: c3 iBGP to b
+  - type: bgp_peer_established
+    node: c3
+    neighbor: 10.1.3.2
+    description: c3 eBGP to e3
+  - type: bgp_peer_established
+    node: e2
+    neighbor: 10.1.1.1
+    description: e2 eBGP to c1
+  - type: bgp_peer_established
+    node: e2
+    neighbor: 10.1.2.1
+    description: e2 eBGP to c2
+  - type: bgp_peer_established
+    node: e3
+    neighbor: 10.1.3.1
+    description: e3 eBGP to c3
+  - type: route_exists
+    node: b
+    table: default
+    prefix: 10.255.0.11/32
+    description: b reaches c1's loopback over OSPF
+  - type: route_exists
+    node: a
+    table: default
+    prefix: 10.255.0.13/32
+    description: a reaches c3's loopback over OSPF
+  - type: route_exists
+    node: a
+    table: default
+    prefix: 192.0.2.0/24
+    description: a has a route to 192.0.2.0/24
+  - type: route_exists
+    node: b
+    table: default
+    prefix: 192.0.2.0/24
+    description: b has a route to 192.0.2.0/24
+  - type: route_exists
+    node: c1
+    table: default
+    prefix: 192.0.2.0/24
+    description: c1 has a route to 192.0.2.0/24
+  - type: route_exists
+    node: c2
+    table: default
+    prefix: 192.0.2.0/24
+    description: c2 has a route to 192.0.2.0/24
+  - type: route_exists
+    node: c3
+    table: default
+    prefix: 192.0.2.0/24
+    description: c3 has a route to 192.0.2.0/24
+  # e2 advertises its prefixes only once e3's marker 198.18.0.0/24 has
+  # reached it through AS 65000. These two prefixes travel with e2's paths
+  # for 192.0.2.0/24, so once b has both, b has received r1 (via a) and r2
+  # (via c2), after r3.
+  - type: route_exists
+    node: b
+    table: default
+    prefix: 198.18.0.0/24
+    description: b has e3's marker
+  - type: route_exists
+    node: b
+    table: default
+    prefix: 198.51.100.0/24
+    description: b has e2's update to c1, reflected by a
+  - type: route_exists
+    node: b
+    table: default
+    prefix: 203.0.113.0/24
+    description: b has e2's update to c2
+  # e3 learns e2's prefixes last, through c3. Without these the lab can be
+  # collected before they arrive.
+  - type: route_exists
+    node: e3
+    table: default
+    prefix: 198.51.100.0/24
+    description: e3 has e2's 198.51.100.0/24 through AS 65000
+  - type: route_exists
+    node: e3
+    table: default
+    prefix: 203.0.113.0/24
+    description: e3 has e2's 203.0.113.0/24 through AS 65000

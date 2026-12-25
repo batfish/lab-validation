@@ -1,0 +1,16 @@
+entries:
+  # batfish/batfish#10544: b has three paths for 192.0.2.0/24, with IGP
+  # metrics r2 3, r3 4 and r1 12, and r1 better than r2 on MED within AS 2.
+  # The lab makes r3 reach b first, and IOS-XE selects r3, next hop
+  # 10.255.0.13 (c3); other arrival orders give other paths (see
+  # source/README.md). Batfish compares a new path only with the current
+  # best and selects r2, next hop 10.255.0.12 (c2), although its backup r1
+  # beats r2 on MED.
+  - hostname: b
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10544
+  - hostname: b
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10544

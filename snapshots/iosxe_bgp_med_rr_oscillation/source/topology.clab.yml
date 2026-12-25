@@ -1,0 +1,71 @@
+# Five Cisco CSR1000v routers in AS 65000 and two FRR eBGP neighbors.
+# a is a route reflector with client c1; b is a route reflector with
+# clients c2 and c3; a and b are non-client iBGP peers. OSPF area 0 carries
+# the loopbacks, and every iBGP session runs between loopbacks, with the
+# clients setting next-hop-self. e2 (AS 2) and e3 (AS 3) originate
+# 192.0.2.0/24; c1, c2 and c3 give it MED 1, 10 and 5 on the way in. e2
+# advertises only after e3's marker 198.18.0.0/24 has come back to it
+# through AS 65000 (see README.md).
+#
+#   a  Gi2 -- c1 Gi2   10.0.1.0/30   OSPF cost 1
+#   a  Gi3 -- b  Gi2   10.0.2.0/30   OSPF cost 10
+#   b  Gi3 -- c2 Gi2   10.0.3.0/30   OSPF cost 2
+#   b  Gi4 -- c3 Gi2   10.0.4.0/30   OSPF cost 3
+#   c1 Gi3 -- e2 eth1  10.1.1.0/30   eBGP
+#   c2 Gi3 -- e2 eth2  10.1.2.0/30   eBGP
+#   c3 Gi3 -- e3 eth1  10.1.3.0/30   eBGP
+#
+# Links use MTU 1500, the CSR1000v interfaces' default.
+
+name: iosxe-bgp-med-rr-oscillation
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    a:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/a.cfg
+    b:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/b.cfg
+    c1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/c1.cfg
+    c2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/c2.cfg
+    c3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/c3.cfg
+    e2:
+      kind: frr
+      startup-config: configs/e2.conf
+    e3:
+      kind: frr
+      startup-config: configs/e3.conf
+
+  links:
+    - endpoints: ["a:eth1", "c1:eth1"]
+      mtu: 1500
+    - endpoints: ["a:eth2", "b:eth1"]
+      mtu: 1500
+    - endpoints: ["b:eth2", "c2:eth1"]
+      mtu: 1500
+    - endpoints: ["b:eth3", "c3:eth1"]
+      mtu: 1500
+    - endpoints: ["c1:eth2", "e2:eth1"]
+      mtu: 1500
+    - endpoints: ["c2:eth2", "e2:eth2"]
+      mtu: 1500
+    - endpoints: ["c3:eth2", "e3:eth1"]
+      mtu: 1500
