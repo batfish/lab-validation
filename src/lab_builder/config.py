@@ -156,6 +156,7 @@ ARISTA_CEOS = VendorProfile(
     show_commands=[
         "show running-config",
         "show interfaces | json",
+        "show interfaces switchport | json",
         "show ip route vrf all | json",
         "show ip bgp vrf all | json",
         "show ip bgp neighbors vrf all | json",
