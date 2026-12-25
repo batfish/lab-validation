@@ -1,0 +1,41 @@
+# Preconditions for the IS-IS VRF multi-process lab: both links up, and
+# each router has learned the other's loopbacks over IS-IS, the global
+# one from process "core" and the VRF v1 one from process "v1a".
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 global link up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet3
+    description: r1 vrf v1 link up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 global link up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet3
+    description: r2 vrf v1 link up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    description: r1 learned r2 Loopback0 from IS-IS process core
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 learned r1 Loopback0 from IS-IS process core
+  - type: route_exists
+    node: r1
+    table: v1
+    prefix: 10.254.0.2/32
+    description: r1 learned r2 Loopback1 in vrf v1 from IS-IS process v1a
+  - type: route_exists
+    node: r2
+    table: v1
+    prefix: 10.254.0.1/32
+    description: r2 learned r1 Loopback1 in vrf v1 from IS-IS process v1a

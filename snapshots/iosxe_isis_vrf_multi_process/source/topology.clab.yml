@@ -1,0 +1,25 @@
+# Two-router Cisco IOS-XE (CSR1000v) lab: two IS-IS processes per router,
+# one in the global table and one bound to VRF v1 with `vrf v1` under
+# `router isis v1a`.
+#
+# Topology:
+#   r1 Gi2 (global) 10.0.12.1/24 --- 10.0.12.2/24 Gi2 r2   process "core", L2
+#   r1 Gi3 (vrf v1) 10.1.12.1/24 --- 10.1.12.2/24 Gi3 r2   process "v1a", L1
+#   Loopback0 (global): 10.255.0.N/32      Loopback1 (vrf v1): 10.254.0.N/32
+
+name: iosxe-isis-vrf-multi-process
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
