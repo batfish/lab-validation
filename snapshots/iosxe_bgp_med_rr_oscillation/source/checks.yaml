@@ -1,6 +1,7 @@
 # Preconditions: every BGP session Established, the loopbacks in OSPF,
-# and 192.0.2.0/24 installed everywhere in AS 65000. No check names the
-# path b selects for 192.0.2.0/24: that is what the lab records.
+# 192.0.2.0/24 installed everywhere in AS 65000, and e2's control prefixes
+# at b and at e3. No check names the path b selects for 192.0.2.0/24: that
+# is what the lab records.
 checks:
   - type: bgp_peer_established
     node: a
@@ -93,15 +94,9 @@ checks:
     table: default
     prefix: 192.0.2.0/24
     description: c3 has a route to 192.0.2.0/24
-  # e2 advertises its prefixes only once e3's marker 198.18.0.0/24 has
-  # reached it through AS 65000. These two prefixes travel with e2's paths
-  # for 192.0.2.0/24, so once b has both, b has received r1 (via a) and r2
-  # (via c2), after r3.
-  - type: route_exists
-    node: b
-    table: default
-    prefix: 198.18.0.0/24
-    description: b has e3's marker
+  # e2 sends two control prefixes; c1 lets in only 198.51.100.0/24 and c2
+  # only 203.0.113.0/24. At b they show that e2's updates to c1 and c2 have
+  # been reflected.
   - type: route_exists
     node: b
     table: default
@@ -112,8 +107,7 @@ checks:
     table: default
     prefix: 203.0.113.0/24
     description: b has e2's update to c2
-  # e3 learns e2's prefixes last, through c3. Without these the lab can be
-  # collected before they arrive.
+  # e3 learns e2's prefixes last, through c3.
   - type: route_exists
     node: e3
     table: default

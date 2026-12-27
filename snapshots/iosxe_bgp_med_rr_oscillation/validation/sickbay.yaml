@@ -1,16 +1,16 @@
 entries:
-  # batfish/batfish#10544: b has three paths for 192.0.2.0/24, with IGP
-  # metrics r2 3, r3 4 and r1 12, and r1 better than r2 on MED within AS 2.
-  # The lab makes r3 reach b first, and IOS-XE selects r3, next hop
-  # 10.255.0.13 (c3); other arrival orders give other paths (see
-  # source/README.md). Batfish compares a new path only with the current
-  # best and selects r2, next hop 10.255.0.12 (c2), although its backup r1
-  # beats r2 on MED.
+  # b has three paths for 192.0.2.0/24: r1 (AS 2, MED 1, IGP metric 12),
+  # r2 (AS 2, MED 10, IGP metric 3) and r3 (AS 3, MED 5, IGP metric 4).
+  # With `bgp deterministic-med`, IOS-XE picks r1 within AS 2 on MED, then
+  # r3 over r1 on IGP metric, and selects r3, next hop 10.255.0.13 (c3).
+  # Batfish does not model deterministic MED: it does not recognize `bgp
+  # deterministic-med`, compares paths pairwise as they arrive, and selects
+  # r2, next hop 10.255.0.12 (c2).
   - hostname: b
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10544
+      reason: https://github.com/batfish/batfish/issues/10535
   - hostname: b
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10544
+      reason: https://github.com/batfish/batfish/issues/10535

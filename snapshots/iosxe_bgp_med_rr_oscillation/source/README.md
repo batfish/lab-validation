@@ -2,9 +2,10 @@
 
 Five Cisco CSR1000v routers (containerlab `cisco_csr1000v`, IOS-XE
 17.03.08a) in AS 65000 and two FRR routers as their eBGP neighbors. The lab
-records which path IOS-XE selects when MED, compared only between paths from
-the same neighbor AS, makes best-path preference cyclic: the route-reflector
-topology of RFC 3345, type I, without `bgp deterministic-med`. It is for
+records which path IOS-XE selects, with `bgp deterministic-med` on both
+route reflectors, in the route-reflector topology of RFC 3345, type I, where
+MED compared pairwise makes best-path preference cyclic. Batfish does not
+model deterministic MED (batfish/batfish#10535). The lab was built for
 batfish/batfish#10544.
 
 ```text
@@ -30,7 +31,7 @@ Loopback0 is 10.255.0.1 on a, 10.255.0.2 on b, and 10.255.0.11/.12/.13 on
 c1/c2/c3, all in OSPF. a is a route reflector with client c1; b is a route
 reflector with clients c2 and c3; a and b are non-client iBGP peers. All
 iBGP sessions run between loopbacks, and the clients set next-hop-self
-toward their reflector.
+toward their reflector. a and b run `bgp deterministic-med`.
 
 e2 (AS 2) and e3 (AS 3) originate 192.0.2.0/24 from a blackhole static
 route. c1, c2 and c3 set the MED on it with an inbound route-map, so the
@@ -41,55 +42,30 @@ three paths into AS 65000 are:
 - r3: e3 to c3, AS path `3`, MED 5
 
 At b the IGP metric to the next hop is 3 for r2 (c2), 4 for r3 (c3) and 12
-for r1 (c1). By the usual best-path rules r2 beats r3 and r3 beats r1 on IGP
-metric, and r1 beats r2 on MED (same neighbor AS 2), so no path beats both
-others. When b reflects r1 to c2, c2 prefers it over its own eBGP r2,
-because MED is compared before eBGP over iBGP, and stops advertising r2.
+for r1 (c1). Compared pairwise, r2 beats r3 and r3 beats r1 on IGP metric,
+and r1 beats r2 on MED (same neighbor AS 2), so no path beats both others.
+Without deterministic MED, which path IOS-XE selects then depends on the
+order in which the paths arrive.
 
-### Arrival order
-
-Which path b selects depends on the order in which the paths reach it. With
-e2's `advertise-map` removed and the three eBGP sessions brought up one at a
-time, in all six orders and twice each, b was stable every time and selected
-the path it had held longest:
-
-| Sessions brought up | Paths at b | b's best |
-| ------------------- | ---------- | -------- |
-| r1, r2, r3          | r1, r3     | r1       |
-| r1, r3, r2          | r1, r3     | r1       |
-| r2, r1, r3          | r1, r3     | r1       |
-| r2, r3, r1          | r1, r2, r3 | r2       |
-| r3, r1, r2          | r1, r2, r3 | r3       |
-| r3, r2, r1          | r1, r2, r3 | r3       |
-
-With only r1 and r3 at b and r1 received first, b keeps r1 although r3 has
-the lower IGP metric. No order oscillated. With `bgp deterministic-med` on a
-and b, b selected r3 in all six orders.
-
-The lab fixes the order so that r3 is always oldest at b:
-
-- e3 also originates a marker, 198.18.0.0/24, and sends it with r3.
-- e2 advertises its prefixes only once the marker has come back to it
-  through AS 65000 (`advertise-map HELD exist-map MARKER`, rechecked every
-  5 seconds). The marker reaches e2 only after b has received c3's update,
-  so r1 and r2 reach b after r3.
-- e2 also sends 198.51.100.0/24 and 203.0.113.0/24; c1 lets in only the
-  first and c2 only the second. `checks.yaml` waits for both at b, which
-  shows that b has received r1 (reflected by a) and r2.
-
-FRR applies neither the outbound route-map's `set` clauses nor its filters
-to the prefixes of a conditional advertisement, which is why the MEDs and
-the control-prefix filters are on the IOS-XE side.
+With `bgp deterministic-med`, IOS-XE first picks the best path within each
+neighbor AS, using the MED: r1 over r2 in AS 2. It then compares that winner
+with r3 without the MED, and r3 wins on IGP metric (4 vs 12).
 
 ## What the device does
 
-b has all three paths, r1 and r2 received after r3, and selects r3 with
-next hop 10.255.0.13 (`show/b/show_ip_bgp_all.txt`, `show/b/show_ip_route.txt`).
-Because b's best is r3, c2 receives r3 from b, keeps its eBGP r2 and keeps
-advertising it, so b's paths do not change again and the selection is stable.
-a selects r1 and has r3 from b as its other path. b also selected r3 after
-hard and soft clears, a flap of each eBGP session, and a flap of the b-c3
-link. In an order where r1 or r2 reaches b first, b selects that path instead.
+b holds all three paths and selects r3, next hop 10.255.0.13
+(`show/b/show_ip_bgp_all.txt`, `show/b/show_ip_route.txt`). Because b's best
+is r3, c2 receives r3 from b, keeps its own eBGP r2 and advertises it to b; a
+selects r1. Over 5 deploys from scratch, the six orders of bringing
+up the three eBGP sessions one at a time, soft and hard clears of the BGP
+sessions, a flap of each eBGP session and a flap of the b - c3 link, b held
+all three paths and selected r3 every time, and the selection then stayed
+unchanged for at least two minutes.
+
+e2 also sends two control prefixes, 198.51.100.0/24 and 203.0.113.0/24; c1
+lets in only the first and c2 only the second. FRR applies its eBGP policy
+`ALLOW`, which permits everything, in both directions, since FRR requires a
+policy on eBGP sessions.
 
 ## Startup configs
 
@@ -99,9 +75,9 @@ puts GigabitEthernet1 in the `clab-mgmt` VRF, which appears in the collected
 `show vrf` and `show ip route vrf clab-mgmt`.
 
 `checks.yaml` requires every BGP session Established, the loopbacks in
-OSPF, a route to 192.0.2.0/24 on each router in AS 65000, and at b the
-marker and both control prefixes. It does not name the path b selects:
-that is what the lab records.
+OSPF, a route to 192.0.2.0/24 on each router in AS 65000, and both control
+prefixes at b and at e3. It does not name the path b selects: that is what
+the lab records.
 
 ## Build
 

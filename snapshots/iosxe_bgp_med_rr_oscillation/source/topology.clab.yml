@@ -2,10 +2,9 @@
 # a is a route reflector with client c1; b is a route reflector with
 # clients c2 and c3; a and b are non-client iBGP peers. OSPF area 0 carries
 # the loopbacks, and every iBGP session runs between loopbacks, with the
-# clients setting next-hop-self. e2 (AS 2) and e3 (AS 3) originate
-# 192.0.2.0/24; c1, c2 and c3 give it MED 1, 10 and 5 on the way in. e2
-# advertises only after e3's marker 198.18.0.0/24 has come back to it
-# through AS 65000 (see README.md).
+# clients setting next-hop-self; a and b run `bgp deterministic-med`. e2
+# (AS 2) and e3 (AS 3) originate 192.0.2.0/24; c1, c2 and c3 give it MED 1,
+# 10 and 5 on the way in (see README.md).
 #
 #   a  Gi2 -- c1 Gi2   10.0.1.0/30   OSPF cost 1
 #   a  Gi3 -- b  Gi2   10.0.2.0/30   OSPF cost 10
