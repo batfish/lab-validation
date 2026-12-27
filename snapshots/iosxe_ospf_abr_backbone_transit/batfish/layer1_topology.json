@@ -1,0 +1,44 @@
+{
+    "edges": [
+        {
+            "node1": {
+                "hostname": "area0",
+                "interfaceName": "GigabitEthernet2"
+            },
+            "node2": {
+                "hostname": "transit",
+                "interfaceName": "GigabitEthernet2"
+            }
+        },
+        {
+            "node1": {
+                "hostname": "transit",
+                "interfaceName": "GigabitEthernet3"
+            },
+            "node2": {
+                "hostname": "abr1",
+                "interfaceName": "GigabitEthernet2"
+            }
+        },
+        {
+            "node1": {
+                "hostname": "abr1",
+                "interfaceName": "GigabitEthernet3"
+            },
+            "node2": {
+                "hostname": "lan1",
+                "interfaceName": "GigabitEthernet2"
+            }
+        },
+        {
+            "node1": {
+                "hostname": "transit",
+                "interfaceName": "GigabitEthernet4"
+            },
+            "node2": {
+                "hostname": "area2",
+                "interfaceName": "GigabitEthernet2"
+            }
+        }
+    ]
+}

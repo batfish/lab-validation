@@ -1,0 +1,165 @@
+{
+    "vrfs": {
+        "default": {
+            "vrf": "default",
+            "routerId": "10.250.154.12",
+            "asn": "64606",
+            "bgpRouteEntries": {
+                "10.250.153.24/31": {
+                    "address": "10.250.153.24",
+                    "maskLength": 31,
+                    "bgpRoutePaths": [
+                        {
+                            "nextHop": "10.250.153.24",
+                            "reasonNotBestpath": "noReason",
+                            "localPreference": 100,
+                            "weight": 0,
+                            "tag": 0,
+                            "med": 0,
+                            "routeType": {
+                                "stale": false,
+                                "valid": true,
+                                "suppressed": false,
+                                "active": true,
+                                "backup": false,
+                                "ecmpHead": false,
+                                "ecmp": false,
+                                "ecmpContributor": false,
+                                "atomicAggregator": false,
+                                "queued": false,
+                                "luRoute": false,
+                                "sixPeRoute": false,
+                                "ucmp": false,
+                                "origin": "Igp"
+                            },
+                            "peerEntry": {
+                                "peerAddr": "10.250.153.24",
+                                "peerRouterId": "10.250.153.53"
+                            },
+                            "asPathEntry": {
+                                "asPathType": "External",
+                                "asPath": "64603 i"
+                            }
+                        }
+                    ],
+                    "totalPaths": 1
+                },
+                "10.250.153.53/32": {
+                    "address": "10.250.153.53",
+                    "maskLength": 32,
+                    "bgpRoutePaths": [
+                        {
+                            "nextHop": "10.250.153.24",
+                            "reasonNotBestpath": "noReason",
+                            "localPreference": 100,
+                            "weight": 0,
+                            "tag": 0,
+                            "med": 0,
+                            "routeType": {
+                                "stale": false,
+                                "valid": true,
+                                "suppressed": false,
+                                "active": true,
+                                "backup": false,
+                                "ecmpHead": false,
+                                "ecmp": false,
+                                "ecmpContributor": false,
+                                "atomicAggregator": false,
+                                "queued": false,
+                                "luRoute": false,
+                                "sixPeRoute": false,
+                                "ucmp": false,
+                                "origin": "Igp"
+                            },
+                            "peerEntry": {
+                                "peerAddr": "10.250.153.24",
+                                "peerRouterId": "10.250.153.53"
+                            },
+                            "asPathEntry": {
+                                "asPathType": "External",
+                                "asPath": "64603 i"
+                            }
+                        }
+                    ],
+                    "totalPaths": 1
+                },
+                "10.250.153.54/32": {
+                    "address": "10.250.153.54",
+                    "maskLength": 32,
+                    "bgpRoutePaths": [
+                        {
+                            "nextHop": "10.250.153.24",
+                            "reasonNotBestpath": "noReason",
+                            "localPreference": 100,
+                            "weight": 0,
+                            "tag": 0,
+                            "med": 0,
+                            "routeType": {
+                                "stale": false,
+                                "valid": true,
+                                "suppressed": false,
+                                "active": true,
+                                "backup": false,
+                                "ecmpHead": false,
+                                "ecmp": false,
+                                "ecmpContributor": false,
+                                "atomicAggregator": false,
+                                "queued": false,
+                                "luRoute": false,
+                                "sixPeRoute": false,
+                                "ucmp": false,
+                                "origin": "Igp"
+                            },
+                            "peerEntry": {
+                                "peerAddr": "10.250.153.24",
+                                "peerRouterId": "10.250.153.53"
+                            },
+                            "asPathEntry": {
+                                "asPathType": "External",
+                                "asPath": "64603 64699 64604 i"
+                            }
+                        }
+                    ],
+                    "totalPaths": 1
+                },
+                "115.103.155.156/32": {
+                    "address": "115.103.155.156",
+                    "maskLength": 32,
+                    "bgpRoutePaths": [
+                        {
+                            "nextHop": "",
+                            "reasonNotBestpath": "noReason",
+                            "weight": 0,
+                            "tag": 0,
+                            "routeType": {
+                                "stale": false,
+                                "valid": true,
+                                "suppressed": false,
+                                "active": true,
+                                "backup": false,
+                                "ecmpHead": false,
+                                "ecmp": false,
+                                "ecmpContributor": false,
+                                "atomicAggregator": false,
+                                "queued": false,
+                                "luRoute": false,
+                                "sixPeRoute": false,
+                                "ucmp": false,
+                                "origin": "Igp"
+                            },
+                            "peerEntry": {
+                                "peerAddr": "",
+                                "peerRouterId": "10.250.154.12"
+                            },
+                            "asPathEntry": {
+                                "asPathType": "Local",
+                                "asPath": "i"
+                            }
+                        }
+                    ],
+                    "totalPaths": 1
+                }
+            }
+        }
+    }
+}

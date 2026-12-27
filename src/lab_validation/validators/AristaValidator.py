@@ -15,7 +15,10 @@ from lab_validation.parsers.arista.commands.bgp_routes import (
     parse_show_ip_bgp_vrf_all_json,
 )
 from lab_validation.parsers.arista.commands.evpn_routes import parse_show_bgp_evpn_json
-from lab_validation.parsers.arista.commands.interfaces import parse_show_interfaces_json
+from lab_validation.parsers.arista.commands.interfaces import (
+    parse_show_interfaces_json,
+    parse_show_interfaces_switchport_json,
+)
 from lab_validation.parsers.arista.commands.routes import (
     parse_show_ip_route_vrf_all_json,
 )
@@ -106,6 +109,8 @@ class AristaValidator(VendorValidator):
     SHOW_INTERFACES_FILENAME = "show_interfaces_|_json.txt"
     SHOW_INTERFACES_FILENAME_TXT = "show_interfaces_|_json.json"
     SHOW_EVPN_FILENAME = "show_bgp_evpn_|_json.txt"
+    SHOW_SWITCHPORT_FILENAME = "show_interfaces_switchport_|_json.txt"
+    SHOW_SWITCHPORT_FILENAME_TXT = "show_interfaces_switchport_|_json.json"
     SHOW_EVPN_FILENAME_TXT = "show_bgp_evpn_|_json.json"
 
     def __init__(self, device_path: str | Path) -> None:
@@ -142,7 +147,9 @@ class AristaValidator(VendorValidator):
         vni_ifaces: AbstractSet[str],
     ) -> dict[Any, Any]:
         return AristaValidator._compare_all_interfaces(
-            self._parse_interfaces(), batfish_interfaces
+            self._parse_interfaces(),
+            batfish_interfaces,
+            self._parse_switchport_modes(),
         )
 
     def validate_evpn_rib_routes(
@@ -469,10 +476,22 @@ class AristaValidator(VendorValidator):
             interfaces_text = fp.read()
         return parse_show_interfaces_json(interfaces_text)
 
+    def _parse_switchport_modes(self) -> dict[str, str] | None:
+        """Switchport mode per interface, or None if the lab did not collect it."""
+        path = self._first_file(
+            AristaValidator.SHOW_SWITCHPORT_FILENAME,
+            AristaValidator.SHOW_SWITCHPORT_FILENAME_TXT,
+        )
+        if not path.is_file():
+            return None
+        with open(path) as fp:
+            return parse_show_interfaces_switchport_json(fp.read())
+
     @staticmethod
     def _compare_all_interfaces(
         arista_interfaces: Sequence[AristaInterface],
         batfish_interfaces: Sequence[InterfaceProperties],
+        switchport_modes: dict[str, str] | None = None,
     ) -> dict[Any, Any]:
         diffs: dict[Any, Any] = {}
         batfish_index = {i.name.lower(): i for i in batfish_interfaces}
@@ -493,6 +512,16 @@ class AristaValidator(VendorValidator):
                 diffs[name] = f"Missing interface in Batfish: {arista_if}"
                 continue
             diff = AristaValidator._compare_interface(arista_if, batfish_index[name])
+            if switchport_modes is not None:
+                # EOS lists only switchports; any other interface is mode NONE.
+                device_mode = {k.lower(): v for k, v in switchport_modes.items()}.get(
+                    name, "NONE"
+                )
+                batfish_mode = str(batfish_index[name].switchport_mode or "NONE")
+                if batfish_mode.upper() != device_mode:
+                    diff["switchport_mode"] = (
+                        f"Batfish: {batfish_mode}, Arista: {device_mode}"
+                    )
             if diff:
                 diffs[name] = diff
         return diffs

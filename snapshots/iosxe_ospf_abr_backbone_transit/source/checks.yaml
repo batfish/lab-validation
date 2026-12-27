@@ -1,0 +1,81 @@
+# Preconditions for the OSPF lab of batfish/batfish#10616.
+# Every link is up, and each router has the routes that need every adjacency up.
+
+checks:
+  - type: interface_up
+    node: area0
+    interface: GigabitEthernet2
+    description: area0 GigabitEthernet2 up
+  - type: interface_up
+    node: transit
+    interface: GigabitEthernet2
+    description: transit GigabitEthernet2 up
+  - type: interface_up
+    node: transit
+    interface: GigabitEthernet3
+    description: transit GigabitEthernet3 up
+  - type: interface_up
+    node: transit
+    interface: GigabitEthernet4
+    description: transit GigabitEthernet4 up
+  - type: interface_up
+    node: abr1
+    interface: GigabitEthernet2
+    description: abr1 GigabitEthernet2 up
+  - type: interface_up
+    node: abr1
+    interface: GigabitEthernet3
+    description: abr1 GigabitEthernet3 up
+  - type: interface_up
+    node: lan1
+    interface: GigabitEthernet2
+    description: lan1 GigabitEthernet2 up
+  - type: interface_up
+    node: area2
+    interface: GigabitEthernet2
+    description: area2 GigabitEthernet2 up
+  - type: route_exists
+    node: area0
+    table: default
+    prefix: 10.1.255.1/32
+    description: area0 has lan1's Loopback0, an inter-area route abr1 originates into area 0, learned through the ABR transit
+  - type: route_exists
+    node: area0
+    table: default
+    prefix: 10.1.0.0/30
+    description: area0 has the area 1 link abr1-lan1, inter-area through transit
+  - type: route_exists
+    node: area0
+    table: default
+    prefix: 10.2.255.1/32
+    description: area0 has area2's Loopback0, an inter-area route transit originates
+  - type: route_exists
+    node: area0
+    table: default
+    prefix: 10.0.0.4/32
+    description: area0 has abr1's Loopback0, intra-area through transit
+  - type: route_exists
+    node: transit
+    table: default
+    prefix: 10.1.255.1/32
+    description: transit has lan1's Loopback0, inter-area from abr1
+  - type: route_exists
+    node: lan1
+    table: default
+    prefix: 10.0.0.1/32
+    description: lan1 has area0's Loopback0, inter-area from abr1
+  - type: route_exists
+    node: lan1
+    table: default
+    prefix: 10.2.255.1/32
+    description: lan1 has area2's Loopback0, inter-area from abr1
+  - type: route_exists
+    node: area2
+    table: default
+    prefix: 10.1.255.1/32
+    description: area2 has lan1's Loopback0, inter-area from transit
+  - type: route_exists
+    node: area2
+    table: default
+    prefix: 10.0.0.1/32
+    description: area2 has area0's Loopback0, inter-area from transit

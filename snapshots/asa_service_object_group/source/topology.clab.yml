@@ -1,0 +1,37 @@
+# One Cisco ASAv filtering TCP/443 between two Linux hosts with ACLs that
+# name a service object-group in the destination-port position
+# (batfish/batfish#9015).
+#
+# Topology:
+#   h1 ---[eth1]---[GigabitEthernet0/0 "inside"]  asa1
+#   10.10.10.1/24        10.10.10.254/24
+#   h2 ---[eth1]---[GigabitEthernet0/1 "outside"] asa1
+#   10.11.11.1/24        10.11.11.254/24
+#
+# The hosts only give the ASA's data interfaces a link, so that they come
+# up and the ASA has connected routes to both subnets; the ACL decisions
+# are taken from the ASA's own packet-tracer.
+
+name: asa-service-object-group
+
+topology:
+  nodes:
+    asa1:
+      kind: cisco_asav
+      image: vrnetlab/cisco_asav:952-204
+      startup-config: configs/asa1.cfg
+    h1:
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool
+      exec:
+        - ip addr add 10.10.10.1/24 dev eth1
+        - ip route replace 10.11.11.0/24 via 10.10.10.254
+    h2:
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool
+      exec:
+        - ip addr add 10.11.11.1/24 dev eth1
+        - ip route replace 10.10.10.0/24 via 10.11.11.254
+  links:
+    - endpoints: ["asa1:eth1", "h1:eth1"]
+    - endpoints: ["asa1:eth2", "h2:eth1"]

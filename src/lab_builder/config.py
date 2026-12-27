@@ -156,6 +156,7 @@ ARISTA_CEOS = VendorProfile(
     show_commands=[
         "show running-config",
         "show interfaces | json",
+        "show interfaces switchport | json",
         "show ip route vrf all | json",
         "show ip bgp vrf all | json",
         "show ip bgp neighbors vrf all | json",
@@ -271,6 +272,11 @@ CISCO_N9KV = VendorProfile(
         "show isis adjacency",
         "show version",
         "show vrf",
+        # EVPN routes (NxosValidator.validate_evpn_rib_routes) and the
+        # per-VNI ingress replication list, i.e. the VTEPs each L2 VNI floods
+        # BUM traffic to (NxosValidator.validate_vxlan_vni_properties).
+        "show bgp l2vpn evpn",
+        "show nve vni ingress-replication",
     ],
     config_command="show running-config",
     boot_timeout_seconds=900,

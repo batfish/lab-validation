@@ -1,0 +1,29 @@
+{
+  "asa1": [
+    {
+      "filter": "ACL-IN",
+      "headers": {"srcIps": "10.10.10.1", "dstIps": "10.11.11.1", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "443"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "ACL-IN",
+      "headers": {"srcIps": "10.10.10.1", "dstIps": "10.11.11.1", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "80"},
+      "action": "DENY"
+    },
+    {
+      "filter": "ACL-PLAIN",
+      "headers": {"srcIps": "10.10.10.1", "dstIps": "10.11.11.1", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "443"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "ACL-DENY",
+      "headers": {"srcIps": "10.11.11.1", "dstIps": "10.10.10.1", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "443"},
+      "action": "DENY"
+    },
+    {
+      "filter": "ACL-DENY",
+      "headers": {"srcIps": "10.11.11.1", "dstIps": "10.10.10.1", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "80"},
+      "action": "PERMIT"
+    }
+  ]
+}

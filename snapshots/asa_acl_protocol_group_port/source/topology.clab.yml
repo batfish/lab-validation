@@ -1,0 +1,46 @@
+# Two FRR routers with a Cisco ASAv between them. r1 and r2 run two eBGP
+# multihop sessions that cross the ASA. The only permit on the ASA's inside
+# interface for each session's peer address is an ACL line whose protocol
+# comes from a protocol object-group (tcp and udp) and that also names a
+# destination port:
+#
+#   session A  10.0.1.1 -> 10.0.2.1  permit object-group TCPUDP ... eq domain
+#   session B  10.0.9.1 -> 10.0.9.2  permit object-group TCPUDP ... eq bgp
+#
+# The device permits session B and denies session A, whose TCP/179 is not
+# port 53.
+#
+#   r1 eth1 -- asa eth1 (GigabitEthernet0/0, inside)   10.0.1.0/24
+#   r2 eth1 -- asa eth2 (GigabitEthernet0/1, outside)  10.0.2.0/24
+#
+# r1 advertises 198.51.100.0/24 only over session A and 203.0.113.0/24 only
+# over session B. The README says what each router learns.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: asa-acl-protocol-group-port
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+    asa:
+      kind: cisco_asav
+      image: vrnetlab/cisco_asav:952-204
+      startup-config: configs/asa.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "asa:eth1"]
+      mtu: 1500
+    - endpoints: ["r2:eth1", "asa:eth2"]
+      mtu: 1500

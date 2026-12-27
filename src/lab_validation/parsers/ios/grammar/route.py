@@ -122,6 +122,7 @@ def _v4_route() -> ParserElement:
                     Literal("O"),
                     Literal("S"),
                     Literal("D"),
+                    Literal("i"),
                 ]
             )
         ).set_results_name("protocol")
@@ -138,6 +139,9 @@ def _v4_route() -> ParserElement:
             )
         ).set_results_name("ospf_extensions")
         + Optional(MatchFirst([Literal("EX")])).set_results_name("eigrp_extensions")
+        + Optional(MatchFirst([Literal("L1"), Literal("L2")])).set_results_name(
+            "isis_extensions"
+        )
         + Optional(MatchFirst([prefix, ip])).set_results_name("network")
         + MatchFirst(
             [

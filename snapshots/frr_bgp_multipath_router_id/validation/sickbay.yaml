@@ -1,0 +1,14 @@
+entries:
+  # r1 has two iBGP paths for 192.0.2.0/26, from r2 (AS path 64496, router ID
+  # 10.255.0.30) and r3 (AS path 64497, router ID 10.255.0.10). FRR selects r3
+  # by router ID. Batfish treats the two paths as tied because their AS paths
+  # are not multipath-equivalent, keeps the path from r2, which it processes
+  # first, and never compares router IDs.
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10536
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10536

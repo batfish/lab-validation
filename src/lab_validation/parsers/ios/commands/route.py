@@ -24,6 +24,10 @@ _protocols = {
     # EIGRP keywords
     "D": "eigrp",
     "EX": "eigrpEX",
+    # IS-IS keywords: "i L1" and "i L2" carry the route's level.
+    "i": "isis",
+    "L1": "isisL1",
+    "L2": "isisL2",
 }
 
 _IPv4_PATTERN = re.compile(r"\d+\.\d+\.\d+\.\d+")
@@ -146,4 +150,6 @@ def _get_protocol(parsed_route: ParseResults) -> str:
             return "ospfIS"
     if protocol == "eigrp" and "eigrp_extensions" in parsed_route:
         return _protocols[parsed_route["eigrp_extensions"]]
+    if protocol == "isis" and "isis_extensions" in parsed_route:
+        return _protocols[parsed_route["isis_extensions"]]
     return protocol

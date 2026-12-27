@@ -1,0 +1,39 @@
+# Preconditions: the sessions are up and r3 has both of r1's prefixes.
+# The AS paths themselves are what the lab records.
+
+checks:
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 link to r1 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet3
+    description: r2 link to r3 up
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 3.0.0.3
+    description: r2 eBGP to r1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 4.0.0.3
+    description: r2 eBGP to r3
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 4.0.0.2
+    description: r3 eBGP to r2
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 100.0.0.0/8
+    description: r2 has r1's all-private-path prefix
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 100.0.0.0/8
+    description: r3 has r1's all-private-path prefix
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 198.51.100.0/24
+    description: r3 has r1's mixed private/public-path prefix

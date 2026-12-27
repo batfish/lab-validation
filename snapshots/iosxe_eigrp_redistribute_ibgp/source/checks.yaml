@@ -1,0 +1,38 @@
+# Preconditions for iosxe_eigrp_redistribute_ibgp.
+#
+# There is no check type for an EIGRP adjacency; dev3 holding dev4's
+# 10.0.45.0/24 stands for it. dev2 holding 10.0.45.0/24 and 10.0.34.0/24
+# is dev3's `redistribute eigrp 1` reaching dev2 over iBGP.
+
+checks:
+  - type: interface_up
+    node: dev3
+    interface: GigabitEthernet2
+    description: dev3 link to dev2 up
+  - type: interface_up
+    node: dev3
+    interface: GigabitEthernet3
+    description: dev3 link to dev4 up
+  - type: bgp_peer_established
+    node: dev2
+    neighbor: 10.0.23.3
+    description: dev2 iBGP to dev3
+  - type: bgp_peer_established
+    node: dev3
+    neighbor: 10.0.23.2
+    description: dev3 iBGP to dev2
+  - type: route_exists
+    node: dev3
+    table: default
+    prefix: 10.0.45.0/24
+    description: dev3 learned dev4's 10.0.45.0/24 by EIGRP
+  - type: route_exists
+    node: dev2
+    table: default
+    prefix: 10.0.45.0/24
+    description: dev2 learned 10.0.45.0/24 over iBGP from dev3's redistribute eigrp 1
+  - type: route_exists
+    node: dev2
+    table: default
+    prefix: 10.0.34.0/24
+    description: dev2 learned 10.0.34.0/24 (dev3's EIGRP-enabled connected link) over iBGP

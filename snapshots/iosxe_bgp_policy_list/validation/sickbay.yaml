@@ -1,0 +1,13 @@
+# Batfish does not model `ip policy-list` on IOS: it ignores the block and
+# the route-map's `match policy-list ONE`, so FROM_R2 permit 10 matches
+# every route and Batfish predicts r1 installs 192.168.3.0/24, which the
+# device rejects.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8761
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8761

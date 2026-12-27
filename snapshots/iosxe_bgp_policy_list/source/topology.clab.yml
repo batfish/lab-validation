@@ -1,0 +1,26 @@
+# Two-router Cisco IOS-XE (CSR1000v) lab for `ip policy-list`.
+#
+# Topology:
+#   r1 ---[GigabitEthernet2]---[GigabitEthernet2]--- r2
+#     link: 10.0.12.1/24                       link: 10.0.12.2/24
+#     AS 65001                                 AS 65002
+#
+# r2 advertises 192.168.2.0/24 and 192.168.3.0/24 over eBGP. r1's inbound
+# route-map matches a policy-list whose prefix list permits only
+# 192.168.2.0/24, so r1 installs that prefix and not 192.168.3.0/24.
+
+name: iosxe-bgp-policy-list
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

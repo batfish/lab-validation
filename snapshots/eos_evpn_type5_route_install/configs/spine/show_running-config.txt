@@ -1,0 +1,78 @@
+! Command: show running-config
+! device: spine (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$h5YtmvkEL/xL/87/$.YBm5tYzkytVeS.x98IpO73eA7IVfobwuw6aP7OuIKMMHT5OyPEqLa34zt/kB1brCiCNubaoIvjkBQLeDQ3DM.
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname spine
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   description leaf1
+   no switchport
+   ip address 10.250.155.32/31
+!
+interface Ethernet2
+   description leaf2
+   no switchport
+   ip address 10.250.155.48/31
+!
+interface Loopback0
+   description EVPN Loopback
+   ip address 10.250.154.254/32
+!
+interface Management0
+   ip address 172.20.20.4/24
+   ipv6 address 3fff:172:20:20::4/64
+!
+ip routing
+!
+ip prefix-list loopback
+   seq 10 permit 10.250.154.0/24 eq 32
+!
+route-map loopback permit 10
+   description Advertising connected loopbacks
+   match ip address prefix-list loopback
+!
+router bgp 64699
+   router-id 10.250.154.254
+   maximum-paths 20 ecmp 20
+   neighbor LEAF_EVPN peer group
+   neighbor LEAF_EVPN next-hop-unchanged
+   neighbor LEAF_EVPN update-source Loopback0
+   neighbor LEAF_EVPN ebgp-multihop 3
+   neighbor LEAF_EVPN send-community extended
+   neighbor LEAF_EVPN maximum-routes 12000
+   neighbor LEAF_UNDERLAY peer group
+   neighbor LEAF_UNDERLAY allowas-in 3
+   neighbor LEAF_UNDERLAY send-community extended
+   neighbor LEAF_UNDERLAY maximum-routes 12000
+   neighbor 10.250.154.5 peer group LEAF_EVPN
+   neighbor 10.250.154.5 remote-as 64603
+   neighbor 10.250.154.7 peer group LEAF_EVPN
+   neighbor 10.250.154.7 remote-as 64604
+   neighbor 10.250.155.33 peer group LEAF_UNDERLAY
+   neighbor 10.250.155.33 remote-as 64603
+   neighbor 10.250.155.49 peer group LEAF_UNDERLAY
+   neighbor 10.250.155.49 remote-as 64604
+   redistribute connected route-map loopback
+   !
+   address-family evpn
+      neighbor LEAF_EVPN activate
+   !
+   address-family ipv4
+      no neighbor LEAF_EVPN activate
+!
+end

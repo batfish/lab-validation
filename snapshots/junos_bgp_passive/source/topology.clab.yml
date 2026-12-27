@@ -1,0 +1,28 @@
+# Junos BGP `passive`: a neighbor that accepts sessions but never opens one.
+# See README.md and batfish/batfish#10671.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   eBGP 64501 -- 64502, passive on both ends
+#   r1 eth2 -- r3 eth1   10.0.13.0/31   eBGP 64501 -- 64503, passive on r1 only
+#
+# r3 also sets `system default-address-selection` and has lo0 3.3.3.3/32.
+
+name: junos-bgp-passive
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+    r3:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth1"]

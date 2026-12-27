@@ -1,0 +1,9 @@
+entries:
+  # r2 matches 10.1.1.0/24 (communities 0:1 0:12) against
+  # "ip community-list 100 permit ^[0-1]:[1]+ [0-1]:[1-2]+$" and sets
+  # local-preference 200. Batfish drops the space from the regex, so the
+  # route misses route-map FROM_R1 seq 10 and keeps local-preference 100.
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8719

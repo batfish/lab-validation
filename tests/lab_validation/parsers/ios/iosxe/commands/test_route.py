@@ -244,3 +244,21 @@ B        192.168.123.2 [20/0] via 10.12.11.1, 00:42:30""",
         vrf="vrf4",
     )
     assert [r.source_vrf for r in records] == ["vrf3", None]
+
+
+def test_parse_isis_routes() -> None:
+    """IS-IS routes carry their level (L1, L2) after the 'i' code."""
+    input_text = """
+    i*L2  0.0.0.0/0 [115/10] via 10.0.12.2, 00:00:12, GigabitEthernet2
+    10.0.0.0/8 is variably subnetted, 3 subnets, 2 masks
+    i L1     10.254.0.2/32 [115/20] via 10.1.12.2, 00:00:53, GigabitEthernet3
+    i L2     10.255.0.2/32 [115/20] via 10.0.12.2, 00:00:59, GigabitEthernet2"""
+
+    records: Sequence[IosIpRoute] = _parse_route_table_only(input_text)
+    assert [
+        (r.network, r.protocol, r.next_hop_ip, r.admin, r.metric) for r in records
+    ] == [
+        ("0.0.0.0/0", "isisL2", "10.0.12.2", 115, 10),
+        ("10.254.0.2/32", "isisL1", "10.1.12.2", 115, 20),
+        ("10.255.0.2/32", "isisL2", "10.0.12.2", 115, 20),
+    ]

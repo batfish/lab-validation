@@ -1,0 +1,18 @@
+# The r1--r3 session (r1 passive, r3 active) must be Established and carry
+# each side's loopback. The r1--r2 session (passive on both ends) stays
+# down by design and has no check.
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.1
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.0.13.0
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 3.3.3.3/32
+  - type: route_exists
+    node: r3
+    table: inet.0
+    prefix: 1.1.1.1/32

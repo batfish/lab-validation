@@ -1,0 +1,27 @@
+# Expected failures for the EVPN Type-5 route-install lab.
+#
+# The behavior batfish/batfish#8832 reported, a Type-5 route in the
+# receiving leaf's EVPN RIB but not in its VRF route table, does not
+# occur: leaf2's main RIB, BGP RIB and EVPN RIB (route target included)
+# match the device.
+#
+# leaf1 shows a different gap. On the device, leaf1's VRF PROD keeps
+# 115.103.155.156/32 from its eBGP neighbor xcon (next hop 10.250.153.25)
+# and advertises it as a Type-5 route with RD 10.250.154.5:10000. In
+# Batfish, leaf1 still advertises that Type-5 route (the spine and leaf2
+# have it), but the route is in neither leaf1's PROD BGP and main RIBs
+# nor its EVPN RIB. The VRF both imports and exports route target
+# 10000:10000; without the import, Batfish keeps the route.
+entries:
+  - hostname: "leaf1"
+    test_name: test_main_rib_routes
+    skip:
+      reason: "Arista EOS VRF that imports and exports the same EVPN route target loses the route it learned from a VRF eBGP neighbor in Batfish; the device keeps it (115.103.155.156/32 in PROD via xcon)"
+  - hostname: "leaf1"
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "Arista EOS VRF that imports and exports the same EVPN route target loses the route it learned from a VRF eBGP neighbor in Batfish; the device keeps it (115.103.155.156/32 in PROD via xcon)"
+  - hostname: "leaf1"
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: "Arista EOS VRF that imports and exports the same EVPN route target loses the route it learned from a VRF eBGP neighbor in Batfish, and with it the local Type-5 route the device has (115.103.155.156/32, RD 10.250.154.5:10000)"

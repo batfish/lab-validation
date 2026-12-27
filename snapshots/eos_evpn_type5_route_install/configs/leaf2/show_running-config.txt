@@ -1,0 +1,92 @@
+! Command: show running-config
+! device: leaf2 (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$Cfu43VbXKR9Pt8UX$YFwNf04ogobPscl9AbHRdFBqWTYAn5UK1F48FGKitJYt6HcMnXhDxYupChsF7NYgX5ODtNkHgoPOkeBTy6TFx.
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname leaf2
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vrf instance PROD
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   description spine
+   no switchport
+   ip address 10.250.155.49/31
+!
+interface Loopback0
+   description EVPN Loopback
+   ip address 10.250.154.7/32
+!
+interface Loopback1
+   description VXLAN Loopback (Local VTEP)
+   ip address 10.250.152.7/32
+   ip address 10.250.152.254/32 secondary
+!
+interface Loopback2
+   description PROD tenant loopback
+   vrf PROD
+   ip address 10.250.153.54/32
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+interface Vxlan1
+   vxlan source-interface Loopback1
+   vxlan udp-port 4789
+   vxlan vrf PROD vni 10000
+!
+ip routing
+ip routing vrf PROD
+!
+ip prefix-list loopback
+   seq 10 permit 10.250.154.0/24 eq 32
+   seq 20 permit 10.250.152.0/24 eq 32
+!
+route-map loopback permit 10
+   description Advertising connected loopbacks
+   match ip address prefix-list loopback
+!
+router bgp 64604
+   router-id 10.250.154.7
+   maximum-paths 20 ecmp 20
+   neighbor SPINE_EVPN peer group
+   neighbor SPINE_EVPN remote-as 64699
+   neighbor SPINE_EVPN update-source Loopback0
+   neighbor SPINE_EVPN ebgp-multihop 3
+   neighbor SPINE_EVPN send-community extended
+   neighbor SPINE_EVPN maximum-routes 12000
+   neighbor SPINE_UNDERLAY peer group
+   neighbor SPINE_UNDERLAY remote-as 64699
+   neighbor SPINE_UNDERLAY allowas-in 1
+   neighbor SPINE_UNDERLAY maximum-routes 12000
+   neighbor 10.250.154.254 peer group SPINE_EVPN
+   neighbor 10.250.155.48 peer group SPINE_UNDERLAY
+   redistribute connected route-map loopback
+   !
+   address-family evpn
+      neighbor SPINE_EVPN activate
+   !
+   address-family ipv4
+      no neighbor SPINE_EVPN activate
+   !
+   vrf PROD
+      rd 10.250.154.7:10000
+      route-target import evpn 10000:10000
+      route-target export evpn 10000:10000
+      redistribute connected
+!
+end

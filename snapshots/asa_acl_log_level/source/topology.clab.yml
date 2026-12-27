@@ -1,0 +1,41 @@
+# One Cisco ASAv between two FRR routers.
+#
+#   r1 eth1 -- asa1 eth1 (GigabitEthernet0/0, nameif r1)   10.0.1.0/30
+#   asa1 eth2 (GigabitEthernet0/1, nameif r2) -- r2 eth1   10.0.2.0/30
+#
+# r1 (AS 65001) and r2 (AS 65002) run twelve multihop eBGP sessions
+# through asa1, session i between loopbacks 10.255.1.i and 10.255.2.i.
+# Over session i, r1 sends only 10.1.i.0/24. asa1 does not run BGP: its
+# inbound access-lists FROM_R1 and FROM_R2 deny TCP between the two
+# loopbacks of sessions 1 to 11, each on a line with a different form of
+# the `log` option, and permit everything else. Session 12 is the
+# control. The README says which sessions come up.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: asa-acl-log-level
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    asa1:
+      kind: cisco_asav
+      image: vrnetlab/cisco_asav:952-204
+      startup-config: configs/asa1.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["r1:eth1", "asa1:eth1"]
+      mtu: 1500
+    - endpoints: ["asa1:eth2", "r2:eth1"]
+      mtu: 1500

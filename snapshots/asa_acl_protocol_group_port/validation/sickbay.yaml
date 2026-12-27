@@ -1,0 +1,12 @@
+# Batfish ignores the destination port on an ASA ACL line whose protocol is a
+# protocol object-group, so it permits session A's TCP/179 that the ASA denies
+# and predicts 198.51.100.0/24 on r2, which r2 does not learn.
+entries:
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5984
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5984

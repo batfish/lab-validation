@@ -1,0 +1,20 @@
+checks:
+  # Session 12 matches only the final `permit ip any any` of asa1's
+  # access-lists FROM_R1 and FROM_R2, so it comes up and r2 learns
+  # 10.1.12.0/24 over it. r2 resolves next hop 10.255.1.12 through asa1
+  # (10.0.2.1), and FRR lists both as active.
+  - type: bgp_peer_established
+    description: control session, permitted by asa1
+    node: r1
+    neighbor: 10.255.2.12
+  - type: route_next_hops
+    description: control route, learned over the permitted session
+    node: r2
+    table: default
+    prefix: 10.1.12.0/24
+    next_hops: [10.0.2.1, 10.255.1.12]
+  # No check type asserts that a BGP session is down or that a prefix is
+  # absent. The collected BGP summaries and tables of r1 and r2 show that
+  # sessions 1 to 11, each denied by a line with a different `log`
+  # option, are not established and that r2 has none of 10.1.1.0/24 to
+  # 10.1.11.0/24.

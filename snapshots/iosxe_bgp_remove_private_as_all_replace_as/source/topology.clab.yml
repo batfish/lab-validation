@@ -1,0 +1,31 @@
+# Three Cisco IOS-XE (CSR1000v) routers in a line for
+# `neighbor X remove-private-as all replace-as` on a confederation
+# member's eBGP session to a peer outside the confederation
+# (batfish/batfish#9876).
+#
+#   r1 Gi2 3.0.0.3/8 --- 3.0.0.2/8 Gi2 r2 Gi3 4.0.0.2/8 --- 4.0.0.3/8 Gi2 r3
+#   AS 65004 (private)    sub-AS 1, confederation 64512     AS 64515
+#
+# r1 originates two prefixes; r2 sends them to r3 with
+# remove-private-as all replace-as. See README.md.
+
+name: iosxe-bgp-remove-private-as-all-replace-as
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+    r3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r2:eth2", "r3:eth1"]

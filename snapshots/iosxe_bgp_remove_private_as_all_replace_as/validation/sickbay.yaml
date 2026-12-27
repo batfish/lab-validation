@@ -1,0 +1,11 @@
+entries:
+  # batfish/batfish#9876: r2 sends to r3 with
+  # `neighbor 4.0.0.3 remove-private-as all replace-as`. IOS replaces
+  # every private ASN with r2's AS (the confederation ID 64512), so r3
+  # receives 100.0.0.0/8 as `64512 64512` and 198.51.100.0/24 as
+  # `64512 64512 200 64512`. Batfish does not parse the line and gives
+  # `64512 65004` and `64512 65004 200 65005`.
+  - hostname: r3
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "https://github.com/batfish/batfish/issues/9876"

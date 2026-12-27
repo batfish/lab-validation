@@ -1,0 +1,51 @@
+# Arista cEOS lab: an EVPN Type-5 route that one leaf learns from a
+# non-EVPN eBGP neighbor in a VRF, carried through an eBGP spine to a
+# leaf that has no BGP neighbor in that VRF. Reference: batfish/batfish#8832.
+#
+#                        spine (AS 64699)
+#                   Lo0 10.250.154.254/32
+#            Et1 10.250.155.32/31   Et2 10.250.155.48/31
+#               /                          \
+#   Et1 10.250.155.33/31               Et1 10.250.155.49/31
+#   leaf1 (AS 64603)                    leaf2 (AS 64604)
+#   Lo0 10.250.154.5 (EVPN peering)     Lo0 10.250.154.7 (EVPN peering)
+#   Lo1 10.250.152.5 (VTEP)             Lo1 10.250.152.7 (VTEP)
+#       + 10.250.152.254 secondary          + 10.250.152.254 secondary
+#   vrf PROD, L3VNI 10000               vrf PROD, L3VNI 10000
+#   Et2 10.250.153.24/31 (PROD)         Lo2 10.250.153.54/32 (PROD)
+#   Lo2 10.250.153.53/32 (PROD)
+#        |
+#   Et1 10.250.153.25/31
+#   xcon (AS 64606), no EVPN
+#   Lo1 115.103.155.156/32, announced in BGP
+#
+# The spine carries the IPv4 underlay and is the EVPN route server for
+# both leaves (eBGP multihop over Loopback0, next-hop-unchanged). Every
+# EVPN session sends extended communities with `send-community extended`
+# alone.
+
+name: eos-evpn-type5-route-install
+
+topology:
+  nodes:
+    spine:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/spine.cfg
+    leaf1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/leaf1.cfg
+    leaf2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/leaf2.cfg
+    xcon:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/xcon.cfg
+
+  links:
+    - endpoints: ["spine:eth1", "leaf1:eth1"]
+    - endpoints: ["spine:eth2", "leaf2:eth1"]
+    - endpoints: ["leaf1:eth2", "xcon:eth1"]

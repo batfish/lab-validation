@@ -1,0 +1,26 @@
+# Two-router Cisco IOS-XE (CSR1000v) lab for batfish/batfish#8719:
+# an expanded community-list regex with a literal space.
+#
+#   r1 ---[GigabitEthernet2]---[GigabitEthernet2]--- r2
+#   AS 65001  10.0.12.1/24              10.0.12.2/24  AS 65002
+#
+# r1 advertises 10.1.1.0/24 and 10.1.2.0/24 with communities 0:1 0:12.
+# r2's inbound route-map sets local-preference from community-list
+# matches: 200 on 10.1.1.0/24 if the space regex matches, 150 on
+# 10.1.2.0/24 if the underscore regex matches.
+
+name: iosxe-community-list-regex-space
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

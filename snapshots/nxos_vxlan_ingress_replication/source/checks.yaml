@@ -1,0 +1,21 @@
+# Preconditions for the NX-OS VXLAN ingress replication lab. The VTEPs reach
+# each other's loopback over a static route, and the l2vpn evpn session over
+# which nx1 sends its IMET routes to nx2 must be up.
+
+checks:
+  - type: route_exists
+    node: nx1
+    table: default
+    prefix: 2.2.2.2/32
+    description: nx1 reaches nx2's VTEP address
+  - type: route_exists
+    node: nx2
+    table: default
+    prefix: 1.1.1.1/32
+    description: nx2 reaches nx1's VTEP address
+  - type: bgp_peer_established
+    node: nx1
+    neighbor: 2.2.2.2
+  - type: bgp_peer_established
+    node: nx2
+    neighbor: 1.1.1.1
