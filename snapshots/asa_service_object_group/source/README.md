@@ -37,12 +37,9 @@ packet-tracer, which `checks.yaml` runs for each packet below, reports:
 
 ## What Batfish does
 
-Batfish reports each ACL line that names the object-group as "This syntax is
-unrecognized" and drops the whole line. So `ACL-IN` denies tcp/443 (no line
-matches) and `ACL-DENY` permits it by `permit ip any any`: the opposite of
-the device in both cases. The inline `eq https` line and the tcp/80 packets
-agree with the device. `test_filter_matches` on `asa1` is an expected
-failure for batfish/batfish#9015.
+Batfish once reported each ACL line that names the object-group as "This
+syntax is unrecognized" and dropped the whole line, so `ACL-IN` denied
+tcp/443 and `ACL-DENY` permitted it (batfish/batfish#9015).
 
 The report in batfish/batfish#9015 writes `port-object-group eq 443`. ASA
 9.5 rejects that keyword (`% Invalid input detected`); `port-object` is the
