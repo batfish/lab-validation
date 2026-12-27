@@ -118,12 +118,3 @@ collected `show vrf` and `show ip route vrf clab-mgmt`.
 routes r1 accepts present in r1's routing table. No check type tests that
 a route is absent, so the absence of the twelve rejected routes is recorded
 only in the collected output.
-
-## Batfish
-
-Batfish does not model `ip policy-list` on IOS (batfish/batfish#8761). It
-reports the `match` lines under `ip policy-list` as unrecognized syntax,
-so every `match policy-list` matches every route. It predicts that r1
-accepts all 27 prefixes, each with the local preference of the clause its
-other match line selects (200 to 280). `validation/sickbay.yaml` records the failures this
-causes on r1.
