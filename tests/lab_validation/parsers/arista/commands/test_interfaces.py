@@ -58,3 +58,22 @@ def test_parse_show_interfaces_json() -> None:
         ),
         AristaInterface(name="Ethernet1", mtu=1514, bandwidth=1, line=False),
     ]
+
+
+def test_parse_show_interfaces_switchport_json() -> None:
+    from lab_validation.parsers.arista.commands.interfaces import (
+        parse_show_interfaces_switchport_json,
+    )
+
+    text = """
+    {"switchports": {
+        "Ethernet1": {"enabled": true, "switchportInfo": {"mode": "access"}},
+        "Port-Channel1": {"enabled": true, "switchportInfo": {"mode": "trunk"}},
+        "Ethernet3": {"enabled": true, "switchportInfo": {"mode": "dot1qTunnel"}}
+    }}
+    """
+    assert parse_show_interfaces_switchport_json(text) == {
+        "Ethernet1": "ACCESS",
+        "Port-Channel1": "TRUNK",
+        "Ethernet3": "DOT1Q_TUNNEL",
+    }
