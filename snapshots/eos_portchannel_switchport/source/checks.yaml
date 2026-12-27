@@ -1,0 +1,55 @@
+# Preconditions for the port-channel switchport lab: both members and the
+# port-channel are up, both eBGP sessions (one per VLAN of the trunk) are
+# established, and each switch has the other's loopback.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: Port-Channel1
+    description: "r1 Port-Channel1 up"
+  - type: interface_up
+    node: r2
+    interface: Port-Channel1
+    description: "r2 Port-Channel1 up"
+  - type: interface_up
+    node: r1
+    interface: Ethernet1
+    description: "r1 Ethernet1 up"
+  - type: interface_up
+    node: r1
+    interface: Ethernet2
+    description: "r1 Ethernet2 up"
+  - type: interface_up
+    node: r2
+    interface: Ethernet1
+    description: "r2 Ethernet1 up"
+  - type: interface_up
+    node: r2
+    interface: Ethernet2
+    description: "r2 Ethernet2 up"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.10.2
+    description: "r1 -> r2 eBGP over VLAN 10"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.20.2
+    description: "r1 -> r2 eBGP over VLAN 20"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.10.1
+    description: "r2 -> r1 eBGP over VLAN 10"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.20.1
+    description: "r2 -> r1 eBGP over VLAN 20"
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 2.2.2.2/32
+    description: "r2 loopback learned on r1"
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 1.1.1.1/32
+    description: "r1 loopback learned on r2"

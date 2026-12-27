@@ -1,0 +1,25 @@
+# Two cEOS switches joined by a two-member LACP port-channel that is an
+# 802.1Q trunk for VLANs 10 and 20. See README.md.
+#
+#   r1 Ethernet1 --- r2 Ethernet1   (channel-group 1 mode active)
+#   r1 Ethernet2 --- r2 Ethernet2   (channel-group 1 mode active)
+#
+# One eBGP session runs over each VLAN's SVI, so both VLANs must cross
+# the trunk for the lab to come up.
+
+name: ceos-portchannel-switchport
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
