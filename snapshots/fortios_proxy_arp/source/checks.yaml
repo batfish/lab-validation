@@ -1,0 +1,31 @@
+# Preconditions for the FortiOS proxy-ARP lab. h2's session with fgt
+# stays down on the device by design (see README.md), so it has no check
+# here; h3's session with the same loopback must be up.
+
+checks:
+  - type: interface_up
+    node: fgt
+    interface: port2
+    description: fgt link to h2 up
+  - type: interface_up
+    node: fgt
+    interface: port3
+    description: fgt link to h3 up
+  - type: bgp_peer_established
+    node: fgt
+    neighbor: 10.0.3.2
+    description: fgt iBGP to h3
+  - type: bgp_peer_established
+    node: h3
+    neighbor: 10.255.0.1
+    description: h3 iBGP to the fgt loopback
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 203.0.113.0/24
+    description: fgt learned h3 prefix over iBGP
+  - type: route_exists
+    node: h3
+    table: default
+    prefix: 192.0.2.0/24
+    description: h3 learned fgt prefix over iBGP
