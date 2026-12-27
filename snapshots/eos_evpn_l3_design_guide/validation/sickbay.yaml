@@ -2,15 +2,11 @@ entries:
   - hostname: ".*"
     test_name: test_evpn_rib_routes
     skip:
-      reason: VTEP address on the device vs the peering address in Batfish as next hop of received IMET routes, https://github.com/batfish/lab-validation/issues/328; one IMET route per VLAN of a vlan-aware bundle on the device vs one per RD in Batfish, https://github.com/batfish/lab-validation/issues/329; Type-5 paths for MLAG iBGP VRF routes that Batfish lacks, https://github.com/batfish/lab-validation/issues/1
-  - hostname: ".*"
+      reason: VTEP address on the device vs the peering address in Batfish as next hop of received IMET routes, https://github.com/batfish/lab-validation/issues/328; one IMET route per VLAN of a vlan-aware bundle on the device vs one per RD in Batfish, https://github.com/batfish/lab-validation/issues/329; Type-5 routes for non-best MLAG iBGP VRF paths that Batfish lacks, https://github.com/batfish/lab-validation/issues/404
+  - hostname: "DC1-SPINE.|DC1-LEAF.*|DC1-SVC3."
     test_name: test_bgp_rib_routes
     skip:
-      reason: inactive ECMP paths with no Batfish match, https://github.com/batfish/lab-validation/issues/326; active MLAG iBGP VRF paths that Batfish lacks, https://github.com/batfish/lab-validation/issues/1
-  - hostname: "DC1-LEAF2[AB]|DC1-SVC3[AB]|DC1-BL1[AB]"
-    test_name: test_main_rib_routes
-    skip:
-      reason: MLAG iBGP VRF routes that Batfish lacks, https://github.com/batfish/lab-validation/issues/1
+      reason: inactive ECMP paths with no Batfish match, https://github.com/batfish/lab-validation/issues/326
   - hostname: "DC1-LEAF2[AB]|DC1-SVC3[AB]"
     test_name: test_interface_properties
     skip:
