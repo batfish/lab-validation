@@ -15,6 +15,9 @@ from pybatfish.datamodel.route import (
 from lab_validation.parsers.nxos.commands.bgp_route import parse_show_ip_bgp_all
 from lab_validation.parsers.nxos.commands.evpn_routes import parse_show_bgp_l2vpn_evpn
 from lab_validation.parsers.nxos.commands.interfaces import parse_show_interface
+from lab_validation.parsers.nxos.commands.nve import (
+    parse_show_nve_vni_ingress_replication,
+)
 from lab_validation.parsers.nxos.commands.routes import parse_show_ip_route_vrf_all
 from lab_validation.parsers.nxos.models.interfaces import NxosInterface
 from lab_validation.parsers.nxos.models.routes import (
@@ -34,6 +37,7 @@ from lab_validation.validators.batfish_models.runtime_data import (
     InterfaceRuntimeData,
     NodeRuntimeData,
 )
+from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
 
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
@@ -243,6 +247,60 @@ class NxosValidator(VendorValidator):
         else:
             raise ValueError("Unsupported next hop " + repr(next_hop))
         return cost
+
+    def validate_vxlan_vni_properties(
+        self, vnis: Sequence[VxlanVniProperties]
+    ) -> dict[Any, Any] | None:
+        """Compares each L2 VNI's flood list with `show nve vni ingress-replication`.
+
+        None (the test skips) when that output was not collected or holds no
+        table, as on a device without `feature nv overlay`.
+        """
+        path = self.device_path / "show_nve_vni_ingress-replication.txt"
+        if not path.is_file():
+            return None
+        device_vnis = parse_show_nve_vni_ingress_replication(path.read_text())
+        if device_vnis is None:
+            return None
+        return NxosValidator._validate_vxlan_vni_properties(
+            {v.vni: frozenset(v.replication_list) for v in device_vnis}, vnis
+        )
+
+    @staticmethod
+    def _validate_vxlan_vni_properties(
+        device_flood_lists: dict[int, frozenset[str]],
+        vnis: Sequence[VxlanVniProperties],
+    ) -> dict[Any, Any]:
+        """Failures keyed by VNI.
+
+        The device lists every VNI that uses ingress replication, with the
+        VTEPs it replicates to (possibly none). A VNI it does not list does
+        not use ingress replication, so Batfish should flood it to no VTEP.
+        """
+        batfish = {v.vni: v for v in vnis}
+        failures: dict[Any, Any] = {}
+        for vni, device_list in sorted(device_flood_lists.items()):
+            bf_vni = batfish.get(vni)
+            if bf_vni is None:
+                failures[vni] = "VNI missing in Batfish"
+                continue
+            if bf_vni.vtep_flood_list is None:
+                failures[vni] = {
+                    "device": sorted(device_list),
+                    "batfish": f"multicast group {bf_vni.multicast_group}",
+                }
+            elif bf_vni.vtep_flood_list != device_list:
+                failures[vni] = {
+                    "device": sorted(device_list),
+                    "batfish": sorted(bf_vni.vtep_flood_list),
+                }
+        for vni, bf_vni in sorted(batfish.items()):
+            if vni not in device_flood_lists and bf_vni.vtep_flood_list:
+                failures[vni] = {
+                    "device": "no ingress replication",
+                    "batfish": sorted(bf_vni.vtep_flood_list),
+                }
+        return failures
 
     @staticmethod
     def _validate_evpn_rib_routes(
