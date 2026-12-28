@@ -1,0 +1,43 @@
+# Preconditions: the eBGP session Established, the two OSPF prefixes
+# from e1 in r1's RIB, and the five prefixes r1 sends to e1 in e1's RIB.
+# No check names a metric: that is what the lab records.
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.1.2
+    description: r1 eBGP to e1
+  - type: route_exists
+    node: e1
+    table: default
+    prefix: 192.0.2.0/24
+    description: e1 has 192.0.2.0/24 (REDIST set metric -100)
+  - type: route_exists
+    node: e1
+    table: default
+    prefix: 198.18.0.0/24
+    description: e1 has 198.18.0.0/24 (REDIST set metric -294967295)
+  - type: route_exists
+    node: e1
+    table: default
+    prefix: 198.51.100.0/24
+    description: e1 has 198.51.100.0/24 (REDIST set metric +100)
+  - type: route_exists
+    node: e1
+    table: default
+    prefix: 203.0.113.0/24
+    description: e1 has 203.0.113.0/24 (TO-E1 set metric -100)
+  - type: route_exists
+    node: e1
+    table: default
+    prefix: 198.18.1.0/24
+    description: e1 has 198.18.1.0/24 (TO-E1 set metric +100)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 172.16.0.1/32
+    description: r1 has 172.16.0.1/32 from e1 over OSPF
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 172.16.1.1/32
+    description: r1 has 172.16.1.1/32 from e1 over OSPF

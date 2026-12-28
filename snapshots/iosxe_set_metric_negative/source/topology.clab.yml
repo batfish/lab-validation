@@ -1,0 +1,34 @@
+# One Cisco CSR1000v (r1, AS 65001) that redistributes static routes into
+# BGP through a route-map with `set metric -N` and `set metric +N`, and
+# applies `set metric -N` / `+N` again in an outbound neighbor route-map.
+# It also redistributes two OSPF routes, whose metric is not 0, through
+# the same kind of route-map. One FRR router (e1, AS 65002) is r1's OSPF
+# neighbor, originates the two OSPF prefixes and records the MEDs it
+# receives over BGP.
+#
+#   r1 Gi2 -- e1 eth1   10.0.1.0/30   eBGP and OSPF area 0
+#
+# The link uses MTU 1500, the CSR1000v interfaces' default.
+
+name: iosxe-set-metric-negative
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+        - ospfd
+
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    e1:
+      kind: frr
+      startup-config: configs/e1.conf
+
+  links:
+    - endpoints: ["r1:eth1", "e1:eth1"]
+      mtu: 1500
