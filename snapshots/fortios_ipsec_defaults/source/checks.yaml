@@ -1,0 +1,24 @@
+# Preconditions for the FortiOS IPsec defaults lab. A static route through
+# an IPsec tunnel interface is in the routing table only while the tunnel
+# is up, so each route check also checks that the two FortiGates' default
+# phase-1 and phase-2 settings negotiated.
+
+checks:
+  - type: interface_up
+    node: fgt1
+    interface: port2
+    description: fgt1 link to fgt2 up
+  - type: interface_up
+    node: fgt2
+    interface: port2
+    description: fgt2 link to fgt1 up
+  - type: route_exists
+    node: fgt1
+    table: default
+    prefix: 10.0.2.0/24
+    description: fgt1 has its static route through tunnel to_peer
+  - type: route_exists
+    node: fgt2
+    table: default
+    prefix: 10.0.1.0/24
+    description: fgt2 has its static route through tunnel to_peer

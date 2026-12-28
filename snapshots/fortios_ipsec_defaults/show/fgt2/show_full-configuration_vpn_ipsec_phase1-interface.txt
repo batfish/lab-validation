@@ -1,0 +1,65 @@
+config vpn ipsec phase1-interface
+    edit "to_peer"
+        set type static
+        set interface "port2"
+        set ip-version 4
+        set ike-version 2
+        set local-gw 0.0.0.0
+        set keylife 86400
+        set authmethod psk
+        unset authmethod-remote
+        set peertype any
+        set monitor-min 0
+        set net-device disable
+        set passive-mode disable
+        set exchange-interface-ip disable
+        set aggregate-member disable
+        set packet-redistribution disable
+        set peer-egress-shaping disable
+        set mode-cfg disable
+        set proposal aes128-sha256 aes256-sha256 aes128gcm-prfsha256 aes256gcm-prfsha384 chacha20poly1305-prfsha256
+        set localid ''
+        set localid-type auto
+        set auto-negotiate enable
+        set negotiate-timeout 30
+        set fragmentation enable
+        set ip-fragmentation post-encapsulation
+        set dpd on-demand
+        set comments ''
+        set dhgrp 20 21
+        set suite-b disable
+        set ppk disable
+        set wizard-type custom
+        set reauth disable
+        set idle-timeout disable
+        set ha-sync-esp-seqno enable
+        set fgsp-sync disable
+        set inbound-dscp-copy disable
+        set auto-discovery-sender disable
+        set auto-discovery-receiver disable
+        set auto-discovery-forwarder disable
+        set encapsulation none
+        set nattraversal enable
+        set esn disable
+        set fragmentation-mtu 1200
+        set childless-ike disable
+        set rekey enable
+        set fec-egress disable
+        set fec-ingress disable
+        set network-overlay disable
+        set dev-id-notification disable
+        set link-cost 0
+        set kms ''
+        set exchange-fgt-device-id disable
+        set ems-sn-check disable
+        set qkd disable
+        set remote-gw 10.0.12.1
+        set add-gw-route disable
+        set psksecret *
+        set keepalive 10
+        set distance 15
+        set priority 1
+        set dpd-retrycount 3
+        set dpd-retryinterval 20
+    next
+end

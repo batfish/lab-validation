@@ -1,0 +1,27 @@
+# Two FortiGates (FortiOS 8.0.3) joined by one link and a route-based
+# IPsec tunnel whose phase-1 and phase-2 settings are all left at their
+# defaults. Each FortiGate has a static route to the other's loopback
+# subnet through the tunnel.
+#
+#   fgt1 port2 10.0.12.1/30 -------- 10.0.12.2/30 port2 fgt2
+#   fgt1 lo1   10.0.1.1/24                  10.0.2.1/24 lo1 fgt2
+#   tunnel "to_peer" on fgt1  <==IPsec==>  tunnel "to_peer" on fgt2
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-ipsec-defaults
+
+topology:
+  nodes:
+    fgt1:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt1.cfg
+    fgt2:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt2.cfg
+
+  links:
+    - endpoints: ["fgt1:eth1", "fgt2:eth1"]
+      mtu: 1500
