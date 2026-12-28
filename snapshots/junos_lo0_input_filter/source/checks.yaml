@@ -1,0 +1,28 @@
+# OSPF must carry every loopback to r1, so that both iBGP sessions could
+# come up, and the r1--r3 session (no filter in its way) must be
+# Established and carry r3's static route. The r1--r2 session stays down
+# by design (r1's lo0.0 input filter rejects r2's packets) and has no
+# check.
+checks:
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 2.2.2.2/32
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 3.3.3.3/32
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 1.1.1.1/32
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 3.3.3.3
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 1.1.1.1
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.33.33.0/24

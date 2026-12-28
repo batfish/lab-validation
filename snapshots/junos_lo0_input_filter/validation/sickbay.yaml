@@ -1,0 +1,14 @@
+entries:
+  # batfish/batfish#2764: Batfish does not apply r1's lo0.0 input filter
+  # to packets addressed to r1 that arrive on ge-0/0/0, so it establishes
+  # the r1--r2 iBGP session, which the device leaves down because the
+  # filter rejects r2's packets from 2.2.2.2. Batfish gives r1 r2's
+  # 10.22.22.0/24; the device has no such route.
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/2764
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/2764
