@@ -93,11 +93,3 @@ mask is the classful default) and lists each neighbor's `route-map` or
 must let through, including 192.168.12.0/24 on r2 and 192.168.35.0/24 on
 r1. No check type tests that a route is absent, so the routes the
 policies drop are in the collected output only.
-
-## Batfish
-
-Batfish parses `neighbor ... filter-list` on IOS but does not apply it
-(batfish/batfish#8966). It applies the route-maps and the prefix-list,
-so it predicts r1 also learns 192.168.33.0/24 and 192.168.45.0/24 and
-r2 also learns every route r1 has from r3 and r4.
-`validation/sickbay.yaml` records the failures this causes.
