@@ -392,3 +392,52 @@ def test_routes_multiple_vrfs_empty_then_present() -> None:
             tunnelid=None,
         ),
     ]
+
+
+def test_eigrp_summary_discard_route() -> None:
+    """
+    Tests the discard route NX-OS installs for "ip summary-address eigrp",
+    whose protocol field has no internal/external marker.
+    """
+    routes = """IP Route Table for VRF "default"
+        '*' denotes best ucast next-hop
+        '**' denotes best mcast next-hop
+        '[x/y]' denotes [preference/metric]
+        '%<string>' in via output denotes VRF <string>
+
+        172.16.0.0/16, ubest/mbest: 1/0
+            *via Null0, [5/128320], 00:03:52, eigrp-1, discard
+        172.30.1.0/24, ubest/mbest: 1/0
+            *via 10.1.12.2, Eth1/1, [90/130816], 00:00:50, eigrp-1, internal
+    """
+    records: Sequence[NxosMainRibRoute] = parse_show_ip_route_vrf_all(routes)
+    assert records == [
+        NxosMainRibRoute(
+            vrf="default",
+            network="172.16.0.0/16",
+            protocol="eigrp",
+            next_vrf=None,
+            next_hop_ip=None,
+            next_hop_int="Null0",
+            admin=5,
+            metric=128320,
+            tag=None,
+            evpn=False,
+            segid=None,
+            tunnelid=None,
+        ),
+        NxosMainRibRoute(
+            vrf="default",
+            network="172.30.1.0/24",
+            protocol="eigrp",
+            next_vrf=None,
+            next_hop_ip="10.1.12.2",
+            next_hop_int="Ethernet1/1",
+            admin=90,
+            metric=130816,
+            tag=None,
+            evpn=False,
+            segid=None,
+            tunnelid=None,
+        ),
+    ]

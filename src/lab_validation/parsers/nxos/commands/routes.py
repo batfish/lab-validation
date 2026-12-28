@@ -103,6 +103,9 @@ def _get_protocol(protocol: ParseResults) -> str:
     if protocol.direct:
         return "direct"
     if protocol.eigrp:
+        if not protocol.extension:
+            # discard route for an EIGRP summary address
+            return "eigrp"
         return EIGRP_EXTENSIONS[protocol.extension]
     if protocol.hmm:
         return "hmm"
