@@ -60,16 +60,10 @@ routes redistributed from the other process.
 
 ## Batfish
 
-When this lab was collected, Batfish's data plane failed on it with
-`EIGRP route: missing eigrp-metric`. Batfish matches the connected
-routes of the source process for redistribution, but with no `metric`
-or `default-metric` configured it has no EIGRP metric to give them. The
-device uses the metric the route has in the source process. Every test
-that needs the data plane fails on every node, and
-`validation/sickbay.yaml` marks them as expected failures citing
-batfish/batfish#10705. Once the data plane computes,
-`test_main_rib_routes` on dev1 and dev3 is the test that shows whether the
-redistributed connected routes are there, with the device's metrics.
+Batfish gives the redistributed connected routes the EIGRP metric of
+their interface, as the device does (batfish/batfish#10705).
+`test_main_rib_routes` on dev1 and dev3 checks that they are there, with
+the device's metrics.
 
 The lab `iosxe_eigrp_multi_process` covers redistribution between EIGRP
 processes with an explicit `redistribute eigrp <asn> metric ...`, which
