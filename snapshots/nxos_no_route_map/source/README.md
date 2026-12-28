@@ -68,8 +68,6 @@ would have let through, is what the lab records, so it has no check.
 
 ## Batfish coverage
 
-Batfish reports the `no route-map FOO` line as unrecognized syntax and keeps
-FOO's removed entries. It redistributes 10.200.0.0/24 and drops
-10.100.0.0/24, the opposite of the device, so `test_bgp_rib_routes` (r1, r2)
-and `test_main_rib_routes` (r2) are expected failures for
-batfish/batfish#8654.
+Batfish removes the route-map on `no route-map FOO`
+(batfish/batfish#8654), so only `permit 30` is left in FOO, as on the
+device.
