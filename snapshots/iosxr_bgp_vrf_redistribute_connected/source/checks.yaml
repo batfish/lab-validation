@@ -1,0 +1,21 @@
+# validate has no IOS XR checks, so the sessions and the redistributed
+# routes are checked from the FRR side.
+checks:
+  - type: bgp_peer_established
+    node: frr
+    neighbor: 10.1.1.0
+    description: eBGP session to xr's VRF CUST
+  - type: bgp_peer_established
+    node: frr
+    neighbor: 10.1.2.0
+    description: eBGP session to xr's VRF CUST2
+  - type: route_exists
+    node: frr
+    table: default
+    prefix: 192.0.2.1/32
+    description: xr redistributes VRF CUST's connected Loopback1
+  - type: route_exists
+    node: frr
+    table: default
+    prefix: 192.0.2.2/32
+    description: xr redistributes VRF CUST2's connected Loopback2
