@@ -1,0 +1,36 @@
+# Two FRR routers joined by three eBGP sessions. r1 (AS 65001) sets a
+# different "neighbor X local-as" mode on each session; r2 (AS 65002)
+# peers with the session's local-as.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   local-as 65101                        (bare)
+#   r1 eth2 -- r2 eth2   10.0.12.2/31   local-as 65102 no-prepend
+#   r1 eth3 -- r2 eth3   10.0.12.4/31   local-as 65103 no-prepend replace-as
+#
+# Each router sends one prefix over each session. The README lists them.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: frr-bgp-local-as
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth2", "r2:eth2"]
+      mtu: 1500
+    - endpoints: ["r1:eth3", "r2:eth3"]
+      mtu: 1500

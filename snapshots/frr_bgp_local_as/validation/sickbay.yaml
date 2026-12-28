@@ -1,0 +1,13 @@
+entries:
+  # FRR prepends the process AS 65001 after the local-as on the bare and
+  # "no-prepend" sessions; Batfish sends the local-as alone.
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6147
+  # FRR prepends the local-as 65101 to the paths it receives on the bare
+  # session; Batfish does not.
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6147
