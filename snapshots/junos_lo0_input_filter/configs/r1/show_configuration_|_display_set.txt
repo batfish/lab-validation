@@ -1,0 +1,31 @@
+set version 25.4R1.12
+set system host-name r1
+set system root-authentication encrypted-password "$6$g1KZVMDX$FKApLGYEtbzHCem.yVysYQN55ayyfpae.Db3PWNjRNtaFjySXUU8Y2/ew5D4tv53bZpcjLLCmvU5bJ9q84KLv."
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$84rl8tEA$fDQCe0TL50DZRLXdEqx8zB/JkH4knJxds/eZHRY5vo3gKpI7Fr40KSxCRGXmWD5ZoF2four.N6xwGh2T1ALnP/"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.0/31
+set interfaces ge-0/0/1 unit 0 family inet address 10.0.13.0/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet filter input LO0-IN
+set interfaces lo0 unit 0 family inet address 1.1.1.1/32
+set firewall family inet filter LO0-IN term DENY-R2-LOOPBACK from source-address 2.2.2.2/32
+set firewall family inet filter LO0-IN term DENY-R2-LOOPBACK then reject
+set firewall family inet filter LO0-IN term DEFAULT then accept
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 1.1.1.1
+set routing-options autonomous-system 65000
+set protocols bgp group IBGP type internal
+set protocols bgp group IBGP local-address 1.1.1.1
+set protocols bgp group IBGP family inet unicast
+set protocols bgp group IBGP neighbor 2.2.2.2
+set protocols bgp group IBGP neighbor 3.3.3.3
+set protocols ospf area 0.0.0.0 interface ge-0/0/0.0
+set protocols ospf area 0.0.0.0 interface ge-0/0/1.0
+set protocols ospf area 0.0.0.0 interface lo0.0

@@ -1,0 +1,30 @@
+# Junos input firewall filter on lo0.0: it applies to traffic addressed
+# to the router itself. See README.md and batfish/batfish#2764.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31
+#   r1 eth2 -- r3 eth1   10.0.13.0/31
+#
+# OSPF area 0 on every link and loopback; iBGP AS 65000 between
+# loopbacks r1--r2 and r1--r3. r1's lo0.0 filter rejects packets from
+# 2.2.2.2 (r2's loopback), so the r1--r2 session stays down.
+
+name: junos-lo0-input-filter
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+    r3:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth1"]
