@@ -1,13 +1,11 @@
 # Expected failures for the OSPF default-route lab of batfish/batfish#6068.
 #
 # On the device router0, which has "default-information originate always
-# metric-type 1", installs no default route. Batfish gives it two OSPF E2
-# defaults (ECMP): one via router3, whose default the device does not
-# install because router0 originates its own, and one via router1, which
-# on the device originates no default at all, since its only default
-# route is the OSPF one learned from router0.
+# metric-type 1", installs no default route. Batfish gives it an OSPF E2
+# default via router3, which the device does not install because router0
+# originates its own.
 entries:
   - hostname: "router0"
     test_name: test_main_rib_routes
     skip:
-      reason: "router0 originates a default with default-information originate, so IOS installs no OSPF default from another router, and router1's conditional default-information originate is not satisfied by its OSPF-learned default; Batfish gives router0 O E2 0.0.0.0/0 via router1 and via router3. https://github.com/batfish/batfish/issues/6068"
+      reason: "router0 originates a default with default-information originate, so IOS installs no OSPF default from another router; Batfish gives router0 O E2 0.0.0.0/0 via router3. https://github.com/batfish/batfish/issues/6068"
