@@ -1,0 +1,10 @@
+entries:
+  # batfish/batfish#8321: Batfish does not parse `protocols ospf3 realm
+  # ipv4-unicast` and drops the realm's lines, so it runs no OSPF on r1 or
+  # r2. The device forms the realm adjacency and installs the other
+  # router's loopback (and, on r2, r1's passive 10.1.30.0/24) as OSPF3
+  # routes in inet.0; Batfish has none of them.
+  - hostname: r1|r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8321
