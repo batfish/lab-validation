@@ -44,12 +44,10 @@ preference 200, and not 100.100.100.0/24; frr-b receives the same two
 prefixes. Batfish predicts the same BGP and main RIBs on xrv, so the
 parse failure of batfish/batfish#8645 does not show here.
 
-`test_main_rib_routes` and `test_bgp_rib_routes` on frr-b are sickbayed
-for a different gap, batfish/batfish#10704: Batfish's IOS XR parser
-loses the address-family block of xrv's last BGP neighbor when an
-unrecognized top-level line (`xml agent tty`, which containerlab's XRv
-image adds) follows `router bgp`. Without its outbound route-policy, xrv
-advertises nothing to frr-b in Batfish's model.
+xrv's running configuration also has top-level lines that Batfish does
+not recognize (`xml agent tty`, which containerlab's XRv image adds)
+after `router bgp`. Batfish keeps the last neighbor's address-family
+block there, so xrv advertises to frr-b (batfish/batfish#10704).
 
 `checks.yaml` checks the two sessions and the two prefixes that reach
 frr-b from the FRR side, since `validate` has no IOS XR checks.
