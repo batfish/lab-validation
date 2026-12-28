@@ -459,6 +459,10 @@ class NxosValidator(VendorValidator):
             / self.device_path.name
             / "show_running-config.txt"
         )
+        if not config.is_file():
+            # A lab with configs_from_startup keeps the running
+            # config with the show outputs.
+            config = self.device_path / "show_running-config.txt"
         return "feature bgp" in (
             line.strip() for line in config.read_text().splitlines()
         )

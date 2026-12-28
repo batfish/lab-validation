@@ -1,0 +1,28 @@
+# IOS XR "redistribute connected" under BGP VRF address families.
+#   xr eth1 (Gi0/0/0/0, vrf CUST)  10.1.1.0/31 -- frr eth1 10.1.1.1/31
+#   xr eth2 (Gi0/0/0/1, vrf CUST2) 10.1.2.0/31 -- frr eth2 10.1.2.1/31
+# xr is AS 65001 and redistributes each VRF's connected routes
+# (Loopback1 192.0.2.1/32 in CUST, Loopback2 192.0.2.2/32 in CUST2)
+# to frr, AS 65002, over one eBGP session per VRF.
+name: iosxr-bgp-vrf-redistribute-connected
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+  nodes:
+    xr:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xr.cfg
+      env:
+        QEMU_CPU: qemu64
+    frr:
+      kind: frr
+      startup-config: configs/frr.conf
+  links:
+    - endpoints: ["xr:eth1", "frr:eth1"]
+      mtu: 1500
+    - endpoints: ["xr:eth2", "frr:eth2"]
+      mtu: 1500

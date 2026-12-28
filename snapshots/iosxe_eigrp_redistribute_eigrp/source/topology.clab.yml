@@ -1,0 +1,31 @@
+# Three-router Cisco IOS-XE (CSR1000v) lab: mutual redistribution between
+# two classic-mode EIGRP processes (batfish/batfish#8567).
+#
+# Topology:
+#   dev1 ---[Gi2]------[Gi2]--- dev2 ---[Gi3]------[Gi2]--- dev3
+#        10.0.12.0/24                10.0.23.0/24
+#   <------- EIGRP AS 100 ------->  <------- EIGRP AS 200 ------->
+#
+# dev2 runs both processes and redistributes each into the other, with no
+# metric, as in the issue.
+
+name: iosxe-eigrp-redistribute-eigrp
+
+topology:
+  nodes:
+    dev1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev1.cfg
+    dev2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev2.cfg
+    dev3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev3.cfg
+
+  links:
+    - endpoints: ["dev1:eth1", "dev2:eth1"]
+    - endpoints: ["dev2:eth2", "dev3:eth1"]

@@ -32,6 +32,13 @@ def build_snapshot(
         ├── batfish/layer1_topology.json  (if topology_file provided)
         └── validation/
 
+    A lab whose ``checks.yaml``, next to the topology file, has
+    ``configs_from_startup: true`` gives Batfish each node's startup config as
+    written, and the device's collected running config goes to
+    ``show/<hostname>/`` with the other show outputs. A lab needs this when
+    what it tests is how the device applies commands that its running config
+    never prints, such as ``no route-map NAME``.
+
     Returns the path to the created snapshot directory.
     """
     snapshot_dir = snapshots_dir / name
@@ -46,6 +53,13 @@ def build_snapshot(
     host_nos = {node.name: node.profile.name for node in nodes}
     (show_dir / "host_nos.txt").write_text(json.dumps(host_nos))
     print(f"Created host_nos.txt: {host_nos}")
+
+    # None unless the lab asks for its startup configs.
+    startup_configs = (
+        _startup_configs(topology_file)
+        if topology_file is not None and _configs_from_startup(topology_file)
+        else None
+    )
 
     for node in nodes:
         # Collected filename -> snapshot filename for this node's config files.
@@ -65,6 +79,18 @@ def build_snapshot(
 
         # Copy config files to <config_dir>/<hostname>/
         config_dir = node.profile.config_dir
+        if startup_configs is not None:
+            startup = startup_configs.get(node.name)
+            if startup is None:
+                raise ValueError(f"{node.name} has no startup-config in the topology")
+            config_dest_dir = snapshot_dir / config_dir / node.name
+            config_dest_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(startup, config_dest_dir / startup.name)
+            print(
+                f"  {node.name}: startup config {startup.name} -> {config_dir}/{node.name}/"
+            )
+            # The running config is kept, with the show outputs.
+            config_files = {}
         for src_name, dest_name in config_files.items():
             config_src = src_node_dir / src_name
             if config_src.exists():
@@ -99,6 +125,26 @@ def build_snapshot(
 
     print(f"Snapshot created at: {snapshot_dir}")
     return snapshot_dir
+
+
+def _configs_from_startup(topology_file: Path) -> bool:
+    """Whether the lab's checks.yaml sets ``configs_from_startup``."""
+    checks_file = topology_file.parent / "checks.yaml"
+    if not checks_file.is_file():
+        return False
+    checks = yaml.safe_load(checks_file.read_text()) or {}
+    return checks.get("configs_from_startup") is True
+
+
+def _startup_configs(topology_file: Path) -> dict[str, Path]:
+    """Each node's startup-config file in a containerlab topology."""
+    topology = yaml.safe_load(topology_file.read_text())
+    result = {}
+    for name, node in (topology.get("topology", {}).get("nodes") or {}).items():
+        startup = (node or {}).get("startup-config")
+        if startup:
+            result[name] = (topology_file.parent / startup).resolve()
+    return result
 
 
 def frr_concatenated_config(hostname: str, running_config: str) -> str:

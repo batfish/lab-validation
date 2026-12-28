@@ -1,0 +1,32 @@
+# EOS `set as-path match all replacement` lab. r1 is the router under test;
+# a1, b1 and b2 are cEOS peers. See README.md.
+#
+#   r1 eth1 -- a1 eth1   10.0.1.0/31   eBGP, a1 AS 65001
+#   r1 eth2 -- b1 eth1   10.0.2.0/31   eBGP, b1 AS 65002
+#   r1 eth3 -- b2 eth1   10.0.3.0/31   eBGP, b2 AS 65003, r1 local-as 65100
+
+name: eos-as-path-match-all-replacement
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    a1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/a1.cfg
+    b1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/b1.cfg
+    b2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/b2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "a1:eth1"]
+    - endpoints: ["r1:eth2", "b1:eth1"]
+    - endpoints: ["r1:eth3", "b2:eth1"]

@@ -231,6 +231,39 @@ class TestBuildSnapshot:
         host_nos = json.loads((snapshot / "show" / "host_nos.txt").read_text())
         assert host_nos == {"s1": "sonic", "r2": "junos"}
 
+    def test_configs_from_startup(self, tmp_path: Path, arista_node: NodeInfo) -> None:
+        lab = tmp_path / "lab"
+        (lab / "configs").mkdir(parents=True)
+        startup = "hostname r1\nroute-map FOO permit 10\nno route-map FOO\n"
+        (lab / "configs" / "r1.cfg").write_text(startup)
+        topology = lab / "topology.clab.yml"
+        topology.write_text(
+            "name: t\ntopology:\n  nodes:\n    r1:\n      kind: arista_ceos\n"
+            "      startup-config: configs/r1.cfg\n"
+        )
+        (lab / "checks.yaml").write_text("configs_from_startup: true\nchecks: []\n")
+        collected = tmp_path / "collected"
+        node_dir = collected / "r1"
+        node_dir.mkdir(parents=True)
+        running = command_to_filename(ARISTA_CEOS.config_command)
+        (node_dir / running).write_text("hostname r1\n")
+        (node_dir / "show_version.txt").write_text("version")
+
+        snapshot = build_snapshot(
+            "lab",
+            [arista_node],
+            collected,
+            tmp_path / "snapshots",
+            topology_file=topology,
+        )
+
+        configs = snapshot / "configs" / "r1"
+        assert [p.name for p in configs.iterdir()] == ["r1.cfg"]
+        assert (configs / "r1.cfg").read_text() == startup
+        assert sorted(p.name for p in (snapshot / "show" / "r1").iterdir()) == sorted(
+            [running, "show_version.txt"]
+        )
+
 
 # vtysh -c 'show running-config' on an FRR 10 containerlab node.
 FRR_RUNNING_CONFIG = """\
