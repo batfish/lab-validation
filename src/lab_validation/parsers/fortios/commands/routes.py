@@ -38,10 +38,15 @@ _DISTANCE = r"\[(?P<admin>\d+)/(?P<metric>\d+)\] "
 _VIA = re.compile(
     _DISTANCE + r"via (?P<ip>\d+\.\d+\.\d+\.\d+)"
     r"(?:, (?P<iface>[^,\s]+)"
-    # A route through an IPsec tunnel interface: the tunnel's peer, then the
-    # tunnel (its phase-1 name).
-    r"| tunnel (?P<tunnel>[^,\s]+)"
     r"| \(recursive (?:is directly connected, |via \S+, )(?P<rec_iface>[^)]+)\))"
+    r"(?:, .*)?$"
+)
+
+# A route through an IPsec tunnel interface: the tunnel interface (its
+# phase-1 name), then the tunnel's ID, which for a static tunnel is the
+# peer's address (the phase-1 remote-gw).
+_VIA_TUNNEL = re.compile(
+    _DISTANCE + r"via (?P<tunnel>[^,\s]+) tunnel (?P<ip>\d+\.\d+\.\d+\.\d+)"
     r"(?:, .*)?$"
 )
 
@@ -75,7 +80,18 @@ def _parse_next_hop(vrf: str, network: str, protocol: str, rest: str) -> Fortios
             admin=int(m.group("admin")),
             metric=int(m.group("metric")),
             next_hop_ip=m.group("ip"),
-            next_hop_int=m.group("iface") or m.group("tunnel"),
+            next_hop_int=m.group("iface"),
+        )
+    m = _VIA_TUNNEL.match(rest)
+    if m:
+        return FortiosRoute(
+            vrf=vrf,
+            network=network,
+            protocol=protocol,
+            admin=int(m.group("admin")),
+            metric=int(m.group("metric")),
+            next_hop_ip=m.group("ip"),
+            next_hop_int=m.group("tunnel"),
         )
     m = _DISTANCE_CONNECTED.match(rest)
     if m:
