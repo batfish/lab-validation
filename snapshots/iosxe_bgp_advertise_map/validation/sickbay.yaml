@@ -1,0 +1,13 @@
+# r1 sends 192.168.1.0/24 to r3 only while its exist-map's condition
+# prefix, 10.255.2.0/24, is in r1's BGP table; it never is, so IOS-XE
+# withholds the route. Batfish ignores advertise-map/exist-map and
+# advertises it.
+entries:
+  - hostname: r3
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1836
+  - hostname: r3
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1836

@@ -1,0 +1,48 @@
+# Preconditions for iosxe_bgp_advertise_map.
+#
+# r3 must not receive 192.168.1.0/24 (its exist-map's condition prefix,
+# 10.255.2.0/24, is absent). No check type tests that a route is absent,
+# so that is in the collected show ip route and show ip bgp of r3 only.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.3
+    description: r1 eBGP to r3
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.0.13.1
+    description: r3 eBGP to r1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.9.0/24
+    description: r2 learned the ungated control prefix
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.1.0/24
+    description: r2 learned the condition prefix
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 learned the gated prefix (exist-map condition 10.255.1.0/24 is present)
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 192.168.9.0/24
+    description: r3 learned the ungated control prefix
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.255.1.0/24
+    description: r3 learned the condition prefix
