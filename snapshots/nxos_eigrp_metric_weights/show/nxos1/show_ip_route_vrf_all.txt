@@ -1,0 +1,53 @@
+IP Route Table for VRF "default"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+10.0.12.0/31, ubest/mbest: 1/0, attached
+    *via 10.0.12.0, Eth1/1, [0/0], 00:00:41, direct
+10.0.12.0/32, ubest/mbest: 1/0, attached
+    *via 10.0.12.0, Eth1/1, [0/0], 00:00:41, local
+10.0.21.0/31, ubest/mbest: 1/0, attached
+    *via 10.0.21.0, Eth1/2, [0/0], 00:00:40, direct
+10.0.21.0/32, ubest/mbest: 1/0, attached
+    *via 10.0.21.0, Eth1/2, [0/0], 00:00:40, local
+10.255.0.1/32, ubest/mbest: 2/0, attached
+    *via 10.255.0.1, Lo0, [0/0], 00:00:43, local
+    *via 10.255.0.1, Lo0, [0/0], 00:00:43, direct
+10.255.0.2/32, ubest/mbest: 1/0
+    *via 10.0.12.1, Eth1/1, [90/2036], 00:00:28, eigrp-1, internal
+10.255.1.1/32, ubest/mbest: 2/0, attached
+    *via 10.255.1.1, Lo1, [0/0], 00:00:42, local
+    *via 10.255.1.1, Lo1, [0/0], 00:00:42, direct
+10.255.1.2/32, ubest/mbest: 1/0
+    *via 10.0.21.1, Eth1/2, [90/130816], 00:00:18, eigrp-2, internal
+192.0.2.0/24, ubest/mbest: 1/0, attached
+    *via 192.0.2.1, Lo10, [0/0], 00:00:42, direct
+192.0.2.1/32, ubest/mbest: 1/0, attached
+    *via 192.0.2.1, Lo10, [0/0], 00:00:42, local
+198.51.100.0/24, ubest/mbest: 1/0, attached
+    *via 198.51.100.1, Lo11, [0/0], 00:00:42, direct
+198.51.100.1/32, ubest/mbest: 1/0, attached
+    *via 198.51.100.1, Lo11, [0/0], 00:00:42, local
+
+IP Route Table for VRF "management"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+0.0.0.0/0, ubest/mbest: 1/0
+    *via 10.0.0.2, [1/0], 00:00:50, static
+10.0.0.0/24, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:00:50, direct
+10.0.0.15/32, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:00:50, local
+
+IP Route Table for VRF "egress-loadbalance-resolution-"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+
