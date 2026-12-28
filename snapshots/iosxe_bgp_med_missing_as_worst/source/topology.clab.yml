@@ -1,0 +1,43 @@
+# One Cisco CSR1000v (r1, AS 65001) running `bgp bestpath med
+# missing-as-worst`, and two FRR eBGP neighbors in the same AS 65002, so
+# that r1 compares the MEDs of their paths. e2 relays to r1 the routes it
+# learns over iBGP from e3, and FRR sends those to an eBGP peer without a
+# MED (see README.md).
+#
+#   r1 Gi2 -- e1 eth1   10.0.1.0/30   eBGP
+#   r1 Gi3 -- e2 eth1   10.0.2.0/30   eBGP
+#   e2 eth2 -- e3 eth1  10.0.3.0/30   iBGP, AS 65002
+#
+# Links use MTU 1500, the CSR1000v interfaces' default.
+
+name: iosxe-bgp-med-missing-as-worst
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    e1:
+      kind: frr
+      startup-config: configs/e1.conf
+    e2:
+      kind: frr
+      startup-config: configs/e2.conf
+    e3:
+      kind: frr
+      startup-config: configs/e3.conf
+
+  links:
+    - endpoints: ["r1:eth1", "e1:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth2", "e2:eth1"]
+      mtu: 1500
+    - endpoints: ["e2:eth2", "e3:eth1"]
+      mtu: 1500
