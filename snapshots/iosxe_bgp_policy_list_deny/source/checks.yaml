@@ -1,0 +1,98 @@
+# Preconditions for iosxe_bgp_policy_list_deny.
+#
+# r1 must have both sessions up and every route its route-map TEST lets in.
+# Twelve of r2's 27 prefixes are rejected on r1 by a matching `deny` policy
+# list: 10.1.1.0/24, 10.2.1.0/24, 10.3.2.0/24, 10.3.3.0/24, 10.4.2.0/24,
+# 10.4.3.0/24, 10.6.2.0/24, 10.6.3.0/24, 10.7.1.0/24, 10.7.2.0/24,
+# 10.8.1.0/24 and 10.8.2.0/24. There is no check type for an absent route;
+# the collected show ip bgp all and show ip route on r1 record their
+# absence.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.0.1.0/24
+    description: r1 accepted 10.0.1.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.0.2.0/24
+    description: r1 accepted 10.0.2.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.2.0/24
+    description: r1 accepted 10.1.2.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.2.2.0/24
+    description: r1 accepted 10.2.2.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.2.3.0/24
+    description: r1 accepted 10.2.3.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.2.4.0/24
+    description: r1 accepted 10.2.4.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.3.1.0/24
+    description: r1 accepted 10.3.1.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.3.4.0/24
+    description: r1 accepted 10.3.4.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.4.1.0/24
+    description: r1 accepted 10.4.1.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.4.4.0/24
+    description: r1 accepted 10.4.4.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.5.1.0/24
+    description: r1 accepted 10.5.1.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.6.1.0/24
+    description: r1 accepted 10.6.1.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.6.4.0/24
+    description: r1 accepted 10.6.4.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.7.3.0/24
+    description: r1 accepted 10.7.3.0/24 through route-map TEST
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.8.3.0/24
+    description: r1 accepted 10.8.3.0/24 through route-map TEST
