@@ -1,0 +1,24 @@
+# Junos `deactivate` on statements below the top of a stanza: a
+# then-action of a policy term, a whole policy term, and one address of
+# an interface. See README.md and batfish/batfish#6187.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   eBGP 65001 -- 65002
+#
+# r1 originates three static prefixes and exports them to r2 through a
+# policy with inactive statements; r2 is the observation point.
+
+name: junos-deactivate-substatement
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
