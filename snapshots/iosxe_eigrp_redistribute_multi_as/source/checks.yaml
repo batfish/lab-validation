@@ -1,0 +1,55 @@
+# Preconditions for iosxe_eigrp_redistribute_multi_as.
+#
+# There is no check type for an EIGRP adjacency; a route learned over
+# each adjacency stands for it. dev1 holding both 10.99.20.5/32 and
+# 10.99.30.7/32 is dev3 redistributing both EIGRP 20 and EIGRP 30 into
+# EIGRP 10.
+
+checks:
+  - type: interface_up
+    node: dev3
+    interface: GigabitEthernet2
+    description: dev3 link to dev1 up
+  - type: interface_up
+    node: dev3
+    interface: GigabitEthernet3
+    description: dev3 link to dev5 up
+  - type: interface_up
+    node: dev3
+    interface: GigabitEthernet4
+    description: dev3 link to dev7 up
+  - type: route_exists
+    node: dev3
+    table: default
+    prefix: 10.99.10.1/32
+    description: dev3 learned dev1's loopback by EIGRP 10
+  - type: route_exists
+    node: dev3
+    table: default
+    prefix: 10.99.20.5/32
+    description: dev3 learned dev5's loopback by EIGRP 20
+  - type: route_exists
+    node: dev3
+    table: default
+    prefix: 10.99.30.7/32
+    description: dev3 learned dev7's loopback by EIGRP 30
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.99.20.5/32
+    description: dev1 learned dev5's loopback, redistributed from EIGRP 20 into EIGRP 10 by dev3
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.99.30.7/32
+    description: dev1 learned dev7's loopback, redistributed from EIGRP 30 into EIGRP 10 by dev3
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.0.35.0/24
+    description: dev1 learned dev3's EIGRP 20 link, redistributed into EIGRP 10
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.0.37.0/24
+    description: dev1 learned dev3's EIGRP 30 link, redistributed into EIGRP 10

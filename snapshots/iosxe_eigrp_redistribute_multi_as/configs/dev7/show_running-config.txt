@@ -1,0 +1,214 @@
+Building configuration...
+
+Current configuration : 4170 bytes
+!
+! Last configuration change at 02:35:19 UTC Mon Dec 28 2026
+!
+version 17.3
+service timestamps debug datetime msec
+service timestamps log datetime msec
+platform qfp utilization monitor load 80
+platform punt-keepalive disable-kernel-core
+platform console serial
+!
+hostname dev7
+!
+boot-start-marker
+boot-end-marker
+!
+!
+vrf definition clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ !
+ address-family ipv4
+ exit-address-family
+ !
+ address-family ipv6
+ exit-address-family
+!
+!
+no aaa new-model
+!
+!
+!
+!
+!
+!
+!
+ip domain name example.com
+!
+!
+!
+login on-success log
+ipv6 unicast-routing
+!
+!
+!
+!
+!
+!
+!
+subscriber templating
+! 
+! 
+! 
+! 
+!
+!
+multilink bundle-name authenticated
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+crypto pki trustpoint TP-self-signed-2175814317
+ enrollment selfsigned
+ subject-name cn=IOS-Self-Signed-Certificate-2175814317
+ revocation-check none
+ rsakeypair TP-self-signed-2175814317
+!
+!
+crypto pki certificate chain TP-self-signed-2175814317
+ certificate self-signed 01
+  30820330 30820218 A0030201 02020101 300D0609 2A864886 F70D0101 05050030 
+  31312F30 2D060355 04031326 494F532D 53656C66 2D536967 6E65642D 43657274 
+  69666963 6174652D 32313735 38313433 3137301E 170D3236 31323238 30323335 
+  33345A17 0D333631 32323730 32333533 345A3031 312F302D 06035504 03132649 
+  4F532D53 656C662D 5369676E 65642D43 65727469 66696361 74652D32 31373538 
+  31343331 37308201 22300D06 092A8648 86F70D01 01010500 0382010F 00308201 
+  0A028201 0100B1AC C65BA1D1 40633A91 080AE5FC E806A70A 6C24682E 73536FB0 
+  E4E677CD 993E493C 7FE3F21E 14433890 0E508F4F 957927D2 756A5B28 4FA42800 
+  946AAB52 3724E76B 554693E3 C8DFDF9C A730C721 8405023C 716E06CA 4B8B9A94 
+  F0163AAF 7429F2CB B1D664EA 10DBBE90 453D7405 3DC61D3D D5069A90 110D9187 
+  5CD91E5D 7ED51725 702D78EE C481DA77 414D7F09 B026F0C2 67B0D40C 7DBDD7AA 
+  7B413488 E5E83472 20E02862 1163D070 43FC7276 494713D4 4323BF7E 59C88D63 
+  C756E6FC 2F1215C5 7051A7E2 8E98437C 5CCEA0D2 DDB1F02B DD3A8455 45044EB7 
+  C9E0258D BE5A25DD 8AAAB845 3F5EFFB5 E1C2016B 6A933C7E 21414384 21A45A37 
+  ABBC17F2 B61D0203 010001A3 53305130 0F060355 1D130101 FF040530 030101FF 
+  301F0603 551D2304 18301680 14C72F32 93690289 1B40FBEB EED04460 D56BFC96 
+  44301D06 03551D0E 04160414 C72F3293 6902891B 40FBEBEE D04460D5 6BFC9644 
+  300D0609 2A864886 F70D0101 05050003 82010100 732BE513 13D704EE FCF0F73D 
+  3E4CB58A 8DDA8F7D 5A15FCA0 7A8E135F 5EE088EE 637E0897 340199E7 BE0FB47D 
+  C5C694EC 17374578 721DE986 96C479F4 EEB753CF A9DC043D 558E5517 A3234BF9 
+  EA3A5741 3095D1CB 5AA80C59 1D4FE4B6 A33D3E00 E9D6ED8E E6E5C3E2 0A0A34D0 
+  8B5D004E CC949532 86507577 B7FC4F48 248AAA25 FB6DC2AC D22B4E39 41C2C3DB 
+  2911C536 AEFD6187 5CD70F97 F53791BC 01A0D21F AFBAFD4B 5B4919B6 41938BCF 
+  94D9CE92 43A3FFF7 1DEF0403 300F5A8A 14749C29 AAE0F328 6A3E334A 8340F0EC 
+  06F99C63 4B47F046 49B782ED 98EF9528 2424C01F D941197B 8E9AF091 8CBED752 
+  FD7612AF E0621FA4 55DAE96E 974D3573 5C697F7F
+  	quit
+!
+license udi pid CSR1000V sn 9PQ696646AA
+diagnostic bootup level minimal
+memory free low-watermark processor 71464
+!
+!
+spanning-tree extend system-id
+!
+username admin privilege 15 password 0 admin
+!
+redundancy
+!
+!
+!
+!
+!
+!
+!
+! 
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+! 
+! 
+!
+!
+interface Loopback30
+ ip address 10.99.30.7 255.255.255.255
+!
+interface GigabitEthernet1
+ description Containerlab management interface
+ vrf forwarding clab-mgmt
+ ip address 10.0.0.15 255.255.255.0
+ negotiation auto
+ ipv6 address 2001:DB8::2/64
+ no mop enabled
+ no mop sysid
+!
+interface GigabitEthernet2
+ ip address 10.0.37.7 255.255.255.0
+ negotiation auto
+ no mop enabled
+ no mop sysid
+!
+!
+router eigrp 30
+ network 10.0.37.0 0.0.0.255
+ network 10.99.30.7 0.0.0.0
+ eigrp router-id 10.99.30.7
+!
+ip forward-protocol nd
+no ip http server
+ip http secure-server
+!
+ip route vrf clab-mgmt 0.0.0.0 0.0.0.0 10.0.0.2
+!
+!
+ipv6 route vrf clab-mgmt ::/0 2001:DB8::1
+!
+!
+!
+!
+!
+control-plane
+!
+!
+!
+!
+!
+!
+line con 0
+ logging synchronous
+ stopbits 1
+line vty 0
+ logging synchronous
+ login local
+ transport input all
+line vty 1
+ logging synchronous
+ login local
+ length 0
+ transport input all
+line vty 2 4
+ logging synchronous
+ login local
+ transport input all
+!
+!
+!
+!
+!
+!
+netconf-yang
+restconf
+end

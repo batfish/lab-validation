@@ -1,0 +1,40 @@
+# Four-router Cisco IOS-XE (CSR1000v) lab: two EIGRP processes
+# redistributed into a third (batfish/batfish#8568).
+#
+# Topology:
+#                                  +--[Gi3]--10.0.35.0/24--[Gi2]-- dev5  Loopback20 10.99.20.5/32
+#                                  |          EIGRP AS 20
+#   dev1 --[Gi2]--10.0.13.0/24--[Gi2]-- dev3
+#   Loopback10 10.99.10.1/32       |
+#        EIGRP AS 10               +--[Gi4]--10.0.37.0/24--[Gi2]-- dev7  Loopback30 10.99.30.7/32
+#                                             EIGRP AS 30
+#
+# dev3 runs EIGRP 10, 20 and 30, and its EIGRP 10 has
+# `redistribute eigrp 20` followed by `redistribute eigrp 30`, each with
+# an explicit metric.
+
+name: iosxe-eigrp-redistribute-multi-as
+
+topology:
+  nodes:
+    dev1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev1.cfg
+    dev3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev3.cfg
+    dev5:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev5.cfg
+    dev7:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev7.cfg
+
+  links:
+    - endpoints: ["dev1:eth1", "dev3:eth1"]
+    - endpoints: ["dev3:eth2", "dev5:eth1"]
+    - endpoints: ["dev3:eth3", "dev7:eth1"]
