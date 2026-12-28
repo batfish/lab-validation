@@ -1,0 +1,21 @@
+# The r1--r2 session must be Established and r2 must have all three of
+# r1's static prefixes (each through a different EXPORT term).
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.0
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 10.1.1.0/24
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 10.1.2.0/24
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 10.1.3.0/24
