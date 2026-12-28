@@ -1,0 +1,226 @@
+Building configuration...
+
+Current configuration : 4540 bytes
+!
+! Last configuration change at 05:06:29 UTC Mon Dec 28 2026
+!
+version 17.3
+service timestamps debug datetime msec
+service timestamps log datetime msec
+platform qfp utilization monitor load 80
+platform punt-keepalive disable-kernel-core
+platform console serial
+!
+hostname r1
+!
+boot-start-marker
+boot-end-marker
+!
+!
+vrf definition clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ !
+ address-family ipv4
+ exit-address-family
+ !
+ address-family ipv6
+ exit-address-family
+!
+!
+no aaa new-model
+!
+!
+!
+!
+!
+!
+!
+ip domain name example.com
+!
+!
+!
+login on-success log
+ipv6 unicast-routing
+!
+!
+!
+!
+!
+!
+!
+subscriber templating
+! 
+! 
+! 
+! 
+!
+!
+multilink bundle-name authenticated
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+crypto pki trustpoint TP-self-signed-4184090034
+ enrollment selfsigned
+ subject-name cn=IOS-Self-Signed-Certificate-4184090034
+ revocation-check none
+ rsakeypair TP-self-signed-4184090034
+!
+!
+crypto pki certificate chain TP-self-signed-4184090034
+ certificate self-signed 01
+  30820330 30820218 A0030201 02020101 300D0609 2A864886 F70D0101 05050030 
+  31312F30 2D060355 04031326 494F532D 53656C66 2D536967 6E65642D 43657274 
+  69666963 6174652D 34313834 30393030 3334301E 170D3236 31323238 30353036 
+  34345A17 0D333631 32323730 35303634 345A3031 312F302D 06035504 03132649 
+  4F532D53 656C662D 5369676E 65642D43 65727469 66696361 74652D34 31383430 
+  39303033 34308201 22300D06 092A8648 86F70D01 01010500 0382010F 00308201 
+  0A028201 0100AF0E 119774B6 15CB21C5 A36FF2B5 63B9EB73 2F9826F4 B7030413 
+  E4C988D5 F845ED92 B96AED51 76B810A0 7F578CBD B43ED37D 04B2AD00 BE7BE74D 
+  209E074A 133E460A 012C859D 9CC2C2AB 4D264013 AD298A72 BB46F48C 5F5E8547 
+  18B32672 B609DB99 786612BB B0444BAF BEAC29CB F062D2A4 AAC002CC D95AFBBF 
+  3763F9F4 FF0C9E0C 68A61858 E24BC38E B028AB98 4D8710D3 CB347080 DA1814C9 
+  2748E0EC 2BE0DA3D CD61F1E3 16400405 667F007E A37EB3F7 ED354B5A 509C4279 
+  412363DB 9F19102E 9CCB9A0C A7EB2D18 0BFEB9DB 02E7AA8C 8767C6BC 341383E1 
+  3174AB65 BE481BF1 16CDFFD8 4228C141 58890761 37C02BBD 860AB9CF 6DC0D9FC 
+  4B32E898 AADF0203 010001A3 53305130 0F060355 1D130101 FF040530 030101FF 
+  301F0603 551D2304 18301680 1419998B 742B98FC 6B116AC2 0078BB87 46483B0E 
+  2B301D06 03551D0E 04160414 19998B74 2B98FC6B 116AC200 78BB8746 483B0E2B 
+  300D0609 2A864886 F70D0101 05050003 82010100 587E3839 D3EE057F 707E12F8 
+  DA955C57 8127CEEC 26485EBC AFC546B6 FBDD8438 D08BDEBF A12F507F 06B74144 
+  CD5C1D5A 3BB25077 23900950 80FC1B51 8D2A8F32 231C8049 2899E50D 5173CD3F 
+  9AE6EF32 F3B005D3 A67EBBDE 2297E3A4 09CA97E6 E74611DE 0C5F50DB B270830C 
+  25EE52BC 78F7AE77 FBA470E2 947F1A9F 3DB08CF5 401A0CB7 95D0E59A 737988B4 
+  FE4E0869 C29271B2 60CC7512 1B4A6149 77587002 DC34A2EC 59C258A0 42D383A2 
+  33253DEF 72297DC9 32261E63 86B244D2 06F9B309 1179060B F1166F71 7B05F406 
+  4ACEA81A 07192DE9 E293D1F2 40DF954D CE66129F DF6C618B AB671EC9 851B15AD 
+  C37CDE8A 0DE1E36D 5579DA34 ADFB3042 7BDE3BD4
+  	quit
+!
+license udi pid CSR1000V sn 9ZV0Z3NRJWT
+diagnostic bootup level minimal
+memory free low-watermark processor 71464
+!
+!
+spanning-tree extend system-id
+!
+username admin privilege 15 password 0 admin
+!
+redundancy
+!
+!
+!
+!
+!
+!
+!
+! 
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+! 
+! 
+!
+!
+interface Loopback0
+ ip address 10.255.0.1 255.255.255.255
+ ip access-group meraki-fqdn-dns in
+!
+interface GigabitEthernet1
+ description Containerlab management interface
+ vrf forwarding clab-mgmt
+ ip address 10.0.0.15 255.255.255.0
+ negotiation auto
+ ipv6 address 2001:DB8::2/64
+ no mop enabled
+ no mop sysid
+!
+router bgp 65001
+ bgp router-id 10.255.0.1
+ bgp log-neighbor-changes
+ !
+ address-family ipv4
+  network 192.0.2.0 route-map PREDEFINED_ACL
+  network 198.51.100.0 route-map UNDEFINED_ACL
+ exit-address-family
+!
+ip forward-protocol nd
+no ip http server
+ip http secure-server
+!
+ip route 192.0.2.0 255.255.255.0 Null0
+ip route 198.51.100.0 255.255.255.0 Null0
+ip route vrf clab-mgmt 0.0.0.0 0.0.0.0 10.0.0.2
+!
+!
+ipv6 route vrf clab-mgmt ::/0 2001:DB8::1
+!
+!
+route-map PREDEFINED_ACL permit 10 
+ match ip address meraki-fqdn-dns
+ set local-preference 200
+!
+route-map PREDEFINED_ACL permit 20 
+!
+route-map UNDEFINED_ACL permit 10 
+ match ip address NO_SUCH_ACL
+ set local-preference 200
+!
+route-map UNDEFINED_ACL permit 20 
+!
+!
+!
+!
+control-plane
+!
+!
+!
+!
+!
+!
+line con 0
+ logging synchronous
+ stopbits 1
+line vty 0
+ logging synchronous
+ login local
+ transport input all
+line vty 1
+ logging synchronous
+ login local
+ length 0
+ transport input all
+line vty 2 4
+ logging synchronous
+ login local
+ transport input all
+!
+!
+!
+!
+!
+!
+netconf-yang
+restconf
+end

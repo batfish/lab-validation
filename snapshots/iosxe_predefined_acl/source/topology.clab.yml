@@ -1,0 +1,14 @@
+# One Cisco IOS-XE (CSR1000v) router that references the access list the
+# software defines on its own, meraki-fqdn-dns, without defining it.
+#
+# r1 has no links: its routes are two static Null0 routes that BGP
+# originates through route-maps. See README.md.
+
+name: iosxe-predefined-acl
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
