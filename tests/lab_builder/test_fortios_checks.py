@@ -147,3 +147,50 @@ def test_bgp_peer_established(monkeypatch) -> None:
     assert result.detail == "10.0.13.2: Idle"
     result = validate.check_bgp_peer_established(node, "10.0.99.2")
     assert result.detail == "10.0.99.2: peer not found"
+
+
+POLICY_LOOKUP_DENY = """\
+<src [10.0.2.2-40000] dst [10.0.3.2-80] proto tcp dev port2> matches policy id: 0
+"""
+
+POLICY_LOOKUP_PERMIT = """\
+<src [10.0.2.2-40000] dst [10.0.3.2-443] proto tcp dev port2> matches policy id: 3
+"""
+
+
+def _lookup_spec(port: int, policy: int) -> dict:
+    return {
+        "type": "policy_lookup",
+        "node": "fgt",
+        "interface": "port2",
+        "protocol": "tcp",
+        "source": "10.0.2.2",
+        "source_port": 40000,
+        "destination": "10.0.3.2",
+        "destination_port": port,
+        "policy": policy,
+    }
+
+
+def test_policy_lookup(monkeypatch) -> None:
+    node = _node(
+        {
+            "diagnose firewall iprope lookup 10.0.2.2 40000 10.0.3.2 80 tcp port2": POLICY_LOOKUP_DENY,
+            "diagnose firewall iprope lookup 10.0.2.2 40000 10.0.3.2 443 tcp port2": POLICY_LOOKUP_PERMIT,
+        },
+        monkeypatch,
+    )
+    results = validate.run_checks(
+        [node], [_lookup_spec(80, 0), _lookup_spec(443, 3), _lookup_spec(80, 1)]
+    )
+    assert [r.passed for r in results] == [True, True, False]
+    assert "expected 1" in results[2].detail
+
+
+def test_policy_lookup_no_answer(monkeypatch) -> None:
+    node = _node(
+        {"diagnose firewall iprope lookup 10.0.2.2 40000 10.0.3.2 80 tcp port2": ""},
+        monkeypatch,
+    )
+    (result,) = validate.run_checks([node], [_lookup_spec(80, 0)])
+    assert not result.passed
