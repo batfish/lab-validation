@@ -1,0 +1,10 @@
+entries:
+  # batfish/batfish#5986: Batfish parses `protocols rstp interface <i> edge`
+  # but does not use it, so it reports Spanning_Tree_Portfast false on r1
+  # ge-0/0/0 and ge-0/0/1, which the device runs as RSTP edge ports
+  # (link-type Pt-Pt/EDGE in show spanning-tree interface detail). The
+  # control, ge-0/0/2, is not an edge port on the device or in Batfish.
+  - hostname: r1
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5986
