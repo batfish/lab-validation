@@ -12,7 +12,9 @@
 # The private subnet, its route table, and the S3 endpoint are free and are
 # kept between launches. The NAT gateway and its Elastic IP are billed by
 # the hour, so each launch creates them and ec2-teardown.sh deletes them.
-# An instance that auto-terminates deletes its own NAT gateway first (see
+# Instances launched from different hosts share them, so a teardown keeps
+# them while another lab-validation instance is pending or running. An
+# instance that auto-terminates deletes its own NAT gateway first (see
 # ec2-setup.sh); the next launch or teardown releases the Elastic IP left
 # behind.
 #
@@ -152,6 +154,16 @@ lab_ensure_nat_gateway() {
         aws ec2 create-route --route-table-id "${LAB_ROUTE_TABLE_ID}" \
             --destination-cidr-block 0.0.0.0/0 --nat-gateway-id "${LAB_NAT_GATEWAY_ID}" >/dev/null
     fi
+}
+
+# Print the IDs of the lab-validation instances that are pending or running,
+# other than the one given.
+lab_other_instances() {
+    local except="${1:-}"
+    aws ec2 describe-instances \
+        --filters "Name=tag:${LAB_TAG_KEY},Values=${LAB_TAG_VALUE}" \
+            "Name=instance-state-name,Values=pending,running" \
+        --query "Reservations[].Instances[] | [?InstanceId!='${except}'].InstanceId" --output text
 }
 
 # Delete every lab-validation NAT gateway, then release every lab-validation

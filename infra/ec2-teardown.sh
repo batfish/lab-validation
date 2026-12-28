@@ -2,7 +2,9 @@
 #
 # Terminate the lab-validation EC2 instance, delete its NAT gateway, and
 # release the NAT gateway's Elastic IP. The private subnet, route table, and
-# S3 endpoint are free and kept for the next launch.
+# S3 endpoint are free and kept for the next launch. The NAT gateway is
+# shared with instances launched from other hosts, and is kept while one of
+# them is pending or running; that instance's teardown deletes it.
 #
 # Usage:
 #   ./ec2-teardown.sh              # Uses instance from ~/.lab-validation/instance.json
@@ -32,7 +34,12 @@ aws ec2 terminate-instances --instance-ids "${INSTANCE_ID}" \
     --query 'TerminatingInstances[0].CurrentState.Name' --output text \
     || echo "Instance ${INSTANCE_ID} not found (it may have auto-terminated)."
 
-lab_delete_nat_gateways
+OTHERS=$(lab_other_instances "${INSTANCE_ID}")
+if [[ -n "${OTHERS}" ]]; then
+    echo "Keeping the NAT gateway: in use by ${OTHERS//$'\t'/, }."
+else
+    lab_delete_nat_gateways
+fi
 
 # Remove state file
 rm -f "${STATE_FILE}"
