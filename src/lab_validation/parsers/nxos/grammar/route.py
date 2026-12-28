@@ -61,6 +61,10 @@ _eigrp = (
         "extension"
     )
 )
+# The discard route NX-OS installs for an EIGRP summary
+# ("ip summary-address eigrp") names the process with no internal/external
+# marker: "*via Null0, [5/128320], 00:03:52, eigrp-1, discard".
+_eigrp_summary = Regex(r"eigrp-\d+").set_results_name("eigrp")
 _ospf = (
     Regex(r"ospf-\d+").set_results_name("process")
     + ","
@@ -157,7 +161,7 @@ def _null_routed_line() -> ParserElement:
         + ","
         + _uptime
         + ","
-        + _protocol.set_results_name("protocol")
+        + MatchFirst([_protocol, _eigrp_summary]).set_results_name("protocol")
         + ","
         + "discard"
         + Optional(", tag" + dec.set_results_name("tag"))
