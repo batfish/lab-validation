@@ -1,9 +1,0 @@
-entries:
-  # dev4 installs 192.168.2.0/24 as D EX via 10.0.34.3: dev3's
-  # `redistribute bgp 64512` with `bgp redistribute-internal` puts the
-  # iBGP-learned route into EIGRP 1. Batfish redistributes only eBGP
-  # routes into EIGRP and predicts no route for it on dev4.
-  - hostname: dev4
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/8848
