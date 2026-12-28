@@ -1,0 +1,24 @@
+# Preconditions for the NX-OS `no route-map` lab (batfish/batfish#8654).
+# The eBGP session must be up and r2 must have learned the one prefix r1's
+# final route-map FOO permits. 10.200.0.0/24, which a removed entry would
+# have let through, is what the lab records, not a precondition, so it has
+# no check.
+
+# Batfish is given the startup configs: the running config never prints
+# `no route-map`.
+configs_from_startup: true
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+    description: r1 eBGP session to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.0
+    description: r2 eBGP session to r1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.100.0.0/24
+    description: r2 learned 10.100.0.0/24, permitted by FOO seq 30

@@ -1,0 +1,25 @@
+# Two-router NX-OS (n9kv) lab for `no route-map` (batfish/batfish#8654).
+#
+# Topology:
+#   r1 ---[Ethernet1/1]---[Ethernet1/1]--- r2
+#     AS 65001, 10.0.12.0/31               AS 65002, 10.0.12.1/31
+#
+# r1 redistributes two static routes into BGP through route-map FOO, whose
+# earlier definition is removed with `no route-map FOO`.
+# r2 only peers with r1, so its routes show what r1 advertised.
+
+name: nxos-no-route-map
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
