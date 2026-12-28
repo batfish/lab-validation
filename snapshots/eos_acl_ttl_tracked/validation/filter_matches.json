@@ -1,0 +1,29 @@
+{
+  "r2": [
+    {
+      "filter": "CPP-BGP",
+      "headers": {"srcIps": "10.0.0.0", "dstIps": "10.0.0.1", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "179"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "CPP-BGP",
+      "headers": {"srcIps": "10.0.0.0", "dstIps": "10.0.0.1", "ipProtocols": ["tcp"], "srcPorts": "179", "dstPorts": "40000"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "CPP-BGP",
+      "headers": {"srcIps": "10.0.0.2", "dstIps": "10.0.0.3", "ipProtocols": ["tcp"], "srcPorts": "179", "dstPorts": "40000"},
+      "action": "DENY"
+    },
+    {
+      "filter": "CPP-BGP",
+      "headers": {"srcIps": "10.0.0.2", "dstIps": "10.0.0.3", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "179"},
+      "action": "DENY"
+    },
+    {
+      "filter": "CPP-BGP",
+      "headers": {"srcIps": "10.0.0.4", "dstIps": "10.0.0.5", "ipProtocols": ["tcp"], "srcPorts": "179", "dstPorts": "40000"},
+      "action": "PERMIT"
+    }
+  ]
+}

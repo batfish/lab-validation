@@ -1,0 +1,11 @@
+# batfish/batfish#8232: Batfish does not model the `ttl` and `tracked`
+# clauses of an EOS extended ACL. It warns on CPP-BGP lines 10, 20 and 30
+# and converts each into a line that never matches, so the BGP packets of
+# session A (TTL 255, lines 10 and 20) and the replies of session C
+# (tracked, line 30) fall through to the deny lines 40 and 50. The device
+# permits them, and both sessions are Established on r2.
+entries:
+  - hostname: r2
+    test_name: test_filter_matches
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8232
