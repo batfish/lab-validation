@@ -1,0 +1,12 @@
+entries:
+  # Batfish does not recognize `neighbor 10.0.13.0 import-localpref 200`, so it
+  # gives 10.1.1.0/24 from 10.0.13.0 local preference 100 instead of 200 and
+  # chooses the path from 10.0.12.0. EOS chooses 10.0.13.0.
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/504
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/504

@@ -1,0 +1,27 @@
+checks:
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.0
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.13.0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.1.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.2.0/24
+  - type: route_next_hops
+    description: "the path from 10.0.13.0 (import-localpref 200) has arrived and is best"
+    node: r2
+    table: default
+    prefix: 10.1.1.0/24
+    next_hops: [10.0.13.0]
+  - type: route_next_hops
+    description: "the path from 10.0.13.0 (route-map sets local-preference 300) has arrived and is best"
+    node: r2
+    table: default
+    prefix: 10.1.2.0/24
+    next_hops: [10.0.13.0]
