@@ -1,0 +1,27 @@
+# Two-router NX-OS (n9kv) lab for `match interface` in route-maps
+# (batfish/batfish#6502).
+#
+# Topology:
+#   r1 ---[Ethernet1/1]---[Ethernet1/1]--- r2   10.0.12.0/31, eBGP 65001-65002
+#   r1 ---[Ethernet1/2]---[Ethernet1/2]--- r2   10.0.21.0/31, no BGP
+#
+# r1 redistributes static and connected routes into BGP through route-map RM,
+# which permits only `match interface Ethernet1/1`. r2 only peers with r1, so
+# its BGP routes show which of r1's routes RM matched.
+
+name: nxos-route-map-match-interface
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
