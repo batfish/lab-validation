@@ -235,6 +235,7 @@ def interface_properties(bf, snapshot) -> TableAnswer:
         "MTU",
         "Native_VLAN",
         "Speed",
+        "Spanning_Tree_Portfast",
         "Switchport",
         "Switchport_Mode",
         "VRF",

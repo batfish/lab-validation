@@ -113,6 +113,7 @@ def get_batfish_interfaces(
             switchport=r["Switchport"],
             switchport_mode=r["Switchport_Mode"],
             vrf=r["VRF"],
+            spanning_tree_portfast=r.get("Spanning_Tree_Portfast"),
         )
         for r in interface_properties.rows
         if (
