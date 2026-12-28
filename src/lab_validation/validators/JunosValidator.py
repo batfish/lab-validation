@@ -1,6 +1,6 @@
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from os import PathLike, path
 from typing import (
     AbstractSet,
@@ -22,6 +22,9 @@ from lab_validation.parsers.junos.commands.interfaces import parse_show_interfac
 from lab_validation.parsers.junos.commands.routes import (
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
+)
+from lab_validation.parsers.junos.commands.spanning_tree import (
+    parse_show_spanning_tree_interface_detail_json,
 )
 from lab_validation.parsers.junos.models.interfaces import JunosInterface
 from lab_validation.parsers.junos.models.routes import (
@@ -54,6 +57,9 @@ class JunosValidator(VendorValidator):
     SHOW_BGP_ROUTE_DETAIL_FILENAME = "show_route_protocol_bgp_detail_|_display_json.txt"
     SHOW_BGP_ROUTE_FILENAME = "show_route_protocol_bgp_|_display_json.txt"
     SHOW_INTERFACE_FILENAME = "show_interfaces_|_display_json.txt"
+    SHOW_STP_INTERFACE_FILENAME = (
+        "show_spanning-tree_interface_detail_|_display_json.txt"
+    )
 
     def __init__(self, device_path: PathLike) -> None:
         self.device_path: PathLike = device_path
@@ -158,7 +164,54 @@ class JunosValidator(VendorValidator):
             )
             if diff:
                 diffs[name] = diff
+
+        # Edge ports of a spanning-tree protocol, which Batfish reports as
+        # Spanning_Tree_Portfast of the interface the protocol names.
+        for name, diff in JunosValidator._compare_stp_edge(
+            self._parse_stp_edge(), batfish_index
+        ).items():
+            existing = diffs.get(name)
+            if isinstance(existing, dict):
+                existing.update(diff)
+            elif existing is None:
+                diffs[name] = diff
         return diffs
+
+    @staticmethod
+    def _compare_stp_edge(
+        real_edge: Mapping[str, bool],
+        batfish_index: Mapping[str, InterfaceProperties],
+    ) -> dict[str, dict[str, str]]:
+        diffs: dict[str, dict[str, str]] = {}
+        for name, is_edge in real_edge.items():
+            # The device names the port; Batfish may model the setting on
+            # the port or on its units (where it puts the switchport).
+            port = name.lower()
+            bf_ifaces = [i for n, i in batfish_index.items() if n.split(".")[0] == port]
+            if not bf_ifaces:
+                # Reported as a missing interface, if it is one.
+                continue
+            bf_portfast = any(i.spanning_tree_portfast for i in bf_ifaces)
+            if bf_portfast != is_edge:
+                bf_values = ", ".join(
+                    f"{i.name}={i.spanning_tree_portfast}"
+                    for i in sorted(bf_ifaces, key=lambda i: i.name)
+                )
+                diffs[port] = {
+                    "spanning_tree_portfast": (
+                        f"Batfish: {bf_values}; JUNOS: edge={is_edge}"
+                    )
+                }
+        return diffs
+
+    def _parse_stp_edge(self) -> Mapping[str, bool]:
+        stp_path = path.join(
+            self.device_path, JunosValidator.SHOW_STP_INTERFACE_FILENAME
+        )
+        if not path.isfile(stp_path):
+            return {}
+        with open(stp_path) as fp:
+            return parse_show_spanning_tree_interface_detail_json(fp.read())
 
     @staticmethod
     def _exclude_iface(

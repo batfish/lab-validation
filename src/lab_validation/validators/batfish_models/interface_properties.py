@@ -28,3 +28,4 @@ class InterfaceProperties:
     switchport: bool
     switchport_mode: str | None
     vrf: str
+    spanning_tree_portfast: bool | None = None

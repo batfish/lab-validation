@@ -2009,3 +2009,51 @@ def test_validate_interface_properties_lag_member_unit(
     diffs = JunosValidator(tmp_path).validate_interface_properties([physical], set())
 
     assert list(diffs) == (["ge-0/0/0.0"] if reported else [])
+
+
+def _bf_iface_portfast(name: str, portfast: bool | None) -> InterfaceProperties:
+    return InterfaceProperties(
+        name=name,
+        active=True,
+        all_prefixes=[],
+        allowed_vlans=None,
+        bandwidth=1000000000,
+        description=None,
+        mtu=1514,
+        speed=1000000000,
+        switchport=False,
+        switchport_mode="NONE",
+        vrf="default",
+        spanning_tree_portfast=portfast,
+    )
+
+
+def test_compare_stp_edge() -> None:
+    batfish_index = {
+        "ge-0/0/0": _bf_iface_portfast("ge-0/0/0", False),
+        "ge-0/0/0.0": _bf_iface_portfast("ge-0/0/0.0", False),
+        "ge-0/0/1": _bf_iface_portfast("ge-0/0/1", True),
+        "ge-0/0/2": _bf_iface_portfast("ge-0/0/2", None),
+        "ge-0/0/3": _bf_iface_portfast("ge-0/0/3", True),
+        "ge-0/0/5": _bf_iface_portfast("ge-0/0/5", False),
+        "ge-0/0/5.0": _bf_iface_portfast("ge-0/0/5.0", True),
+        "ge-0/0/50": _bf_iface_portfast("ge-0/0/50", True),
+    }
+    real_edge = {
+        "ge-0/0/0": True,  # mismatch
+        "ge-0/0/1": True,  # match
+        "ge-0/0/2": False,  # None is not portfast: match
+        "ge-0/0/3": False,  # mismatch
+        "ge-0/0/4": True,  # not in Batfish: not compared here
+        "ge-0/0/5": True,  # portfast on the unit: match
+    }
+    assert JunosValidator._compare_stp_edge(real_edge, batfish_index) == {
+        "ge-0/0/0": {
+            "spanning_tree_portfast": (
+                "Batfish: ge-0/0/0=False, ge-0/0/0.0=False; JUNOS: edge=True"
+            )
+        },
+        "ge-0/0/3": {
+            "spanning_tree_portfast": "Batfish: ge-0/0/3=True; JUNOS: edge=False"
+        },
+    }
