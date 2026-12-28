@@ -1,0 +1,42 @@
+# Four-router Cisco IOS-XE (CSR1000v) lab for BGP `neighbor ... filter-list`
+# alone and combined with a route-map or a prefix-list on the same neighbor.
+#
+# Topology:
+#   r3 ---[Gi3]---[Gi3]--- r1 ---[Gi2]---[Gi2]--- r2
+#   10.0.13.3/24   10.0.13.1/24   10.0.12.1/24   10.0.12.2/24
+#   AS 65003           AS 65001                  AS 65002
+#                         |
+#                       [Gi4] 10.0.14.1/24
+#                         |
+#                       [Gi4] 10.0.14.4/24
+#                         r4  AS 65004
+#
+# r1 toward r2: filter-list 5 out (^$) and route-map TO_R2 out.
+# r1 from r3:   filter-list 10 in (^65003$) and route-map FROM_R3 in.
+# r1 from r4:   filter-list 20 in (^65004$) and prefix-list FROM_R4 in.
+
+name: iosxe-bgp-filter-list
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+    r3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r3.cfg
+    r4:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r4.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth2"]
+    - endpoints: ["r1:eth3", "r4:eth3"]
