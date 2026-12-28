@@ -1245,17 +1245,25 @@ def parse_asa_packet_tracer(output: str) -> tuple[str, list[AsaPacketTracerPhase
 def _asa_check_packet_tracer(node: NodeInfo, spec: dict[str, Any]) -> CheckResult:
     """Run ASA packet-tracer for one packet and check the device's verdict.
 
-    Spec keys: interface (nameif), protocol (tcp or udp), source,
-    source_port, destination, destination_port, action (allow or drop), and
-    optionally rule: an ACL line that must appear in the Config of an
-    ACCESS-LIST phase, i.e. the rule the device says decided the packet.
+    Spec keys: interface (nameif), protocol (tcp, udp or icmp), source,
+    destination, action (allow or drop), and optionally rule: an ACL line
+    that must appear in the Config of an ACCESS-LIST phase, i.e. the rule the
+    device says decided the packet. For tcp and udp, source_port and
+    destination_port; for icmp, icmp_type and icmp_code, which packet-tracer
+    takes between the source and the destination.
     """
     check = "packet_tracer"
-    command = (
-        f"packet-tracer input {spec['interface']} {spec['protocol']} "
-        f"{spec['source']} {spec['source_port']} "
-        f"{spec['destination']} {spec['destination_port']}"
-    )
+    if spec["protocol"] == "icmp":
+        command = (
+            f"packet-tracer input {spec['interface']} icmp {spec['source']} "
+            f"{spec['icmp_type']} {spec['icmp_code']} {spec['destination']}"
+        )
+    else:
+        command = (
+            f"packet-tracer input {spec['interface']} {spec['protocol']} "
+            f"{spec['source']} {spec['source_port']} "
+            f"{spec['destination']} {spec['destination_port']}"
+        )
     try:
         output = run_command(node, command)
     except Exception as e:

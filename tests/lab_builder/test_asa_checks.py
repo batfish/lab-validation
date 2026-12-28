@@ -194,3 +194,13 @@ def test_interface_and_route_checks(monkeypatch) -> None:
         True,
         False,
     ]
+
+
+def test_packet_tracer_check_icmp(monkeypatch) -> None:
+    command = "packet-tracer input inside icmp 10.10.10.1 8 0 10.11.11.1"
+    node = _node({command: PACKET_TRACER_DROP}, monkeypatch)
+    spec = _spec(protocol="icmp", icmp_type=8, icmp_code=0, action="drop")
+    del spec["source_port"], spec["destination_port"]
+    (result,) = validate.run_checks([node], [spec])
+    assert result.passed, result.detail
+    assert result.detail == f"{command}: drop"
