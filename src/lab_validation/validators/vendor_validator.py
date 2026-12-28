@@ -17,6 +17,9 @@ from lab_validation.validators.batfish_models.routes import (
     MainRibRoute,
 )
 from lab_validation.validators.batfish_models.runtime_data import NodeRuntimeData
+from lab_validation.validators.batfish_models.undefined_references import (
+    UndefinedReference,
+)
 from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
 
 
@@ -64,5 +67,20 @@ class VendorValidator(ABC):
 
         Returns None when the vendor's validator does not implement the
         comparison or the lab has no device data for it; the test skips.
+        """
+        return None
+
+    def validate_undefined_references(
+        self, references: Sequence[UndefinedReference]
+    ) -> dict[Any, Any] | None:
+        """Checks that each structure Batfish says is undefined is one the
+        device does not have either.
+
+        A device can define structures that its running configuration never
+        shows (access lists the software provides, for one), so a reference
+        to one is not an undefined reference on the device. Returns a failure
+        per reference to a structure the device reports having, or None when
+        the vendor's validator does not implement the comparison or the lab
+        has no device data for it; the test skips.
         """
         return None

@@ -8,6 +8,9 @@ from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
 from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRibRoute
+from lab_validation.validators.batfish_models.undefined_references import (
+    UndefinedReference,
+)
 from lab_validation.validators.IosValidator import IosValidator
 
 
@@ -470,3 +473,36 @@ def test_compute_protocol_cost() -> None:
 
     result = IosValidator.compute_protocol_cost("bgp", "ospf")
     assert result == [("protocol", math.inf)]
+
+
+def test_undefined_references_device_defined_acl(tmp_path) -> None:
+    (tmp_path / "show_ip_access-lists.txt").write_text(
+        "Extended IP access list meraki-fqdn-dns\n"
+    )
+    refs = [
+        UndefinedReference(
+            struct_type="ipv4 acl",
+            ref_name="meraki-fqdn-dns",
+            context="route-map match ipv4 access-list",
+        ),
+        # Undefined on the device too.
+        UndefinedReference(
+            struct_type="ipv4 acl",
+            ref_name="NO_SUCH_ACL",
+            context="route-map match ipv4 access-list",
+        ),
+        # Not an IPv4 access list.
+        UndefinedReference(
+            struct_type="route-map",
+            ref_name="meraki-fqdn-dns",
+            context="bgp inbound route-map",
+        ),
+    ]
+    result = IosValidator(tmp_path).validate_undefined_references(refs)
+    assert result is not None
+    assert list(result) == ["meraki-fqdn-dns"]
+    assert len(result["meraki-fqdn-dns"]) == 1
+
+
+def test_undefined_references_no_device_data(tmp_path) -> None:
+    assert IosValidator(tmp_path).validate_undefined_references([]) is None
