@@ -236,6 +236,14 @@ def test_protocol_cost() -> None:
         junos_static, attr.evolve(bf_static, protocol="ospf")
     ) == [("protocol", math.inf)]
 
+    # An OSPFv3 ipv4-unicast realm route matches Batfish's OSPF routes
+    junos_ospf3 = attr.evolve(junos_static, protocol="OSPF3")
+    assert (
+        _compute_protocol_cost(junos_ospf3, attr.evolve(bf_static, protocol="ospf"))
+        == []
+    )
+    assert _compute_protocol_cost(junos_ospf3, bf_static) == [("protocol", math.inf)]
+
     # Direct and connected work
     junos_direct = attr.evolve(junos_static, protocol="Direct")
     assert (
@@ -856,6 +864,9 @@ def test_compare_all_bgp_routes_missing() -> None:
 
 
 def test_exclude_iface() -> None:
+    # the untagged control unit Junos adds to a `vlan-tagging` interface
+    assert JunosValidator("")._exclude_iface("ge-0/0/1.32767", set()) is True
+    assert JunosValidator("")._exclude_iface("ge-0/0/1.30", set()) is False
     # test iface with `16386` is being included
     iface_name = "em10"
     missing_in_batfish = {
