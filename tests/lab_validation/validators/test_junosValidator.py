@@ -2279,3 +2279,49 @@ def test_compare_unused_filters() -> None:
 
 def test_validate_unused_structures_no_device_data(tmp_path: Path) -> None:
     assert JunosValidator(tmp_path).validate_unused_structures([]) is None
+
+
+def _mtu_ifaces(
+    inet_mtu: int | None, bf_mtu: int
+) -> tuple[JunosInterface, InterfaceProperties]:
+    real_iface = JunosInterface(
+        name="ge-0/0/0.0",
+        state=JunosInterfaceState(admin=True, line=True),
+        speed=int(1e9),
+        bandwidth=int(1e9),
+        mtu=inet_mtu,
+        interface_type="Logical interface",
+        inet_mtu=inet_mtu,
+    )
+    bf_iface = InterfaceProperties(
+        name="ge-0/0/0.0",
+        active=True,
+        all_prefixes=["10.0.0.0/31"],
+        allowed_vlans=None,
+        bandwidth=int(1e9),
+        description=None,
+        mtu=bf_mtu,
+        speed=int(1e9),
+        switchport=False,
+        switchport_mode=None,
+        vrf="default",
+    )
+    return real_iface, bf_iface
+
+
+def test_compare_interfaces_inet_mtu_mismatch() -> None:
+    real_iface, bf_iface = _mtu_ifaces(9178, 9192)
+    assert JunosValidator._compare_interfaces(real_iface, bf_iface) == {
+        "mtu": "Batfish: 9192, JUNOS: inet MTU 9178"
+    }
+
+
+def test_compare_interfaces_inet_mtu_match() -> None:
+    real_iface, bf_iface = _mtu_ifaces(1500, 1500)
+    assert JunosValidator._compare_interfaces(real_iface, bf_iface) == {}
+
+
+def test_compare_interfaces_no_inet_mtu_not_compared() -> None:
+    # A unit without family inet, or a physical port, has no inet MTU.
+    real_iface, bf_iface = _mtu_ifaces(None, 9192)
+    assert JunosValidator._compare_interfaces(real_iface, bf_iface) == {}

@@ -52,6 +52,7 @@ def parse_show_interfaces_json(text: str) -> Sequence[JunosInterface]:
                 lag_member=_is_lag_member(logical_iface_data),
                 description=_get_description(logical_iface_data),
                 snmp_traps=_get_snmp_traps(logical_iface_data),
+                inet_mtu=_inet_mtu(logical_iface_data),
             )
             interfaces.append(junos_interface)
     return interfaces
@@ -80,6 +81,17 @@ def _is_addressless(logical_iface_data: dict) -> bool:
         for address in family.get("interface-address", [])
         for local in address.get("ifa-local", [])
     )
+
+
+def _inet_mtu(logical_iface_data: dict) -> int | None:
+    for family in logical_iface_data.get("address-family", []):
+        names = [n["data"] for n in family.get("address-family-name", [])]
+        if names != ["inet"]:
+            continue
+        # A word ("Unlimited") is not compared.
+        for mtu in family.get("mtu", []):
+            return int(mtu["data"]) if mtu["data"].isdigit() else None
+    return None
 
 
 def _is_lag_member(logical_iface_data: dict) -> bool:

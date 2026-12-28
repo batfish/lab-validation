@@ -476,9 +476,22 @@ class JunosValidator(VendorValidator):
                     f"Batfish: {bf_traps}, JUNOS: {real_interface.snmp_traps}"
                 )
 
-        # Ignoring MTU as Batfish does not model it correctly
-        # if batfish_if.mtu != junos_interface.mtu:
-        #     diff["mtu"] = f"Batfish: {batfish_if.mtu}, JUNOS: {junos_interface.mtu}"
+        # MTU is compared on logical units with family inet only, as the
+        # protocol MTU the device reports for that family ("Protocol inet,
+        # MTU: ..."): that is the IP MTU, which Batfish's MTU of the unit
+        # stands for. The physical port's MTU on Junos is the media MTU,
+        # which counts the Ethernet header (1514 by default), and is not
+        # compared. Nor is an irb unit's: vJunos reports inet MTU 1514 on
+        # an irb with no mtu configured, which is a different question.
+        if (
+            not is_mgmt
+            and not batfish_interface.name.startswith("irb")
+            and real_interface.inet_mtu is not None
+            and batfish_interface.mtu != real_interface.inet_mtu
+        ):
+            diff["mtu"] = (
+                f"Batfish: {batfish_interface.mtu}, JUNOS: inet MTU {real_interface.inet_mtu}"
+            )
 
         return diff
 

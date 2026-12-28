@@ -40,3 +40,7 @@ class JunosInterface:
     # SNMP-Traps flag of its interface flags, which `no-traps` clears. None
     # if the output has no interface flags for it.
     snmp_traps: bool | None = attr.ib(default=None, eq=False)
+    # The protocol MTU of family inet on a logical unit ("Protocol inet,
+    # MTU: ..."), or None if the unit has no family inet or the device
+    # gives no number (e.g. "Unlimited" on lo0).
+    inet_mtu: int | None = attr.ib(default=None, eq=False)
