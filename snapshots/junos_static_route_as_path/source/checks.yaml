@@ -1,0 +1,31 @@
+# Preconditions for the static route as-path lab.
+# Run after health-check, before collection:
+#   lab_builder validate topology.clab.yml --checks checks.yaml
+#
+# These check only that the session is up and ce has both routes. The AS
+# paths ce receives are the lab's result.
+
+checks:
+  - type: bgp_peer_established
+    node: pe
+    neighbor: 10.0.1.1
+    description: "pe <-> ce: eBGP to AS 200"
+  - type: bgp_peer_established
+    node: ce
+    neighbor: 10.0.1.0
+    description: "ce <-> pe: eBGP to AS 100"
+  - type: route_exists
+    node: pe
+    table: inet.0
+    prefix: 123.7.12.0/22
+    description: "pe installs the static route with an as-path"
+  - type: route_exists
+    node: ce
+    table: inet.0
+    prefix: 123.7.12.0/22
+    description: "ce learns the static route with an as-path"
+  - type: route_exists
+    node: ce
+    table: inet.0
+    prefix: 10.100.2.0/24
+    description: "ce learns the control static route"

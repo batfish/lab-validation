@@ -1,0 +1,26 @@
+# Junos static route as-path lab (batfish/batfish#7001).
+#
+# pe (AS 100) has two discard static routes and exports both to ce
+# (AS 200) over eBGP. 123.7.12.0/22 carries
+# `as-path path "3333 111 1222"`; 10.100.2.0/24 has no as-path option and
+# is the control. ce's AS paths show what Junos sends for each.
+#
+# Topology:
+#   pe ge-0/0/0 10.0.1.0/31 -- ce ge-0/0/0 10.0.1.1/31
+
+name: junos-static-route-as-path
+
+topology:
+  nodes:
+    pe:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/pe.cfg
+    ce:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/ce.cfg
+
+  links:
+    # pe ge-0/0/0 (eth1) <-> ce ge-0/0/0 (eth1)
+    - endpoints: ["pe:eth1", "ce:eth1"]
