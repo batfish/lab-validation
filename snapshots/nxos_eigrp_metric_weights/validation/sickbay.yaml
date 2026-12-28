@@ -1,0 +1,9 @@
+# Batfish does not parse NX-OS `metric weights` under `router eigrp` and
+# computes EIGRP AS 1's metrics with the default K-values: 130816 for the
+# loopbacks (device: 2036) and 281856 for 192.0.2.0/24 (device: 4402). The
+# routes of AS 2, which keeps the default K-values, match.
+entries:
+  - hostname: nxos1|nxos2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8314

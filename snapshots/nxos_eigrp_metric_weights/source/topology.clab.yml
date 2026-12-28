@@ -1,0 +1,28 @@
+# NX-OS EIGRP composite metric with non-default K-values (metric weights).
+# See README.md.
+#
+#   nxos1 eth1 -- nxos2 eth1   10.0.12.0/31   EIGRP AS 1, metric weights 0 2 2 2 2 2 0
+#   nxos1 eth2 -- nxos2 eth2   10.0.21.0/31   EIGRP AS 2, default metric weights (control)
+#
+#   nxos1 lo0 10.255.0.1/32 (AS 1)   lo1 10.255.1.1/32 (AS 2)
+#   nxos2 lo0 10.255.0.2/32 (AS 1)   lo1 10.255.1.2/32 (AS 2)
+#
+#   nxos1 redistributes connected lo10 192.0.2.0/24 into AS 1 and
+#   lo11 198.51.100.0/24 into AS 2, both with default-metric 10000 100 255 1 1500.
+
+name: nxos-eigrp-metric-weights
+
+topology:
+  nodes:
+    nxos1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/nxos1.cfg
+    nxos2:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/nxos2.cfg
+
+  links:
+    - endpoints: ["nxos1:eth1", "nxos2:eth1"]
+    - endpoints: ["nxos1:eth2", "nxos2:eth2"]
