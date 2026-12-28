@@ -1,0 +1,28 @@
+# Two Cisco IOS-XE (CSR1000v) routers for static routes with the
+# `permanent` keyword (batfish/batfish#6322).
+#
+# Topology:
+#   r1 Gi2 10.0.12.1/24 ---- r2 Gi2 10.0.12.2/24   (up)
+#   r1 Gi3 10.0.13.1/24 ---- r2 Gi3 (unconfigured)  (both ends shut down)
+#
+# r1 holds a permanent and a plain static route via 10.0.12.2 and via
+# 10.0.13.2, which is on the shut link and never resolves. The link is
+# there so that r1 has a GigabitEthernet3: vrnetlab makes a NIC only
+# for a linked endpoint.
+
+name: iosxe-static-route-permanent
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]

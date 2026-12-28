@@ -1,0 +1,10 @@
+entries:
+  # r1 installs 203.0.113.0/24 [1/0] via 10.0.12.2, configured as
+  # `ip route 203.0.113.0 255.255.255.0 10.0.12.2 permanent`, whose next
+  # hop is on the up GigabitEthernet2. Batfish takes `permanent` as the
+  # name of a next-hop interface (an undefined reference to interface
+  # `permanent`), so the route never resolves and is missing from its RIB.
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6322
