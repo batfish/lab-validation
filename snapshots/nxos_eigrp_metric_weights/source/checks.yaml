@@ -1,0 +1,51 @@
+# Preconditions for the NX-OS EIGRP metric weights lab. lab_builder has no
+# EIGRP neighbor check, so each check asserts a route learned over one of the
+# two EIGRP adjacencies, and its metric: the metrics in EIGRP AS 1 show that
+# both routers run with the configured K-values (metric weights 0 2 2 2 2 2 0)
+# and the metrics in AS 2 that the control runs with the default ones.
+
+checks:
+  # EIGRP AS 1, metric weights 0 2 2 2 2 2 0
+  - type: route_next_hops
+    description: nxos2 learns nxos1's loopback0 in AS 1 at the weighted metric
+    node: nxos2
+    table: default
+    prefix: 10.255.0.1/32
+    next_hops: [10.0.12.0]
+    metric: 2036
+  - type: route_next_hops
+    description: nxos2 learns the connected route nxos1 redistributes into AS 1
+    node: nxos2
+    table: default
+    prefix: 192.0.2.0/24
+    next_hops: [10.0.12.0]
+    metric: 4402
+  - type: route_next_hops
+    description: nxos1 learns nxos2's loopback0 in AS 1 at the weighted metric
+    node: nxos1
+    table: default
+    prefix: 10.255.0.2/32
+    next_hops: [10.0.12.1]
+    metric: 2036
+  # EIGRP AS 2, default metric weights (the control)
+  - type: route_next_hops
+    description: nxos2 learns nxos1's loopback1 in AS 2 at the default metric
+    node: nxos2
+    table: default
+    prefix: 10.255.1.1/32
+    next_hops: [10.0.21.0]
+    metric: 130816
+  - type: route_next_hops
+    description: nxos2 learns the connected route nxos1 redistributes into AS 2
+    node: nxos2
+    table: default
+    prefix: 198.51.100.0/24
+    next_hops: [10.0.21.0]
+    metric: 281856
+  - type: route_next_hops
+    description: nxos1 learns nxos2's loopback1 in AS 2 at the default metric
+    node: nxos1
+    table: default
+    prefix: 10.255.1.2/32
+    next_hops: [10.0.21.1]
+    metric: 130816

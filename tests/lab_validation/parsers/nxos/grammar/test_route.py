@@ -80,6 +80,19 @@ def test_null_routed_line() -> None:
     assert result.tag == 65114
 
 
+def test_null_routed_line_static() -> None:
+    result = _null_routed_line().parse_string(
+        """
+        *via Null0, [1/0], 00:02:15, static
+        """
+    )
+    assert "nhip" not in result
+    assert result.nhint == "Null0"
+    assert result.admin == 1
+    assert result.metric == 0
+    assert result.static
+
+
 def test_ebgp_next_hop_line() -> None:
     result = _next_hop_line().parse_string(
         """

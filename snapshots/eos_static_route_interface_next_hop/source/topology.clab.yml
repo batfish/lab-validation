@@ -1,0 +1,28 @@
+# Arista cEOS lab: a fully specified static route (outgoing interface AND
+# next-hop IP, plus a `name`) in a non-default VRF, out an SVI.
+# Reference: batfish/batfish#8610.
+#
+#   sw                                          fw
+#     vrf MGMT: Vlan123 1.2.3.5/30
+#     Et1 switchport access vlan 123  ------  Et1 1.2.3.6/30
+#     Et2 10.0.0.1/30 (default vrf)   ------  Et2 10.0.0.2/30
+#
+# sw: ip route vrf MGMT 0.0.0.0/0 Vlan123 1.2.3.6 name Default-via-Palo-FW
+#     ip route 10.99.0.0/24 Ethernet2 10.0.0.2 name Via-Eth2   (control case)
+
+name: eos-static-route-intf-nh
+
+topology:
+  nodes:
+    sw:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/sw.cfg
+    fw:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/fw.cfg
+
+  links:
+    - endpoints: ["sw:eth1", "fw:eth1"]
+    - endpoints: ["sw:eth2", "fw:eth2"]

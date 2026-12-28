@@ -16,10 +16,12 @@ from pybatfish.datamodel.route import BgpRoute
 from pybatfish.util import escape_name
 
 from lab_tests.bf_getters import (
+    answer_or_validation_error,
     get_batfish_bgp_routes,
     get_batfish_evpn_routes,
     get_batfish_interfaces,
     get_batfish_main_rib_routes,
+    get_batfish_undefined_references,
     get_batfish_vxlan_vnis,
     get_vni_backed_ifaces,
 )
@@ -237,17 +239,18 @@ def interface_properties(bf, snapshot) -> TableAnswer:
         "Switchport_Mode",
         "VRF",
     }
-    return bf.q.interfaceProperties(
-        properties=",".join(props), question_name="intp"
-    ).answer(snapshot=snapshot)
+    return answer_or_validation_error(
+        bf.q.interfaceProperties(properties=",".join(props), question_name="intp"),
+        snapshot,
+    )
 
 
 @pytest.fixture(scope="module")
 def vni_ifaces(bf, snapshot, interface_properties) -> dict[str, set[str]]:
     """VLAN/IRB interface names with VNI backing per node (L2 and L3 VNIs)."""
-    l2_vni_props = (
-        bf.q.vxlanVniProperties(question_name="vxlan").answer(snapshot=snapshot).frame()
-    )
+    l2_vni_props = answer_or_validation_error(
+        bf.q.vxlanVniProperties(question_name="vxlan"), snapshot
+    ).frame()
     return get_vni_backed_ifaces(interface_properties, l2_vni_props)
 
 
@@ -257,7 +260,9 @@ def ip_owners(bf, snapshot) -> pd.DataFrame:
 
     :returns the IP owners answer frame.
     """
-    return bf.q.ipOwners(question_name="ipo").answer(snapshot=snapshot).frame()
+    return answer_or_validation_error(
+        bf.q.ipOwners(question_name="ipo"), snapshot
+    ).frame()
 
 
 @pytest.fixture(scope="module")
@@ -266,7 +271,9 @@ def main_rib_routes(bf, snapshot) -> pd.DataFrame:
 
     :returns the routes answer.
     """
-    return bf.q.routes(question_name="routes").answer(snapshot=snapshot).frame()
+    return answer_or_validation_error(
+        bf.q.routes(question_name="routes"), snapshot
+    ).frame()
 
 
 @pytest.fixture(scope="module")
@@ -275,21 +282,17 @@ def bgp_rib_routes(bf, snapshot) -> pd.DataFrame:
 
     :returns the BGP routes answer.
     """
-    return (
-        bf.q.routes(rib="bgp", question_name="bgp_routes")
-        .answer(snapshot=snapshot)
-        .frame()
-    )
+    return answer_or_validation_error(
+        bf.q.routes(rib="bgp", question_name="bgp_routes"), snapshot
+    ).frame()
 
 
 @pytest.fixture(scope="module")
 def vxlan_vni_properties(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's L2 VNIs, with the flood list each is left with after the data plane."""
-    frame: pd.DataFrame = (
-        bf.q.vxlanVniProperties(question_name="vxlan_vnis")
-        .answer(snapshot=snapshot)
-        .frame()
-    )
+    frame: pd.DataFrame = answer_or_validation_error(
+        bf.q.vxlanVniProperties(question_name="vxlan_vnis"), snapshot
+    ).frame()
     return frame
 
 
@@ -299,11 +302,9 @@ def evpn_rib_routes(bf, snapshot) -> pd.DataFrame:
 
     :returns the EVPN routes answer.
     """
-    return (
-        bf.q.routes(rib="evpn", question_name="evpn_routes")
-        .answer(snapshot=snapshot)
-        .frame()
-    )
+    return answer_or_validation_error(
+        bf.q.routes(rib="evpn", question_name="evpn_routes"), snapshot
+    ).frame()
 
 
 ################################################
@@ -474,6 +475,40 @@ def test_vxlan_vni_properties(
     result = validator.validate_vxlan_vni_properties(batfish_vnis)
     if result is None:
         pytest.skip(f"No VNI ingress replication data for {hostname}")
+        return
+    try:
+        assert result == {}
+    except AssertionError as e:
+        raise ValidationError from e
+
+
+@pytest.fixture(scope="module")
+def undefined_references(bf: Session, snapshot: str) -> pd.DataFrame:
+    """Batfish's references to structures it found no definition of."""
+    frame: pd.DataFrame = bf.q.undefinedReferences().answer(snapshot=snapshot).frame()
+    return frame
+
+
+def test_undefined_references(
+    hostname: str,
+    vendor: Vendor,
+    undefined_references: pd.DataFrame,
+    validators: dict[str, VendorValidator | None],
+) -> None:
+    """Each structure Batfish reports undefined is one the device lacks too.
+
+    A device can have structures its running configuration does not show,
+    such as access lists the software defines on its own.
+    """
+    validator = validators[hostname]
+    if validator is None:
+        pytest.skip(f"Vendor {vendor} has no validator")
+        return
+
+    refs = get_batfish_undefined_references(undefined_references, hostname.lower())
+    result = validator.validate_undefined_references(refs)
+    if result is None:
+        pytest.skip(f"No device data on defined structures for {hostname}")
         return
     try:
         assert result == {}
