@@ -2,7 +2,9 @@ from collections import defaultdict
 from typing import Any
 
 import pandas as pd
+import requests
 from pybatfish.datamodel.answer import TableAnswer
+from pybatfish.exception import BatfishException
 
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
@@ -13,8 +15,30 @@ from lab_validation.validators.batfish_models.routes import (
     MainRibRoute,
 )
 from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
+from lab_validation.validators.vendor_validator import ValidationError
 
 _VLAN_IFACE_PREFIXES = ("irb.", "vlan")
+
+
+class BatfishAnswerError(ValidationError):
+    """Batfish could not answer a question about the snapshot.
+
+    Raised when Batfish fails while computing what a question needs, most
+    often the data plane. That is a modeling failure on the lab's configs, so
+    it is a ValidationError: a sickbay entry can mark the tests it breaks as
+    expected failures, and they turn into strict XPASS when Batfish is fixed.
+    """
+
+
+def answer_or_validation_error(question: Any, snapshot: str) -> Any:
+    """Answers ``question`` on ``snapshot``, raising BatfishAnswerError if Batfish fails."""
+    try:
+        return question.answer(snapshot=snapshot)
+    except (BatfishException, requests.exceptions.HTTPError) as e:
+        name = getattr(question, "get_name", lambda: type(question).__name__)()
+        raise BatfishAnswerError(
+            f"Batfish failed to answer {name} on snapshot {snapshot}: {e}"
+        ) from e
 
 
 def get_vni_backed_ifaces(
