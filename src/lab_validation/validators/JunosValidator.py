@@ -187,9 +187,7 @@ class JunosValidator(VendorValidator):
             # The device names the port; Batfish may model the setting on
             # the port or on its units (where it puts the switchport).
             port = name.lower()
-            bf_ifaces = [
-                i for n, i in batfish_index.items() if n.split(".")[0] == port
-            ]
+            bf_ifaces = [i for n, i in batfish_index.items() if n.split(".")[0] == port]
             if not bf_ifaces:
                 # Reported as a missing interface, if it is one.
                 continue

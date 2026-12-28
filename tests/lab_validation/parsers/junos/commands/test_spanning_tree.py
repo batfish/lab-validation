@@ -22,9 +22,7 @@ def _output(*entries: dict) -> str:
                     "stp-instance": [
                         {
                             "instance-id": [{"data": "0"}],
-                            "stp-interfaces": [
-                                {"stp-interface-entry": list(entries)}
-                            ],
+                            "stp-interfaces": [{"stp-interface-entry": list(entries)}],
                         }
                     ]
                 }
@@ -60,6 +58,4 @@ def test_parse_stp_not_running() -> None:
 
 
 def test_parse_not_json() -> None:
-    assert (
-        parse_show_spanning_tree_interface_detail_json("error: syntax error") == {}
-    )
+    assert parse_show_spanning_tree_interface_detail_json("error: syntax error") == {}
