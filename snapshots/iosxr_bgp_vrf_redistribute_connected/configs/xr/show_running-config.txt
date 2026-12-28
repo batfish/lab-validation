@@ -1,0 +1,102 @@
+
+Building configuration...
+!! IOS XR Configuration 6.0.1
+!! Last configuration change at Mon Dec 28 04:16:30 2026 by admin
+!
+hostname xr
+username clab
+ group root-system
+ group cisco-support
+ secret 5 $1$U5SK$yWTHxpG1meJM.3mT0iRyE.
+!
+vrf CUST
+ address-family ipv4 unicast
+ !
+!
+vrf CUST2
+ address-family ipv4 unicast
+ !
+!
+vrf clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ address-family ipv4 unicast
+ !
+ address-family ipv6 unicast
+ !
+!
+interface Loopback1
+ vrf CUST
+ ipv4 address 192.0.2.1 255.255.255.255
+!
+interface Loopback2
+ vrf CUST2
+ ipv4 address 192.0.2.2 255.255.255.255
+!
+interface MgmtEth0/0/CPU0/0
+ description Containerlab management interface
+ vrf clab-mgmt
+ ipv4 address 10.0.0.15 255.255.255.0
+ ipv6 address 2001:db8::2/64
+!
+interface GigabitEthernet0/0/0/0
+ vrf CUST
+ ipv4 address 10.1.1.0 255.255.255.254
+!
+interface GigabitEthernet0/0/0/1
+ vrf CUST2
+ ipv4 address 10.1.2.0 255.255.255.254
+!
+route-policy PASS
+  pass
+end-policy
+!
+router static
+ vrf clab-mgmt
+  address-family ipv4 unicast
+   0.0.0.0/0 10.0.0.2
+  !
+  address-family ipv6 unicast
+   ::/0 2001:db8::1
+  !
+ !
+!
+router bgp 65001
+ bgp router-id 10.255.0.1
+ address-family vpnv4 unicast
+ !
+ vrf CUST
+  rd 65001:1
+  address-family ipv4 unicast
+   redistribute connected
+  !
+  neighbor 10.1.1.1
+   remote-as 65002
+   address-family ipv4 unicast
+    route-policy PASS in
+    route-policy PASS out
+   !
+  !
+ !
+ vrf CUST2
+  rd 65001:2
+  address-family ipv4 unicast
+   redistribute connected
+  !
+  neighbor 10.1.2.1
+   remote-as 65002
+   address-family ipv4 unicast
+    route-policy PASS in
+    route-policy PASS out
+   !
+  !
+ !
+!
+xml agent tty
+!
+netconf-yang agent
+ ssh
+!
+ssh server v2
+ssh server vrf clab-mgmt
+ssh server netconf vrf clab-mgmt
+end

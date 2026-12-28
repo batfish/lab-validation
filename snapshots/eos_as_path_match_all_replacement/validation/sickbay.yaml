@@ -1,0 +1,7 @@
+entries:
+  # Batfish does not parse route-map `set as-path match all replacement`
+  # and leaves the AS path unchanged; the device replaces it.
+  - hostname: r1|b1|b2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8554

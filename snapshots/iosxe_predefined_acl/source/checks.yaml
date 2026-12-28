@@ -1,0 +1,18 @@
+# Preconditions for iosxe_predefined_acl. r1 has no BGP neighbors; it
+# originates both prefixes itself.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: Loopback0
+    description: r1 Loopback0 up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.0/24
+    description: r1 static route for the prefix PREDEFINED_ACL originates
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 198.51.100.0/24
+    description: r1 static route for the prefix UNDEFINED_ACL originates
