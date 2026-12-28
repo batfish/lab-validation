@@ -1,0 +1,50 @@
+! Command: show running-config
+! device: sw (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$spbU3XVK6v6h5JgS$09hQvFFvjcaj2mYI1Sy0F.xG3zTm1Gi2wZZtCkkHGzQobfRp0i/I0NnJmX3dN5nAq6d9RTXwbQwszp1y60xkR/
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname sw
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vlan 123
+!
+vrf instance MGMT
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   description to fw Ethernet1
+   switchport access vlan 123
+!
+interface Ethernet2
+   description to fw Ethernet2
+   no switchport
+   ip address 10.0.0.1/30
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+interface Vlan123
+   description FW Transit
+   vrf MGMT
+   ip address 1.2.3.5/30
+!
+ip routing
+ip routing vrf MGMT
+!
+ip route 10.99.0.0/24 Ethernet2 10.0.0.2 name Via-Eth2
+ip route vrf MGMT 0.0.0.0/0 Vlan123 1.2.3.6 name Default-via-Palo-FW
+!
+end
