@@ -1,0 +1,18 @@
+# validate has no IOS XR checks, so the sessions and xrv's policy are
+# checked from the FRR side. 100.100.100.0/24 is dropped by xrv on the way
+# in and so never reaches frr-b; there is no check for a route's absence.
+checks:
+  - type: bgp_peer_established
+    node: frr-a
+    neighbor: 10.1.1.0
+  - type: bgp_peer_established
+    node: frr-b
+    neighbor: 10.1.2.0
+  - type: route_exists
+    node: frr-b
+    table: default
+    prefix: 198.51.100.0/24
+  - type: route_exists
+    node: frr-b
+    table: default
+    prefix: 203.0.113.0/24

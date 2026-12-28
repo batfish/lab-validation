@@ -1,0 +1,32 @@
+# IOS XR extcommunity-set rt with 2-byte:4-byte route targets, followed by
+# prefix-sets that an inbound route-policy uses.
+#   frr-a eth1 -- xrv eth1  10.1.1.0/31  (xrv .0, frr-a .1)
+#   xrv eth2 -- frr-b eth1  10.1.2.0/31  (xrv .0, frr-b .1)
+# frr-a (AS 65001) originates 100.100.100.0/24, 203.0.113.0/24 and
+# 198.51.100.0/24 to xrv (AS 65000), which passes what its policy accepts
+# on to frr-b (AS 65002).
+name: iosxr-extcommunity-set-rt-16-32
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+  nodes:
+    xrv:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xrv.cfg
+      env:
+        QEMU_CPU: qemu64
+    frr-a:
+      kind: frr
+      startup-config: configs/frr-a.conf
+    frr-b:
+      kind: frr
+      startup-config: configs/frr-b.conf
+  links:
+    - endpoints: ["xrv:eth1", "frr-a:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv:eth2", "frr-b:eth1"]
+      mtu: 1500
