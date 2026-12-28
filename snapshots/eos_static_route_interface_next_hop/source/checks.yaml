@@ -1,0 +1,31 @@
+# Preconditions: the SVI and links are up, and sw has installed both fully
+# specified static routes.
+checks:
+  - type: interface_up
+    node: sw
+    interface: Ethernet1
+    description: "sw access port in VLAN 123"
+  - type: interface_up
+    node: sw
+    interface: Vlan123
+    description: "SVI Vlan123 (vrf MGMT) up"
+  - type: interface_up
+    node: sw
+    interface: Ethernet2
+    description: "sw routed port to fw"
+  - type: interface_up
+    node: fw
+    interface: Ethernet1
+    description: "fw port on the VLAN 123 segment"
+  - type: route_next_hops
+    node: sw
+    table: MGMT
+    prefix: 0.0.0.0/0
+    next_hops: ["1.2.3.6"]
+    description: "fully specified default route installed in vrf MGMT via 1.2.3.6"
+  - type: route_next_hops
+    node: sw
+    table: default
+    prefix: 10.99.0.0/24
+    next_hops: ["10.0.0.2"]
+    description: "fully specified control route installed in default vrf via 10.0.0.2"

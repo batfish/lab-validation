@@ -1,0 +1,9 @@
+entries:
+  # sw installs `ip route vrf MGMT 0.0.0.0/0 Vlan123 1.2.3.6` and the
+  # connected 1.2.3.4/30 in vrf MGMT. Batfish deactivates every interface
+  # in a VRF whose name starts with "mgmt"/"management" ("Ignored management
+  # interface"), so Vlan123 is inactive and vrf MGMT has no routes.
+  - hostname: sw
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10703
