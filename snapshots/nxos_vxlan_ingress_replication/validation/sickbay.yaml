@@ -1,16 +1,4 @@
 entries:
-  # nx2's NVE has no "host-reachability protocol bgp", so NX-OS originates no
-  # EVPN Type 3 (IMET) route from it. Batfish originates one per VNI, which
-  # nx1 then has in its EVPN RIB and adds to both of its flood lists; on the
-  # device nx1's VNIs replicate to no VTEP.
-  - hostname: nx1
-    test_name: test_evpn_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10695
-  - hostname: nx1
-    test_name: test_vxlan_vni_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10695
   # nx2's VNI 5020 uses "ingress-replication protocol static" with one
   # peer-ip, 192.0.2.99, and NX-OS replicates only to it. Batfish also adds
   # 1.1.1.1, the VTEP of nx1's IMET route for the VNI.
