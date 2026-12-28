@@ -1,0 +1,29 @@
+# EIGRP route summarization on Cisco NX-OS (N9Kv): batfish/batfish#10718.
+#
+#   r1 ---[Ethernet1/1]------[Ethernet1/1]--- r2
+#        10.1.12.1/24          10.1.12.2/24
+#
+#   r1  lo0 10.255.0.1/32  lo1 172.16.1.1/24  lo2 172.16.2.1/24
+#   r2  lo0 10.255.0.2/32  lo1 172.30.1.1/24
+#
+# Both routers run EIGRP AS 1 on every interface. r1 has
+# "ip summary-address eigrp 1 172.16.0.0/16" on Ethernet1/1, so it
+# advertises 172.16.0.0/16 to r2 instead of its two /24s and installs a
+# discard route for 172.16.0.0/16. r2 has no summary: its 172.30.1.0/24
+# reaches r1 unsummarized although it crosses a classful boundary.
+
+name: nxos-eigrp-summary-address
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
