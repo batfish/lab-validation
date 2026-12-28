@@ -224,6 +224,11 @@ class JunosValidator(VendorValidator):
         if iface_name.endswith(".16386") or f"{iface_name}.16386" in missing_in_batfish:
             return True
 
+        # Interfaces with `vlan-tagging` get a .32767 unit for untagged control
+        # traffic (e.g. LACP), which no configuration creates.
+        if iface_name.endswith(".32767"):
+            return True
+
         return False
 
     @staticmethod
@@ -569,6 +574,9 @@ def _compute_protocol_cost(
         "BGP": {"bgp", "ibgp"},
         "EVPN": {"bgp", "ibgp"},
         "OSPF": {"ospf", "ospfE1", "ospfE2", "ospfIA", "ospfIS"},
+        # IPv4 routes learned over an OSPFv3 `realm ipv4-unicast` (RFC 5838).
+        # Batfish has one OSPF route type for both versions.
+        "OSPF3": {"ospf", "ospfE1", "ospfE2", "ospfIA", "ospfIS"},
     }
     valid = _PROTOCOL_MAP.get(expected_route.protocol)
     if valid is not None and batfish_route.protocol in valid:
