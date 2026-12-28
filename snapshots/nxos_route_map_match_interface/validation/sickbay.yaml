@@ -1,0 +1,16 @@
+entries:
+  # r1's `ip route 10.101.0.0/24 10.0.12.1` names only a next-hop IP, which
+  # resolves out Ethernet1/1. The N9Kv's `match interface Ethernet1/1` matches
+  # the interface the next hop resolves to, so r1 redistributes the route into
+  # BGP and r2 learns it. Batfish's MatchInterface looks only at a next-hop
+  # interface written in the route itself, which this route has none of, so
+  # Batfish leaves 10.101.0.0/24 out of r1's and r2's BGP tables and r2's
+  # main RIB.
+  - hostname: r1|r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6502
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6502

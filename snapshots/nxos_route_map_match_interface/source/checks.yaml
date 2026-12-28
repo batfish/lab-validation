@@ -1,0 +1,36 @@
+# Preconditions for the NX-OS `match interface` lab (batfish/batfish#6502).
+# The eBGP session over Ethernet1/1 must be up on both sides, both r1-r2
+# links must be up (r1's static routes out Ethernet1/2 and r2's connected
+# 10.0.21.0/31 are present), and r2 must have learned 10.102.0.0/24, the static route
+# whose next hop names Ethernet1/1. Which of r1's other routes route-map RM
+# lets through is what the lab records, so those have no check.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+    description: r1 eBGP session to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.0
+    description: r2 eBGP session to r1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.102.0.0/24
+    description: r2 learned 10.102.0.0/24 (r1 static via Ethernet1/1 10.0.12.1)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.103.0.0/24
+    description: r1 static 10.103.0.0/24 via 10.0.21.1 resolved (Ethernet1/2 up)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.104.0.0/24
+    description: r1 static 10.104.0.0/24 via Ethernet1/2 installed
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.21.0/31
+    description: r2 connected 10.0.21.0/31 (Ethernet1/2 up)
