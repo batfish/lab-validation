@@ -1,0 +1,12 @@
+# Batfish drops BGP neighbors configured by IPv6 address, so it has no
+# session between r1 and r2 and none of the IPv4 loopback routes that EOS
+# learns over that session.
+entries:
+  - hostname: ".*"
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8706
+  - hostname: ".*"
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8706
