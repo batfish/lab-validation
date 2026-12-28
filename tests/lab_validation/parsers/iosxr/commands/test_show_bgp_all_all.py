@@ -288,6 +288,11 @@ Processed 2 prefixes, 3 paths
     ]
 
 
+def test_bgp_not_active() -> None:
+    """A device with no router bgp has no address families."""
+    assert parse_show_bgp_all_all("\n% BGP instance 'default' not active") == []
+
+
 def test_unparsed_output_raises() -> None:
     with pytest.raises(ParseException):
         parse_show_bgp_all_all(

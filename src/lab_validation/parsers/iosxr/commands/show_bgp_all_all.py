@@ -48,7 +48,9 @@ _STATUS_CODES = [
 
 def parse_show_bgp_all_all(bgp_output: str) -> Sequence[IosXrBgpAddressFamily]:
     """Parses IOS XR 'show bgp all all' output."""
-    # TODO Handle show data for device with no active BGP
+    # A device with no router bgp prints only this line.
+    if bgp_output.strip() == "% BGP instance 'default' not active":
+        return []
     parsed_afs = OneOrMore(_bgp_address_family()).parse_string(
         bgp_output, parse_all=True
     )
