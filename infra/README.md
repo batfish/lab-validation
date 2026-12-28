@@ -744,10 +744,13 @@ instance opens, but allows traffic through a NAT gateway.
 first free /20 from 172.31.128.0), its route table, and the S3 endpoint
 once and keeps them; they are free. It creates a NAT gateway and Elastic
 IP on each launch, or reuses one an earlier launch left behind, and
-`ec2-teardown.sh` deletes them. An instance that auto-terminates deletes
-its NAT gateway a minute before shutting down; the next launch or
-teardown releases the Elastic IP. All of these carry the tag
-`Project=lab-validation`.
+`ec2-teardown.sh` deletes them. Instances launched from different hosts
+into one account share the NAT gateway, so `ec2-teardown.sh` keeps it
+while another lab-validation instance is pending or running, and that
+instance's teardown deletes it. An instance that auto-terminates deletes
+its NAT gateway a minute before shutting down, whether or not another
+instance uses it; the next launch or teardown releases the Elastic IP.
+All of these carry the tag `Project=lab-validation`.
 
 Lab nodes have no internet access. `ec2-setup.sh` drops traffic forwarded
 from containerlab's management bridges (`br-*`) out the instance's
@@ -757,7 +760,8 @@ services. Image builds use `docker0` and are not affected.
 ### Cost Safety
 
 - Auto-terminate alarm after 4 hours (configurable)
-- NAT gateway (~$0.045/hr) deleted by teardown or at auto-terminate
+- NAT gateway (~$0.045/hr) deleted by the last instance's teardown or at
+  auto-terminate
 - `ec2-status.sh` warns about orphaned instances
 - The launch script prevents creating multiple tracked instances
 
