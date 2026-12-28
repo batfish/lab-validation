@@ -12,6 +12,7 @@ AS_PATH_TYPE = "asPathType"
 BGP_ROUTE_ENTRIES = "bgpRouteEntries"
 BGP_ROUTE_PATHS = "bgpRoutePaths"
 ECMP = "ecmp"
+ECMP_HEAD = "ecmpHead"
 LOCAL_AGG = "localAgg"
 LOCAL_PREFERENCE = "localPreference"
 MED = "med"
@@ -64,6 +65,7 @@ def _get_bgp_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaBgpRou
                     weight=get_weight(path.get(WEIGHT), next_hop_ip),
                     is_active=path[ROUTE_TYPE][ACTIVE],
                     is_ecmp=path[ROUTE_TYPE][ECMP],
+                    is_ecmp_head=path[ROUTE_TYPE][ECMP_HEAD],
                     not_installed_reason=path[ROUTE_TYPE].get(
                         NOT_INSTALLED_REASON, None
                     ),
