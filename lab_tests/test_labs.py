@@ -20,6 +20,7 @@ from lab_tests.bf_getters import (
     get_batfish_evpn_routes,
     get_batfish_interfaces,
     get_batfish_main_rib_routes,
+    get_batfish_undefined_references,
     get_batfish_vxlan_vnis,
     get_vni_backed_ifaces,
 )
@@ -474,6 +475,40 @@ def test_vxlan_vni_properties(
     result = validator.validate_vxlan_vni_properties(batfish_vnis)
     if result is None:
         pytest.skip(f"No VNI ingress replication data for {hostname}")
+        return
+    try:
+        assert result == {}
+    except AssertionError as e:
+        raise ValidationError from e
+
+
+@pytest.fixture(scope="module")
+def undefined_references(bf: Session, snapshot: str) -> pd.DataFrame:
+    """Batfish's references to structures it found no definition of."""
+    frame: pd.DataFrame = bf.q.undefinedReferences().answer(snapshot=snapshot).frame()
+    return frame
+
+
+def test_undefined_references(
+    hostname: str,
+    vendor: Vendor,
+    undefined_references: pd.DataFrame,
+    validators: dict[str, VendorValidator | None],
+) -> None:
+    """Each structure Batfish reports undefined is one the device lacks too.
+
+    A device can have structures its running configuration does not show,
+    such as access lists the software defines on its own.
+    """
+    validator = validators[hostname]
+    if validator is None:
+        pytest.skip(f"Vendor {vendor} has no validator")
+        return
+
+    refs = get_batfish_undefined_references(undefined_references, hostname.lower())
+    result = validator.validate_undefined_references(refs)
+    if result is None:
+        pytest.skip(f"No device data on defined structures for {hostname}")
         return
     try:
         assert result == {}

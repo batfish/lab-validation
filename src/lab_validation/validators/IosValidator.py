@@ -12,6 +12,9 @@ from pybatfish.datamodel import (
     NextHopVrf,
 )
 
+from lab_validation.parsers.ios.commands.access_lists import (
+    parse_show_ip_access_lists,
+)
 from lab_validation.parsers.ios.commands.interfaces import parse_show_interfaces
 from lab_validation.parsers.ios.commands.route import parse_show_ip_route
 from lab_validation.parsers.ios.commands.show_bgp_all import parse_show_bgp_all
@@ -23,9 +26,26 @@ from lab_validation.validators.batfish_models.interface_properties import (
 )
 from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRibRoute
 from lab_validation.validators.batfish_models.runtime_data import NodeRuntimeData
+from lab_validation.validators.batfish_models.undefined_references import (
+    UndefinedReference,
+)
 
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
+
+# Batfish's structure types (CiscoStructureType) a reference to an IPv4 access
+# list can name. "show ip access-lists" lists every IPv4 access list the
+# device has, so a reference of one of these types to a name it lists is
+# defined on the device.
+_IPV4_ACL_STRUCTURE_TYPES = frozenset(
+    {
+        "acl",
+        "ipv4/6 acl",
+        "ipv4 acl",
+        "extended ipv4 access-list",
+        "standard ipv4 access-list",
+    }
+)
 
 
 class IosValidator(VendorValidator):
@@ -35,6 +55,27 @@ class IosValidator(VendorValidator):
     def get_runtime_data(self) -> NodeRuntimeData:
         """Currently produces empty NodeRuntimeData. Pending show interfaces"""
         return NodeRuntimeData()
+
+    def validate_undefined_references(
+        self, references: Sequence[UndefinedReference]
+    ) -> dict[Any, Any] | None:
+        """Fails each IPv4 access-list reference Batfish reports undefined
+        that "show ip access-lists" lists, such as one the software defines
+        without a line in the running configuration."""
+        path = self.device_path / "show_ip_access-lists.txt"
+        if not path.exists():
+            return None
+        device_acls = parse_show_ip_access_lists(path.read_text())
+        failures: dict[Any, Any] = {}
+        for ref in references:
+            if ref.struct_type in _IPV4_ACL_STRUCTURE_TYPES and (
+                ref.ref_name in device_acls
+            ):
+                failures.setdefault(ref.ref_name, []).append(
+                    f"Batfish: undefined {ref.struct_type} ({ref.context}), "
+                    "IOS: listed by show ip access-lists"
+                )
+        return failures
 
     def validate_bgp_rib_routes(self, routes: Sequence[BgpRibRoute]) -> dict[Any, Any]:
         """Validating BGP RIB routes from all VRFs"""

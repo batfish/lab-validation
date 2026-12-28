@@ -12,6 +12,9 @@ from lab_validation.validators.batfish_models.routes import (
     EvpnRibRoute,
     MainRibRoute,
 )
+from lab_validation.validators.batfish_models.undefined_references import (
+    UndefinedReference,
+)
 from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
 
 _VLAN_IFACE_PREFIXES = ("irb.", "vlan")
@@ -195,3 +198,26 @@ def get_batfish_vxlan_vnis(
             )
         )
     return vnis
+
+
+def get_batfish_undefined_references(
+    undefined_references: pd.DataFrame, hostname: str
+) -> list[UndefinedReference]:
+    """Rows of Batfish's undefinedReferences answer for one node's config.
+
+    The answer names the file, not the node; a lab's config files are
+    configs/<hostname>/<file>.
+    """
+    refs = []
+    for _, row in undefined_references.iterrows():
+        parts = str(row["File_Name"]).split("/")
+        if len(parts) < 2 or parts[0] != "configs" or parts[1].lower() != hostname:
+            continue
+        refs.append(
+            UndefinedReference(
+                struct_type=row["Struct_Type"],
+                ref_name=row["Ref_Name"],
+                context=row["Context"],
+            )
+        )
+    return refs
