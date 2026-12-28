@@ -1,0 +1,20 @@
+# r1's three bridged ports must be up for RSTP to report on them. No
+# routing session runs in this lab. r2 ge-0/0/2 sends the BPDUs that keep
+# r1 ge-0/0/2 from becoming an edge port.
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0.0
+    description: "RSTP edge port"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/1.0
+    description: "RSTP edge port"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/2.0
+    description: "RSTP port without edge (control)"
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/2.0
+    description: "r2's RSTP port, whose BPDUs keep r1 ge-0/0/2 non-edge"

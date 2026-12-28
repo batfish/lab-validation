@@ -1,0 +1,24 @@
+# Junos RSTP `edge`: which ports the device treats as edge ports.
+# See README.md and batfish/batfish#5986.
+#
+#   r1 ge-0/0/0 -- r2 ge-0/0/0   RSTP edge on r1
+#   r1 ge-0/0/1 -- r2 ge-0/0/1   RSTP edge on r1
+#   r1 ge-0/0/2 -- r2 ge-0/0/2   RSTP, not edge, on both ends (control)
+
+name: junos-rstp-edge
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "r2:eth3"]
