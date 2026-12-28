@@ -1,0 +1,34 @@
+# OSPF external routes on a Junos router with protocols ospf external-preference.
+#
+# r0 (Junos (vJunos-router)) is the router under test; r1 is FRR.
+#
+#   r0 ge-0/0/0 (eth1) 10.0.0.0/31 ---- 10.0.0.1/31 eth1 r1
+#
+#   r0 lo0 10.255.0.1/32   r1 lo 10.255.0.2/32
+#
+# r1 redistributes two static discard routes into OSPF:
+# 170.0.77.5/32 as type 2 (E2) and 170.0.77.6/32 as type 1 (E1).
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: junos-ospf-external-preference
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
+
+  nodes:
+    r0:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r0.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+
+  links:
+    - endpoints: ["r0:eth1", "r1:eth1"]
+      mtu: 1500
