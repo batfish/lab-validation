@@ -1,0 +1,28 @@
+# EIGRP metric rib-scale on Cisco NX-OS (N9Kv).
+#
+#   nxos1 eth1 10.0.0.0/31 ---- 10.0.0.1/31 eth1 nxos2   (VRF default, rib-scale 200)
+#   nxos1 eth2 10.0.1.0/31 ---- 10.0.1.1/31 eth2 nxos2   (VRF SCALE128, rib-scale 128)
+#
+# Both VRFs run EIGRP AS 1 with 64-bit metrics. nxos1 redistributes a
+# static route to Null0 in each VRF with default-metric 10000 100 255 1 1500.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: nxos-eigrp-rib-scale
+
+topology:
+  nodes:
+    nxos1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/nxos1.cfg
+    nxos2:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/nxos2.cfg
+
+  links:
+    - endpoints: ["nxos1:eth1", "nxos2:eth1"]
+      mtu: 1500
+    - endpoints: ["nxos1:eth2", "nxos2:eth2"]
+      mtu: 1500
