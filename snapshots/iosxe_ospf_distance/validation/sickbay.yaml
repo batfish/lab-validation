@@ -1,0 +1,16 @@
+# Expected failures for the OSPF distance lab of batfish/batfish#6065.
+#
+# On the device, `distance 108` under `router ospf 1` gives every OSPF route
+# of r2 administrative distance 108, and `distance ospf intra-area 111
+# inter-area 112 external 113` gives r1's intra-area routes 111 and its
+# external routes 113. Batfish ignores both commands and gives every OSPF
+# route on both routers distance 110; the routes agree on everything else.
+entries:
+  - hostname: "r2"
+    test_name: test_main_rib_routes
+    skip:
+      reason: "`distance 108` under `router ospf` is ignored, so r2's O, O IA and O E2 routes have admin 110 instead of 108. https://github.com/batfish/batfish/issues/6065"
+  - hostname: "r1"
+    test_name: test_main_rib_routes
+    skip:
+      reason: "`distance ospf intra-area 111 inter-area 112 external 113` under `router ospf` is ignored (and not parsed in this keyword order), so r1's O and O E2 routes have admin 110 instead of 111 and 113. https://github.com/batfish/batfish/issues/6065"

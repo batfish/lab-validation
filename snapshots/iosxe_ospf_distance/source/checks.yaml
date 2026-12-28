@@ -1,0 +1,38 @@
+# Preconditions for the OSPF distance lab of batfish/batfish#6065.
+# The link is up and each router has the other's OSPF routes of every type
+# the lab shows, which needs the r1-r2 adjacency to be full.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 GigabitEthernet2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 GigabitEthernet2 up
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.0.1/32
+    description: r2 has r1's Loopback0, intra-area
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.1.1/32
+    description: r2 has r1's Loopback1, inter-area
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.0.2.0/24
+    description: r2 has r1's redistributed static, external
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.0.0.2/32
+    description: r1 has r2's Loopback0, intra-area
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 198.51.100.0/24
+    description: r1 has r2's redistributed static, external
