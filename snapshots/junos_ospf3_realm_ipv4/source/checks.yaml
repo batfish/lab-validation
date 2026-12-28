@@ -1,0 +1,28 @@
+# Lab-state preconditions for junos_ospf3_realm_ipv4.
+#
+# Each route below is learned only over the OSPFv3 ipv4-unicast realm
+# adjacency between r1 and r2: neither router runs OSPFv2.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/1.30
+    description: "r1 passive VLAN unit in the realm is up"
+
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.255.0.2/32
+    description: "r1 learns r2 loopback over the OSPFv3 IPv4 realm"
+
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 10.255.0.1/32
+    description: "r2 learns r1 loopback over the OSPFv3 IPv4 realm"
+
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 10.1.30.0/24
+    description: "r2 learns r1 passive VLAN subnet over the OSPFv3 IPv4 realm"
