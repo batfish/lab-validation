@@ -1,0 +1,30 @@
+# Preconditions for the IOS-XE static route `permanent` lab.
+#
+# r1's GigabitEthernet3 is shut by design and has no interface check.
+# 192.0.2.0/24 (permanent) and 192.0.2.128/25 (not permanent), whose next
+# hop is through it, are absent from r1's RIB by design and have no check.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 link to r1 up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 203.0.113.0/24
+    description: r1 permanent static via the up link
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 203.0.113.128/25
+    description: r1 plain static via the up link
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 static to r1 loopback
