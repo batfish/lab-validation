@@ -1,0 +1,31 @@
+# Arista cEOS control-plane ACL with the `ttl` and `tracked` clauses
+# (batfish/batfish#8232).
+#
+# Topology (three parallel links, one eBGP session on each):
+#   r1 (AS 65001)                                   r2 (AS 65002)
+#   Loopback0 1.1.1.1/32                            Loopback0 2.2.2.2/32
+#   Ethernet1 10.0.0.0/31 ---- session A (GTSM) ---- Ethernet1 10.0.0.1/31
+#   Ethernet2 10.0.0.2/31 ---- session B ----------- Ethernet2 10.0.0.3/31
+#   Ethernet3 10.0.0.4/31 ---- session C ----------- Ethernet3 10.0.0.5/31
+#
+# r2's control-plane ACL CPP-BGP permits BGP only with TTL 255 (A) or as
+# return traffic of a connection r2 opened to 10.0.0.4 (C, `tracked`).
+# Session B stays down by design. Only session A carries routes.
+
+name: eos-acl-ttl-tracked
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "r2:eth3"]

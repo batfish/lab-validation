@@ -1,0 +1,41 @@
+# Preconditions for the EOS control-plane ACL ttl/tracked lab
+# (batfish/batfish#8232).
+#
+# r2's control-plane ACL CPP-BGP decides which BGP sessions come up:
+# session A (10.0.0.0/31) because its packets carry TTL 255, session C
+# (10.0.0.4/31) because line 30's `tracked` admits the replies to the
+# connection r2 opens. Session B (10.0.0.2/31) stays down by design and has
+# no check. The loopback routes come over session A only.
+
+checks:
+  - type: interface_up
+    node: r2
+    interface: Ethernet1
+  - type: interface_up
+    node: r2
+    interface: Ethernet2
+  - type: interface_up
+    node: r2
+    interface: Ethernet3
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.0
+    description: session A (TTL 255) permitted by CPP-BGP lines 10 and 20
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.4
+    description: session C permitted by CPP-BGP line 30 (tracked)
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.5
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 1.1.1.1/32
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 2.2.2.2/32
