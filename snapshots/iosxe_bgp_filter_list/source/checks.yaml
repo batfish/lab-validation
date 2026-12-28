@@ -1,11 +1,9 @@
 # Preconditions for iosxe_bgp_filter_list.
 #
-# Two routes must be absent, and there is no check type for an absent
-# route; the collected show ip route and show ip bgp all record them:
-# - r2 must not have 192.168.3.0/24: r1's `filter-list 5 out` toward r2
-#   permits only routes with an empty AS path.
-# - r1 must not have 192.168.33.0/24: r1's `filter-list 10 in` from r3
-#   permits only AS path 65003, and r3 sends it with 65003 65003 65003.
+# Routes that a policy must drop cannot be checked: there is no check type
+# for an absent route. The collected show ip route and show ip bgp all
+# record them (see README.md): 192.168.3.0/24 and 192.168.11.0/24 on r2;
+# 192.168.33.0/24, 192.168.34.0/24, 192.168.44.0/24 and 192.168.45.0/24 on r1.
 
 checks:
   - type: interface_up
@@ -16,6 +14,10 @@ checks:
     node: r1
     interface: GigabitEthernet3
     description: r1 link to r3 up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet4
+    description: r1 link to r4 up
   - type: bgp_peer_established
     node: r1
     neighbor: 10.0.12.2
@@ -32,6 +34,14 @@ checks:
     node: r3
     neighbor: 10.0.13.1
     description: r3 eBGP to r1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.14.4
+    description: r1 eBGP to r4
+  - type: bgp_peer_established
+    node: r4
+    neighbor: 10.0.14.1
+    description: r4 eBGP to r1
   - type: route_exists
     node: r1
     table: default
@@ -41,14 +51,34 @@ checks:
     node: r1
     table: default
     prefix: 192.168.3.0/24
-    description: r1 accepted 192.168.3.0/24 (AS path 65003) through filter-list 10 in
+    description: r1 accepted 192.168.3.0/24 from r3 (filter-list 10 and route-map FROM_R3 both permit)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.35.0/24
+    description: r1 accepted 192.168.35.0/24 from r3 (filter-list 10 sees the path before FROM_R3 prepends)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.4.0/24
+    description: r1 accepted 192.168.4.0/24 from r4 (filter-list 20 and prefix-list FROM_R4 both permit)
   - type: route_exists
     node: r2
     table: default
     prefix: 192.168.1.0/24
-    description: r2 learned r1's own subnet through filter-list 5 out
+    description: r2 learned r1's 192.168.1.0/24 (filter-list 5 and route-map TO_R2 both permit)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.12.0/24
+    description: r2 learned r1's 192.168.12.0/24 (filter-list 5 sees the path before TO_R2 prepends)
   - type: route_exists
     node: r3
     table: default
     prefix: 192.168.2.0/24
     description: r3 learned r2's subnet through r1, which has no filter toward r3
+  - type: route_exists
+    node: r4
+    table: default
+    prefix: 192.168.3.0/24
+    description: r4 learned r3's subnet through r1, which has no filter toward r4

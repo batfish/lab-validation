@@ -13,13 +13,23 @@ Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
 
 Gateway of last resort is not set
 
-      10.0.0.0/8 is variably subnetted, 4 subnets, 2 masks
+      10.0.0.0/8 is variably subnetted, 6 subnets, 2 masks
 C        10.0.12.0/24 is directly connected, GigabitEthernet2
 L        10.0.12.1/32 is directly connected, GigabitEthernet2
 C        10.0.13.0/24 is directly connected, GigabitEthernet3
 L        10.0.13.1/32 is directly connected, GigabitEthernet3
+C        10.0.14.0/24 is directly connected, GigabitEthernet4
+L        10.0.14.1/32 is directly connected, GigabitEthernet4
       192.168.1.0/24 is variably subnetted, 2 subnets, 2 masks
 C        192.168.1.0/24 is directly connected, Loopback1
 L        192.168.1.1/32 is directly connected, Loopback1
-B     192.168.2.0/24 [20/0] via 10.0.12.2, 00:00:15
-B     192.168.3.0/24 [20/0] via 10.0.13.3, 00:00:15
+B     192.168.2.0/24 [20/0] via 10.0.12.2, 00:00:42
+B     192.168.3.0/24 [20/0] via 10.0.13.3, 00:00:41
+B     192.168.4.0/24 [20/0] via 10.0.14.4, 00:00:42
+      192.168.11.0/24 is variably subnetted, 2 subnets, 2 masks
+C        192.168.11.0/24 is directly connected, Loopback11
+L        192.168.11.1/32 is directly connected, Loopback11
+      192.168.12.0/24 is variably subnetted, 2 subnets, 2 masks
+C        192.168.12.0/24 is directly connected, Loopback12
+L        192.168.12.1/32 is directly connected, Loopback12
+B     192.168.35.0/24 [20/0] via 10.0.13.3, 00:00:41
