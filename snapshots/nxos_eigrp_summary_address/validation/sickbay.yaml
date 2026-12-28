@@ -1,0 +1,8 @@
+entries:
+  # Batfish does not model "ip summary-address eigrp" on NX-OS: it predicts
+  # r1's 172.16.1.0/24 and 172.16.2.0/24 on r2 instead of the 172.16.0.0/16
+  # summary, and no 172.16.0.0/16 discard route on r1.
+  - hostname: r1|r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10718

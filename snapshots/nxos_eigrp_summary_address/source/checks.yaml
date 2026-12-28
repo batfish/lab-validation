@@ -1,0 +1,33 @@
+# EIGRP AS 1 runs between r1 and r2 over 10.1.12.0/24. These routes are
+# present only once the adjacency is up and both routers have exchanged
+# their routes.
+checks:
+  - type: route_next_hops
+    description: r2 learns r1's 172.16.0.0/16 summary over EIGRP
+    node: r2
+    table: default
+    prefix: 172.16.0.0/16
+    next_hops: [10.1.12.1]
+  - type: route_next_hops
+    description: r2 learns r1's loopback0, which is outside the summary
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    next_hops: [10.1.12.1]
+  - type: route_next_hops
+    description: r1 learns r2's 172.30.1.0/24 unsummarized
+    node: r1
+    table: default
+    prefix: 172.30.1.0/24
+    next_hops: [10.1.12.2]
+  - type: route_next_hops
+    description: r1 learns r2's loopback0
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    next_hops: [10.1.12.2]
+  - type: route_exists
+    description: r1 installs the discard route for its summary
+    node: r1
+    table: default
+    prefix: 172.16.0.0/16
