@@ -415,6 +415,12 @@ FORTIGATE = VendorProfile(
         "get router info bgp summary",
         "get router info bgp neighbors",
         "get router info ospf neighbor",
+        # IPsec settings with their defaults, most of which show omits, and the
+        # tunnels and how many of their selectors are up. (get vpn ipsec tunnel
+        # details and diagnose vpn ike gateway list print the SA keys.)
+        "show full-configuration vpn ipsec phase1-interface",
+        "show full-configuration vpn ipsec phase2-interface",
+        "get vpn ipsec tunnel summary",
     ],
     global_commands=[
         "get system interface",
@@ -426,6 +432,9 @@ FORTIGATE = VendorProfile(
         "get router info bgp summary",
         "get router info bgp neighbors",
         "get router info ospf neighbor",
+        "show full-configuration vpn ipsec phase1-interface",
+        "show full-configuration vpn ipsec phase2-interface",
+        "get vpn ipsec tunnel summary",
     ],
     config_command="show",
     boot_timeout_seconds=900,
