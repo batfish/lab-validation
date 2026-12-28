@@ -1,0 +1,68 @@
+checks:
+  - type: interface_up
+    node: r0
+    interface: eth1
+  - type: interface_up
+    node: r1
+    interface: eth1
+  - type: route_next_hops
+    description: abr1 learns r1's 182.42.1.1/32 over its area 1 adjacency
+    node: abr1
+    table: inet.0
+    prefix: 182.42.1.1/32
+    next_hops: [10.11.0.1]
+  - type: route_next_hops
+    description: abr1 learns r1's 182.43.1.1/32 over its area 1 adjacency
+    node: abr1
+    table: inet.0
+    prefix: 182.43.1.1/32
+    next_hops: [10.11.0.1]
+  - type: route_exists
+    node: abr1
+    table: inet.0
+    prefix: 182.42.0.0/17
+    description: abr1 installs the 182.42.0.0/17 area-range discard route
+  - type: route_exists
+    node: abr1
+    table: inet.0
+    prefix: 182.43.0.0/17
+    description: abr1 installs the 182.43.0.0/17 area-range discard route
+  # abr1 advertises 182.42.0.0/17 with override-metric 201; r0 adds its
+  # cost-10 link.
+  - type: route_next_hops
+    description: r0 reaches the override-metric summary at 201 + 10
+    node: r0
+    table: default
+    prefix: 182.42.0.0/17
+    next_hops: [10.0.1.1]
+    metric: 211
+  # abr1 advertises 182.43.0.0/17 at its component's cost (10 + 1).
+  - type: route_next_hops
+    description: r0 reaches the plain summary at 11 + 10
+    node: r0
+    table: default
+    prefix: 182.43.0.0/17
+    next_hops: [10.0.1.1]
+    metric: 21
+  - type: route_next_hops
+    description: abr1 learns r0's 172.16.1.1/32 over its area 0 adjacency
+    node: abr1
+    table: inet.0
+    prefix: 172.16.1.1/32
+    next_hops: [10.0.1.0]
+  # abr1 advertises its own area 0 link's 10.0.1.0/31 into area 1 with
+  # override-metric 200; r1 adds its cost-10 link.
+  - type: route_next_hops
+    description: r1 reaches the summary of abr1's area 0 link at 200 + 10
+    node: r1
+    table: default
+    prefix: 10.0.1.0/31
+    next_hops: [10.11.0.0]
+    metric: 210
+  - type: route_next_hops
+    description: r1 reaches the 172.16.0.0/16 summary at 301 + 10
+    node: r1
+    table: default
+    prefix: 172.16.0.0/16
+    next_hops: [10.11.0.0]
+    metric: 311
