@@ -1,0 +1,18 @@
+# batfish/batfish#5339: Batfish does not recognize the `per-user-override`
+# keyword of asa1's `access-group FROM_R1 in interface r1
+# per-user-override` and `access-group FROM_R2 in interface r2
+# per-user-override`, drops both lines, and leaves the interfaces with no
+# inbound access-list. With no per-user access-list installed, the device
+# applies FROM_R1 and FROM_R2, which deny session 1 (10.255.1.1 to
+# 10.255.2.1), so session 1 stays down and r2 has no 10.1.1.0/24. Batfish
+# establishes session 1 and predicts that r2 learns 10.1.1.0/24 from
+# 10.255.1.1.
+entries:
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5339
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5339
