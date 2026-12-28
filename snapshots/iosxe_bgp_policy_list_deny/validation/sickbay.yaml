@@ -1,0 +1,17 @@
+# Batfish does not model `ip policy-list` on IOS (batfish/batfish#8761): it
+# does not recognize the `match` lines under `ip policy-list`, so every
+# `match policy-list` in route-map TEST matches every route. Batfish
+# predicts that r1 accepts all 27 of r2's prefixes, each with the local
+# preference of the clause its other match line selects. The device rejects
+# the twelve routes that a `deny` policy list matches, whether or not the
+# clause's other match line matches them, and gives local preference 50
+# (clause 900) to the routes that no policy list of their clause matches.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8761
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8761
