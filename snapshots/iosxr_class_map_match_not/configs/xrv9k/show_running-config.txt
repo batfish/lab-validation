@@ -1,0 +1,81 @@
+
+Building configuration...
+!! IOS XR Configuration version = 6.0.1
+!! Last configuration change at Mon Dec 28 10:08:56 2026 by clab
+!
+hostname xrv9k
+username clab
+ group root-lr
+ group cisco-support
+ secret 5 $1$Emqz$nhqrOq9dX073VrTjQL2ws0
+!
+vrf clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ address-family ipv4 unicast
+ !
+ address-family ipv6 unicast
+ !
+!
+call-home
+ service active
+ contact smart-licensing
+ profile CiscoTAC-1
+  active
+  destination transport-method http
+ !
+!
+!
+class-map match-any NOT-CS2
+ match not dscp ipv4 cs2 
+ end-class-map
+! 
+policy-map DROP-NOT-CS2
+ class NOT-CS2
+  police rate 64 kbps 
+   conform-action drop
+  ! 
+ ! 
+ class class-default
+ ! 
+ end-policy-map
+! 
+interface MgmtEth0/RP0/CPU0/0
+ description Containerlab management interface
+ vrf clab-mgmt
+ ipv4 address 10.0.0.15 255.255.255.0
+ ipv6 address 2001:db8::2/64
+!
+interface GigabitEthernet0/0/0/0
+ description to frr-a
+ service-policy input DROP-NOT-CS2
+ ipv4 address 10.0.1.0 255.255.255.254
+!
+interface GigabitEthernet0/0/0/1
+ description to frr-b
+ ipv4 address 10.0.2.0 255.255.255.254
+!
+interface GigabitEthernet0/0/0/2
+ description to frr-c
+ service-policy input DROP-NOT-CS2
+ ipv4 address 10.0.3.0 255.255.255.254
+!
+router static
+ vrf clab-mgmt
+  address-family ipv4 unicast
+   0.0.0.0/0 10.0.0.2
+  !
+  address-family ipv6 unicast
+   ::/0 2001:db8::1
+  !
+ !
+!
+grpc
+ port 57400
+!
+xml agent tty
+!
+ssh server v2
+ssh server vrf clab-mgmt
+ssh server netconf vrf default
+end
+

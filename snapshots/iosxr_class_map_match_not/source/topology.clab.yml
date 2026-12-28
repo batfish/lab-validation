@@ -1,0 +1,37 @@
+# IOS XR class-map with a negated match (match not dscp ipv4 cs2), in an
+# input QoS policy that drops what the class matches.
+#   frr-a eth1 -- xrv9k eth1  10.0.1.0/31  (xrv9k .0, frr-a .1)  policy in
+#   frr-b eth1 -- xrv9k eth2  10.0.2.0/31  (xrv9k .0, frr-b .1)
+#   frr-c eth1 -- xrv9k eth3  10.0.3.0/31  (xrv9k .0, frr-c .1)  policy in
+# frr-b (AS 65002) has eBGP multihop sessions to frr-a (AS 65001, sends its
+# BGP packets with DSCP cs2) and frr-c (AS 65003, FRR's default DSCP cs6),
+# both through xrv9k, which runs no routing protocol.
+name: iosxr-class-map-match-not
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+        - staticd
+  nodes:
+    xrv9k:
+      kind: cisco_xrv9k
+      image: vrnetlab/cisco_xrv9k:6.0.1
+      startup-config: configs/xrv9k.cfg
+    frr-a:
+      kind: frr
+      startup-config: configs/frr-a.conf
+    frr-b:
+      kind: frr
+      startup-config: configs/frr-b.conf
+    frr-c:
+      kind: frr
+      startup-config: configs/frr-c.conf
+  links:
+    - endpoints: ["xrv9k:eth1", "frr-a:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv9k:eth2", "frr-b:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv9k:eth3", "frr-c:eth1"]
+      mtu: 1500
