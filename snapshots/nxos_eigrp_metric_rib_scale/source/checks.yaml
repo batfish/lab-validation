@@ -1,0 +1,44 @@
+# nxos2 learns nxos1's loopback and redistributed static route in each
+# VRF over EIGRP. With 64-bit metrics the RIB metric is the EIGRP
+# metric divided by the VRF's rib-scale, rounded down:
+#   VRF default (rib-scale 200): 1392640 / 200 = 6963, 131727360 / 200 = 658636
+#   VRF SCALE128 (default 128):  1392640 / 128 = 10880, 131727360 / 128 = 1029120
+checks:
+  - type: route_next_hops
+    description: nxos2 learns nxos1's loopback0 at 1392640 / 200
+    node: nxos2
+    table: default
+    prefix: 10.255.0.1/32
+    next_hops: [10.0.0.0]
+    metric: 6963
+  - type: route_next_hops
+    description: nxos2 learns nxos1's redistributed static route at 131727360 / 200
+    node: nxos2
+    table: default
+    prefix: 192.0.2.0/24
+    next_hops: [10.0.0.0]
+    metric: 658636
+  - type: route_next_hops
+    description: nxos2 learns nxos1's loopback1 at 1392640 / 128
+    node: nxos2
+    table: SCALE128
+    prefix: 10.255.1.1/32
+    next_hops: [10.0.1.0]
+    metric: 10880
+  - type: route_next_hops
+    description: nxos2 learns nxos1's redistributed static route at 131727360 / 128
+    node: nxos2
+    table: SCALE128
+    prefix: 198.51.100.0/24
+    next_hops: [10.0.1.0]
+    metric: 1029120
+  - type: route_exists
+    description: nxos1 learns nxos2's loopback0
+    node: nxos1
+    table: default
+    prefix: 10.255.0.2/32
+  - type: route_exists
+    description: nxos1 learns nxos2's loopback1
+    node: nxos1
+    table: SCALE128
+    prefix: 10.255.1.2/32

@@ -1,0 +1,56 @@
+IP Route Table for VRF "default"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+10.0.0.0/31, ubest/mbest: 1/0, attached
+    *via 10.0.0.1, Eth1/1, [0/0], 00:00:39, direct
+10.0.0.1/32, ubest/mbest: 1/0, attached
+    *via 10.0.0.1, Eth1/1, [0/0], 00:00:39, local
+10.255.0.1/32, ubest/mbest: 1/0
+    *via 10.0.0.0, Eth1/1, [90/6963], 00:00:30, eigrp-1, internal
+10.255.0.2/32, ubest/mbest: 2/0, attached
+    *via 10.255.0.2, Lo0, [0/0], 00:00:40, local
+    *via 10.255.0.2, Lo0, [0/0], 00:00:40, direct
+192.0.2.0/24, ubest/mbest: 1/0
+    *via 10.0.0.0, Eth1/1, [170/658636], 00:00:30, eigrp-1, external
+
+IP Route Table for VRF "management"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+0.0.0.0/0, ubest/mbest: 1/0
+    *via 10.0.0.2, [1/0], 00:00:46, static
+10.0.0.0/24, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:00:46, direct
+10.0.0.15/32, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:00:46, local
+
+IP Route Table for VRF "SCALE128"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+10.0.1.0/31, ubest/mbest: 1/0, attached
+    *via 10.0.1.1, Eth1/2, [0/0], 00:00:38, direct
+10.0.1.1/32, ubest/mbest: 1/0, attached
+    *via 10.0.1.1, Eth1/2, [0/0], 00:00:38, local
+10.255.1.1/32, ubest/mbest: 1/0
+    *via 10.0.1.0, Eth1/2, [90/10880], 00:00:30, eigrp-1, internal
+10.255.1.2/32, ubest/mbest: 2/0, attached
+    *via 10.255.1.2, Lo1, [0/0], 00:00:40, local
+    *via 10.255.1.2, Lo1, [0/0], 00:00:40, direct
+198.51.100.0/24, ubest/mbest: 1/0
+    *via 10.0.1.0, Eth1/2, [170/1029120], 00:00:30, eigrp-1, external
+
+IP Route Table for VRF "egress-loadbalance-resolution-"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+
