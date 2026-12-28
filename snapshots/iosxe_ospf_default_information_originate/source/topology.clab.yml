@@ -1,0 +1,40 @@
+# Four Cisco IOS-XE (CSR1000v) routers running OSPF process 100, for
+# batfish/batfish#6068: OSPF default-information originate.
+#
+#              area 0                  area 1
+#   router1 ----------- router0 ----------------- router2
+#      |                   |                        |
+#      |                   | area 0                 |
+#      |                router3                     |
+#      +------------- (no OSPF) --------------------+
+#
+# router0 has "default-information originate always metric-type 1".
+# router1 has "default-information originate" and no default route of its own.
+# router3 has "default-information originate" and a static default to Null0.
+
+name: iosxe-ospf-default-information-originate
+
+topology:
+  nodes:
+    router0:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/router0.cfg
+    router1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/router1.cfg
+    router2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/router2.cfg
+    router3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/router3.cfg
+
+  links:
+    - endpoints: ["router0:eth1", "router1:eth1"]
+    - endpoints: ["router0:eth2", "router2:eth1"]
+    - endpoints: ["router1:eth2", "router2:eth2"]
+    - endpoints: ["router0:eth3", "router3:eth1"]

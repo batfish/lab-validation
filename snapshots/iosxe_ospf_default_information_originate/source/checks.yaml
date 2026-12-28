@@ -1,0 +1,79 @@
+# Preconditions for the OSPF default-route lab of batfish/batfish#6068.
+# Every link is up, every adjacency is up (each router has a route that
+# needs it), and router1 and router2 have a default route.
+# router0 has no default route on the device, and router1 originates no
+# default; neither is checked here, since collection must not wait on them.
+
+checks:
+  - type: interface_up
+    node: router0
+    interface: GigabitEthernet2
+    description: router0 GigabitEthernet2 (to router1) up
+  - type: interface_up
+    node: router0
+    interface: GigabitEthernet3
+    description: router0 GigabitEthernet3 (to router2) up
+  - type: interface_up
+    node: router0
+    interface: GigabitEthernet4
+    description: router0 GigabitEthernet4 (to router3) up
+  - type: interface_up
+    node: router1
+    interface: GigabitEthernet2
+    description: router1 GigabitEthernet2 (to router0) up
+  - type: interface_up
+    node: router1
+    interface: GigabitEthernet3
+    description: router1 GigabitEthernet3 (to router2, not in OSPF) up
+  - type: interface_up
+    node: router2
+    interface: GigabitEthernet2
+    description: router2 GigabitEthernet2 (to router0) up
+  - type: interface_up
+    node: router2
+    interface: GigabitEthernet3
+    description: router2 GigabitEthernet3 (to router1, not in OSPF) up
+  - type: interface_up
+    node: router3
+    interface: GigabitEthernet2
+    description: router3 GigabitEthernet2 (to router0) up
+  - type: route_exists
+    node: router0
+    table: default
+    prefix: 10.0.0.11/32
+    description: router0 has router1's Loopback0 (router0-router1 adjacency)
+  - type: route_exists
+    node: router0
+    table: default
+    prefix: 10.0.0.12/32
+    description: router0 has router2's Loopback0 (router0-router2 adjacency)
+  - type: route_exists
+    node: router0
+    table: default
+    prefix: 10.0.0.13/32
+    description: router0 has router3's Loopback0 (router0-router3 adjacency)
+  - type: route_exists
+    node: router1
+    table: default
+    prefix: 10.0.0.13/32
+    description: router1 has router3's Loopback0, through router0
+  - type: route_exists
+    node: router2
+    table: default
+    prefix: 10.0.0.13/32
+    description: router2 has router3's Loopback0, inter-area through router0
+  - type: route_exists
+    node: router3
+    table: default
+    prefix: 10.0.0.12/32
+    description: router3 has router2's Loopback0, inter-area through router0
+  - type: route_exists
+    node: router1
+    table: default
+    prefix: 0.0.0.0/0
+    description: router1 has a default route (on the device, router0's O*E1 via router0)
+  - type: route_exists
+    node: router2
+    table: default
+    prefix: 0.0.0.0/0
+    description: router2 has a default route (on the device, router0's O*E1 via router0)
