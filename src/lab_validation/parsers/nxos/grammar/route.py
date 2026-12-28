@@ -158,8 +158,8 @@ def _null_routed_line() -> ParserElement:
         + _uptime
         + ","
         + _protocol.set_results_name("protocol")
-        + ","
-        + "discard"
+        # BGP discard routes end with ", discard"; a static route to Null0 does not.
+        + Optional(Literal(",") + "discard")
         + Optional(", tag" + dec.set_results_name("tag"))
         # Sometimes, there is a stray comma after the tag
         + Optional(",")

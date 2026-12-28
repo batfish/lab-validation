@@ -66,6 +66,35 @@ def test_null_route() -> None:
     ]
 
 
+def test_static_null_route() -> None:
+    routes = """IP Route Table for VRF "default"
+        '*' denotes best ucast next-hop
+        '**' denotes best mcast next-hop
+        '[x/y]' denotes [preference/metric]
+        '%<string>' in via output denotes VRF <string>
+
+        192.0.2.0/24, ubest/mbest: 1/0
+            *via Null0, [1/0], 00:02:15, static
+    """
+    records: Sequence[NxosMainRibRoute] = parse_show_ip_route_vrf_all(routes)
+    assert records == [
+        NxosMainRibRoute(
+            vrf="default",
+            network="192.0.2.0/24",
+            protocol="static",
+            next_vrf=None,
+            next_hop_ip=None,
+            next_hop_int="Null0",
+            admin=1,
+            metric=0,
+            tag=None,
+            evpn=False,
+            segid=None,
+            tunnelid=None,
+        )
+    ]
+
+
 def test_non_best_route() -> None:
     """
     Tests that non-best routes are parsed and ignored
