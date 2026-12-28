@@ -1,0 +1,31 @@
+# Preconditions: both eBGP sessions Established, and the three prefixes in
+# r1's RIB. No check names the path or the metric r1 selects: that is what
+# the lab records.
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.1.2
+    description: r1 eBGP to e1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.2.2
+    description: r1 eBGP to e2
+  - type: bgp_peer_established
+    node: e2
+    neighbor: 10.0.3.2
+    description: e2 iBGP to e3
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.0/24
+    description: r1 has 192.0.2.0/24 (from e1 and e2)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 198.51.100.0/24
+    description: r1 has 198.51.100.0/24 (from e2 only)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 203.0.113.0/24
+    description: r1 has 203.0.113.0/24 (from e1 and e2)

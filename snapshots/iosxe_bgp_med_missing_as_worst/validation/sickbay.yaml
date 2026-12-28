@@ -1,0 +1,15 @@
+entries:
+  # r1 runs `bgp bestpath med missing-as-worst` and receives e2's paths
+  # without a MED. IOS-XE treats a missing MED as 4294967295: it selects e1
+  # for 192.0.2.0/24 (MED 100) and for 203.0.113.0/24 (MED 0), and holds
+  # 198.51.100.0/24 with BGP metric 4294967295 (4294967294 in the main RIB).
+  # Batfish parses the command but does not apply it, and stores a missing
+  # MED as 0: it selects e2 for all three prefixes, with metric 0.
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6073
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6073
