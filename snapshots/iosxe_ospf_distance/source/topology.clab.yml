@@ -1,0 +1,23 @@
+# Two Cisco IOS-XE (CSR1000v) routers running OSPF, for batfish/batfish#6065:
+# the administrative distance set with `distance` under `router ospf`.
+#
+#   r1 Gi2 ---- 10.12.0.0/30, area 0 ---- Gi2 r2
+#
+# r2 has `distance 108`; r1 has `distance ospf intra-area 111 inter-area 112
+# external 113`. Each router's OSPF routes carry those distances.
+
+name: iosxe-ospf-distance
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
