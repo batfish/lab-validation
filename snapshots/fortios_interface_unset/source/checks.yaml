@@ -1,0 +1,29 @@
+# Preconditions for the FortiOS `unset` in an interface edit lab
+# (batfish/batfish#10693). Both data ports must be up with their connected
+# routes, which shows that the device kept the interface whose edit has
+# `unset allowaccess`.
+
+# Batfish is given the startup config: the running config never prints
+# `unset allowaccess` for an interface, since an empty allowaccess is the
+# default.
+configs_from_startup: true
+
+checks:
+  - type: interface_up
+    node: fgt
+    interface: port2
+    description: port2 up
+  - type: interface_up
+    node: fgt
+    interface: port3
+    description: port3, whose edit has unset allowaccess, up
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.0.0.0/24
+    description: connected route of port2
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.0.1.0/24
+    description: connected route of port3
