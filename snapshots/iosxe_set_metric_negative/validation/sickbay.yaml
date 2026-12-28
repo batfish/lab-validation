@@ -1,0 +1,23 @@
+entries:
+  # In a route-map applied to `redistribute` into BGP, IOS-XE ignores the
+  # sign of `set metric -N` and `set metric +N` and sets the MED to N: r1
+  # holds 192.0.2.0/24 with MED 100 (`-100`), 198.18.0.0/24 with MED
+  # 294967295 (`-294967295`), and the OSPF routes 172.16.0.1/32 and
+  # 172.16.1.1/32, whose OSPF metric is 51, with MED 5 (`-5` and `+5`).
+  # Batfish applies the sign as a decrement or increment of the source
+  # metric: 0, 0, 46 and 56. In the outbound neighbor route-map the sign is
+  # relative on the device too, and Batfish matches it there.
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6338
+  # e1 receives 192.0.2.0/24 with MED 100 and 198.18.0.0/24 with MED
+  # 294967295; Batfish predicts MED 0 for both.
+  - hostname: e1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6338
+  - hostname: e1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6338
