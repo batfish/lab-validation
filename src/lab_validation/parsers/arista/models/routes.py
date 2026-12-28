@@ -29,6 +29,7 @@ class AristaBgpRoute:
     vrf: str
     is_active: bool
     is_ecmp: bool
+    is_ecmp_head: bool
     not_installed_reason: str | None
     network: str = attr.ib(converter=normalized_network)
     next_hop_ip: str | None

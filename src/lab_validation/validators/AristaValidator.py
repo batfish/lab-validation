@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import AbstractSet, Any
 
+import attr
 from pybatfish.datamodel import (
     NextHop,
     NextHopDiscard,
@@ -345,9 +346,19 @@ class AristaValidator(VendorValidator):
         arista_routes: Sequence[AristaBgpRoute],
         batfish_routes: Sequence[BgpRibRoute],
     ) -> dict[Any, Any]:
-        # For now, drop non-best-path routes.
+        # For now, drop non-best-path routes. EOS also flags paths that tie
+        # each other as ECMP when the head of their group is not in use.
+        unused_ecmp = {
+            (r.vrf, r.network)
+            for r in arista_routes
+            if r.is_ecmp_head
+            and not AristaValidator.is_best_bgp_route(attr.evolve(r, is_ecmp=False))
+        }
         validate_routes = [
-            r for r in arista_routes if AristaValidator.is_best_bgp_route(r)
+            r
+            for r in arista_routes
+            if AristaValidator.is_best_bgp_route(r)
+            and not (r.is_ecmp and (r.vrf, r.network) in unused_ecmp)
         ]
 
         matched_routes = match_pairs(
@@ -356,7 +367,24 @@ class AristaValidator(VendorValidator):
             AristaValidator._diff_bgp_routes_cost,
         )
 
-        return matched_pairs_to_failures(matched_routes)
+        # EOS can list a path once for each source it has, e.g. each EVPN
+        # route server and RD, or a `network` statement and redistribution.
+        # Batfish keeps one of the copies.
+        def path(r: AristaBgpRoute) -> AristaBgpRoute:
+            return attr.evolve(r, is_active=False, is_ecmp_head=False)
+
+        matched = {
+            path(device)
+            for device, batfish, cost in matched_routes
+            if device is not None and batfish is not None and not cost
+        }
+        return matched_pairs_to_failures(
+            [
+                (device, batfish, cost)
+                for device, batfish, cost in matched_routes
+                if device is None or batfish is not None or path(device) not in matched
+            ]
+        )
 
     # visible for testing
     @staticmethod

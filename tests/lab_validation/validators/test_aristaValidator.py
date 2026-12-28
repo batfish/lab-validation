@@ -295,6 +295,7 @@ def test_diff_bgp_routes_cost() -> None:
         network="1.1.1.0/24",
         is_active=True,
         is_ecmp=False,
+        is_ecmp_head=False,
         not_installed_reason=None,
         next_hop_ip="2.2.2.2",
         metric=0,
@@ -382,6 +383,7 @@ def test_diff_bgp_routes_cost_metric_local_origin() -> None:
         network="1.1.1.0/24",
         is_active=True,
         is_ecmp=False,
+        is_ecmp_head=False,
         not_installed_reason=None,
         next_hop_ip=None,
         metric=1,
@@ -442,6 +444,7 @@ def test_diff_bgp_routes_cost_local_preference_local_origin() -> None:
         network="1.1.1.1/32",
         is_active=True,
         is_ecmp=False,
+        is_ecmp_head=False,
         not_installed_reason=None,
         next_hop_ip=None,
         metric=0,
@@ -494,6 +497,7 @@ def test_validate_bgp_rib_routes_ignore_non_best() -> None:
             network="1.1.1.0/24",
             is_active=False,
             is_ecmp=False,
+            is_ecmp_head=False,
             not_installed_reason=None,
             next_hop_ip="2.2.2.2",
             metric=0,
@@ -514,6 +518,7 @@ def test_is_best_bgp_route() -> None:
         network="1.1.1.0/24",
         is_active=False,
         is_ecmp=False,
+        is_ecmp_head=False,
         not_installed_reason=None,
         next_hop_ip="2.2.2.2",
         metric=0,
@@ -534,6 +539,79 @@ def test_is_best_bgp_route() -> None:
     assert AristaValidator.is_best_bgp_route(ecmp_best)
 
 
+def _ecmp_path(**changes: object) -> AristaBgpRoute:
+    path = AristaBgpRoute(
+        vrf="vrf",
+        network="1.1.1.0/24",
+        is_active=False,
+        is_ecmp=True,
+        is_ecmp_head=False,
+        not_installed_reason=None,
+        next_hop_ip="2.2.2.2",
+        metric=0,
+        local_preference=100,
+        as_path=(1, 2),
+        weight=0,
+        origin_protocol="bgp",
+        origin_type="igp",
+    )
+    return attr.evolve(path, **changes)
+
+
+def _bf_path(next_hop: str) -> BgpRibRoute:
+    return BgpRibRoute(
+        vrf="vrf",
+        network="1.1.1.0/24",
+        next_hop=NextHopIp(next_hop),
+        protocol="bgp",
+        metric=0,
+        local_preference=100,
+        weight=0,
+        as_path=(1, 2),
+        communities=[],
+        origin_protocol="bgp",
+        origin_type="igp",
+        tag=None,
+    )
+
+
+@pytest.mark.parametrize("active_first", [True, False])
+def test_validate_bgp_rib_routes_repeated_path(active_first: bool) -> None:
+    """One Batfish path covers every copy of it that the device lists."""
+    head = _ecmp_path(is_active=True)
+    copy = _ecmp_path()
+    paths = [head, copy, copy] if active_first else [copy, copy, head]
+    assert AristaValidator._validate_bgp_rib_routes(paths, [_bf_path("2.2.2.2")]) == {}
+
+
+def test_validate_bgp_rib_routes_distinct_ecmp_path_is_missing() -> None:
+    """An ECMP path unlike any matched one still needs a Batfish path."""
+    paths = [_ecmp_path(is_active=True), _ecmp_path(next_hop_ip="3.3.3.3")]
+    failures = AristaValidator._validate_bgp_rib_routes(paths, [_bf_path("2.2.2.2")])
+    assert list(failures.values()) == ["No_match_found_on_the_right"]
+
+
+def test_validate_bgp_rib_routes_ecmp_group_not_in_use() -> None:
+    """EOS flags paths that tie each other as ECMP even when neither the head
+    of their group nor any other of them is active."""
+    paths = [
+        _ecmp_path(is_active=True, is_ecmp=False),
+        _ecmp_path(next_hop_ip="3.3.3.3", is_ecmp_head=True),
+        _ecmp_path(next_hop_ip="4.4.4.4"),
+    ]
+    assert AristaValidator._validate_bgp_rib_routes(paths, [_bf_path("2.2.2.2")]) == {}
+
+
+def test_validate_bgp_rib_routes_ecmp_path_of_active_head() -> None:
+    """EOS 4.23 sets ecmpHead and not ecmp on the active path of a group."""
+    paths = [
+        _ecmp_path(is_active=True, is_ecmp=False, is_ecmp_head=True),
+        _ecmp_path(next_hop_ip="3.3.3.3"),
+    ]
+    failures = AristaValidator._validate_bgp_rib_routes(paths, [_bf_path("2.2.2.2")])
+    assert list(failures.values()) == ["No_match_found_on_the_right"]
+
+
 def test_validate_bgp_rib_routes_local() -> None:
     expected_routes = [
         AristaBgpRoute(
@@ -541,6 +619,7 @@ def test_validate_bgp_rib_routes_local() -> None:
             network="1.1.1.0/24",
             is_active=True,
             is_ecmp=False,
+            is_ecmp_head=False,
             not_installed_reason=None,
             next_hop_ip=None,
             metric=0,
@@ -948,6 +1027,7 @@ def test_diff_bgp_routes_cost_rfc5549_unnumbered() -> None:
         network="10.0.0.1/32",
         is_active=True,
         is_ecmp=True,
+        is_ecmp_head=False,
         not_installed_reason=None,
         next_hop_ip="fe80::a8c1:abff:fe02:b602%Et1",
         metric=0,
