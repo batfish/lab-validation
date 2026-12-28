@@ -1,0 +1,57 @@
+# Preconditions for iosxe_eigrp_redistribute_eigrp.
+#
+# There is no check type for an EIGRP adjacency. A route learned over
+# each adjacency stands for it: dev2 holding dev1's and dev3's loopbacks.
+# The routes on dev1 and dev3 are dev2's mutual redistribution: each
+# far router holds the other process's EIGRP-learned loopback and the
+# two connected networks EIGRP runs on in the other process on dev2.
+
+checks:
+  - type: interface_up
+    node: dev2
+    interface: GigabitEthernet2
+    description: dev2 link to dev1 up
+  - type: interface_up
+    node: dev2
+    interface: GigabitEthernet3
+    description: dev2 link to dev3 up
+  - type: route_exists
+    node: dev2
+    table: default
+    prefix: 10.99.1.1/32
+    description: dev2 learned dev1's loopback by EIGRP 100
+  - type: route_exists
+    node: dev2
+    table: default
+    prefix: 10.99.3.3/32
+    description: dev2 learned dev3's loopback by EIGRP 200
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.99.3.3/32
+    description: dev1 learned dev3's loopback, redistributed from EIGRP 200
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.0.23.0/24
+    description: dev1 learned dev2's EIGRP 200 link, redistributed from EIGRP 200
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.99.200.2/32
+    description: dev1 learned dev2's Loopback200, redistributed from EIGRP 200
+  - type: route_exists
+    node: dev3
+    table: default
+    prefix: 10.99.1.1/32
+    description: dev3 learned dev1's loopback, redistributed from EIGRP 100
+  - type: route_exists
+    node: dev3
+    table: default
+    prefix: 10.0.12.0/24
+    description: dev3 learned dev2's EIGRP 100 link, redistributed from EIGRP 100
+  - type: route_exists
+    node: dev3
+    table: default
+    prefix: 10.99.100.2/32
+    description: dev3 learned dev2's Loopback100, redistributed from EIGRP 100

@@ -1,0 +1,10 @@
+# IOS-XE defines the IPv4 access list meraki-fqdn-dns on its own: "show ip
+# access-lists" lists it and the running configuration has no line for it.
+# Batfish knows only the lists the configuration defines, so it reports r1's
+# two references to meraki-fqdn-dns (Loopback0's ip access-group and
+# route-map PREDEFINED_ACL's match ip address) as undefined references.
+entries:
+  - hostname: r1
+    test_name: test_undefined_references
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8653

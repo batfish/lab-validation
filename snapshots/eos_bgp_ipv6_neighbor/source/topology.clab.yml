@@ -1,0 +1,28 @@
+# Two-router eBGP lab using Arista cEOS, with the BGP session over IPv6.
+#
+# Topology:
+#   r1 (AS 65001) ---[Ethernet1]---[Ethernet1]--- r2 (AS 65002)
+#     Loopback0: 1.1.1.1/32, 2001:db8::1/128      Loopback0: 2.2.2.2/32, 2001:db8::2/128
+#     link: 10.0.0.0/31, 2001:db8:12::1/64        link: 10.0.0.1/31, 2001:db8:12::2/64
+#
+# The only BGP neighbor on each router is the other's IPv6 link address.
+# It is activated for IPv4 unicast and IPv6 unicast, so each router learns
+# the other's IPv4 loopback over the IPv6-transport session.
+#
+# Related: https://github.com/batfish/batfish/issues/8706
+
+name: eos-bgp-ipv6-neighbor
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
