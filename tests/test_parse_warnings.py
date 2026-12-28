@@ -77,3 +77,14 @@ def test_default_remains_no_fatal():
     validate_parse_warnings("dut", {}, ["RISK: existing"])
     with pytest.raises(ValidationError):
         validate_parse_warnings("dut", {}, ["FATAL: existing"])
+
+
+def test_recognized_lines():
+    from lab_tests.parse_warnings import validate_recognized_lines
+
+    spec = {"expects_recognized": [{"host": "dut", "contains": "server 10.0.0.11"}]}
+    validate_recognized_lines("dut", spec, [])
+    validate_recognized_lines("dut", spec, ["no aaa root"])
+    validate_recognized_lines("other", spec, ["server 10.0.0.11"])
+    with pytest.raises(ValidationError):
+        validate_recognized_lines("dut", spec, ["server 10.0.0.11"])

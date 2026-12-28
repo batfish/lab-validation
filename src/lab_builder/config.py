@@ -166,6 +166,7 @@ ARISTA_CEOS = VendorProfile(
         "show ip ospf neighbor | json",
         "show isis neighbors | json",
         "show vrf | json",
+        "show tacacs | json",
     ],
     config_command="show running-config",
     boot_timeout_seconds=300,
