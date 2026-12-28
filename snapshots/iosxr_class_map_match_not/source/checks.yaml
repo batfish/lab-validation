@@ -1,0 +1,23 @@
+# validate has no IOS XR checks, so xrv9k is checked from the FRR side:
+# the frr-a session and its route can only be up if xrv9k forwards frr-a's
+# cs2 packets. The frr-b to frr-c session stays down by design (xrv9k drops
+# frr-c's cs6 packets), so it has no check; there is no check for absence.
+checks:
+  - type: bgp_peer_established
+    node: frr-a
+    neighbor: 10.0.2.1
+  - type: bgp_peer_established
+    node: frr-b
+    neighbor: 10.0.1.1
+  - type: route_exists
+    node: frr-b
+    table: default
+    prefix: 192.0.2.0/24
+  - type: route_exists
+    node: frr-a
+    table: default
+    prefix: 10.0.2.0/31
+  - type: route_exists
+    node: frr-c
+    table: default
+    prefix: 10.0.2.0/31
