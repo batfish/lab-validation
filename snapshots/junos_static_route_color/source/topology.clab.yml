@@ -1,0 +1,26 @@
+# Junos static route color and color2 lab.
+#
+# dut (AS 200) has four discard static routes, two with a color, one with a
+# color2 and one with neither. Its export policy to rx (AS 300) accepts
+# routes only by `from color` and `from color2`, so which statics reach rx
+# shows whether a policy matches a static route's color and color2.
+#
+# Topology:
+#   dut ge-0/0/0 10.0.1.0/31 -- rx ge-0/0/0 10.0.1.1/31
+
+name: junos-static-route-color
+
+topology:
+  nodes:
+    dut:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/dut.cfg
+    rx:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/rx.cfg
+
+  links:
+    # dut ge-0/0/0 (eth1) <-> rx ge-0/0/0 (eth1)
+    - endpoints: ["dut:eth1", "rx:eth1"]

@@ -1,0 +1,42 @@
+# Preconditions for the static route color lab.
+# Run after health-check, before collection:
+#   lab_builder validate topology.clab.yml --checks checks.yaml
+#
+# Which statics reach rx is the lab's result, so only the session and
+# dut's own static routes are checked here.
+
+checks:
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.1.1
+    description: "dut <-> rx: eBGP, export matches color and color2"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.150.1.0/24
+    description: "dut has its static route with color 300"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.150.2.0/24
+    description: "dut has its static route with color2 400"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.150.3.0/24
+    description: "dut has its static route without color"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.150.4.0/24
+    description: "dut has its static route with color 500"
+  - type: route_exists
+    node: rx
+    table: inet.0
+    prefix: 10.150.1.0/24
+    description: "rx has dut's color 300 static: the export has run"
+  - type: route_exists
+    node: rx
+    table: inet.0
+    prefix: 10.150.2.0/24
+    description: "rx has dut's color2 400 static: the export has run"
