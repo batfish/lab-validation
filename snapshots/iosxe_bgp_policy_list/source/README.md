@@ -42,11 +42,3 @@ collected `show vrf` and `show ip route vrf clab-mgmt`.
 `checks.yaml` requires both BGP sessions up, 192.168.2.0/24 on r1 and
 192.168.1.0/24 on r2. No check type tests that a route is absent, so the
 absence of 192.168.3.0/24 on r1 is in the collected output only.
-
-## Batfish
-
-Batfish does not model `ip policy-list` on IOS (batfish/batfish#8761):
-it ignores the `ip policy-list` block and the `match policy-list` line,
-so it leaves `FROM_R2 permit 10` without a match condition and predicts
-that r1 also installs 192.168.3.0/24. `validation/sickbay.yaml` records
-the failures this causes.
