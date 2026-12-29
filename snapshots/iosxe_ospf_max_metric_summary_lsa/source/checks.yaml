@@ -1,0 +1,67 @@
+# Preconditions for the OSPF max-metric lab of batfish/batfish#6071.
+# Every link is up, and each router has the routes that need its
+# adjacencies to be up.
+
+checks:
+  - type: interface_up
+    node: r0
+    interface: GigabitEthernet2
+    description: r0 GigabitEthernet2 (to r1) up
+  - type: interface_up
+    node: r0
+    interface: GigabitEthernet3
+    description: r0 GigabitEthernet3 (to r2) up
+  - type: interface_up
+    node: r0
+    interface: GigabitEthernet4
+    description: r0 GigabitEthernet4 (to r3) up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 GigabitEthernet2 (to r0) up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet3
+    description: r1 GigabitEthernet3 (to r2, no OSPF) up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 GigabitEthernet2 (to r0) up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet3
+    description: r2 GigabitEthernet3 (to r1, no OSPF) up
+  - type: interface_up
+    node: r3
+    interface: GigabitEthernet2
+    description: r3 GigabitEthernet2 (to r0) up
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 174.147.240.0/21
+    description: r2 has the r0-r1 link as an inter-area route from the ABR r0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 174.148.240.0/21
+    description: r2 has the r0-r3 link as an inter-area route from the ABR r0
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 134.31.0.0/17
+    description: r1 has the area 1 link as an inter-area route, so r0-r1 is up
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 134.31.0.0/17
+    description: r3 has the area 1 link as an inter-area route, so r0-r3 is up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 174.148.240.0/21
+    description: r1 has the r0-r3 link, intra-area through r0
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 174.147.240.0/21
+    description: r3 has the r0-r1 link, intra-area through r0

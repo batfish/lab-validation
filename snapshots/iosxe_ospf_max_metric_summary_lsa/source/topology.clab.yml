@@ -1,0 +1,39 @@
+# Four Cisco IOS-XE (CSR1000v) routers running OSPF, for batfish/batfish#6071.
+#
+#   |------------ area 0 ------------|----- area 1 -----|
+#   r1 ---- 174.147.240.0/21 ---- r0 ---- 134.31.0.0/17 ---- r2
+#   |                             |                          |
+#   |                             +--- 174.148.240.0/21 --- r3 (area 0)
+#   |                                                        |
+#   +------------ 131.157.254.248/29 (no OSPF) --------------+
+#
+# r0 is the ABR, with "max-metric router-lsa summary-lsa 8007324".
+# r1 has "max-metric router-lsa"; r3, the control, has no max-metric.
+# r2 should have both area 0 links as O IA routes with metric 8007325.
+
+name: iosxe-ospf-max-metric-summary-lsa
+
+topology:
+  nodes:
+    r0:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r0.cfg
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+    r3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r0:eth1", "r1:eth1"]
+    - endpoints: ["r0:eth2", "r2:eth1"]
+    - endpoints: ["r0:eth3", "r3:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
