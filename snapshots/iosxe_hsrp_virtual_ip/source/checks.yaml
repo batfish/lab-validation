@@ -1,0 +1,37 @@
+# Preconditions for the IOS-XE HSRP virtual IP lab (batfish/batfish#4593).
+#
+# lan's only BGP neighbor is the HSRP virtual IP 10.0.1.254. The session
+# comes up on br1, the HSRP active router; br2's neighbor 10.0.1.1 stays
+# down by design (lan has no neighbor for 10.0.1.3), so it has no check.
+
+checks:
+  - type: interface_up
+    node: lan
+    interface: GigabitEthernet2
+    description: lan LAN interface up
+  - type: interface_up
+    node: br1
+    interface: GigabitEthernet2
+    description: br1 LAN interface up
+  - type: interface_up
+    node: br2
+    interface: GigabitEthernet2
+    description: br2 LAN interface up
+  - type: bgp_peer_established
+    node: lan
+    neighbor: 10.0.1.254
+    description: lan eBGP to the HSRP virtual IP
+  - type: bgp_peer_established
+    node: br1
+    neighbor: 10.0.1.1
+    description: br1 (HSRP active) holds the session to lan
+  - type: route_exists
+    node: lan
+    table: default
+    prefix: 10.255.0.2/32
+    description: lan learned br1's loopback over the virtual-IP session
+  - type: route_exists
+    node: br1
+    table: default
+    prefix: 10.255.0.1/32
+    description: br1 learned lan's loopback
