@@ -19,6 +19,10 @@ from lab_validation.parsers.junos.commands.bgp_routes import (
     parse_show_route_protocol_bgp_display_json,
 )
 from lab_validation.parsers.junos.commands.interfaces import parse_show_interfaces_json
+from lab_validation.parsers.junos.commands.isis import (
+    JunosIsisInterfaceLevel,
+    parse_show_isis_interface_detail_json,
+)
 from lab_validation.parsers.junos.commands.routes import (
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
@@ -35,6 +39,7 @@ from lab_validation.parsers.junos.models.routes import (
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
 from lab_validation.validators.batfish_models.routes import (
     BgpRibRoute,
     EvpnRibRoute,
@@ -60,6 +65,7 @@ class JunosValidator(VendorValidator):
     SHOW_STP_INTERFACE_FILENAME = (
         "show_spanning-tree_interface_detail_|_display_json.txt"
     )
+    SHOW_ISIS_INTERFACE_FILENAME = "show_isis_interface_detail_|_display_json.txt"
 
     def __init__(self, device_path: PathLike) -> None:
         self.device_path: PathLike = device_path
@@ -210,6 +216,60 @@ class JunosValidator(VendorValidator):
                         f"Batfish: {bf_values}; JUNOS: edge={is_edge}"
                     )
                 }
+        return diffs
+
+    def validate_isis_interface_timers(
+        self, levels: Sequence[IsisInterfaceLevelTimers]
+    ) -> dict[Any, Any] | None:
+        isis_path = path.join(
+            self.device_path, JunosValidator.SHOW_ISIS_INTERFACE_FILENAME
+        )
+        if not path.isfile(isis_path):
+            return None
+        with open(isis_path) as fp:
+            real = parse_show_isis_interface_detail_json(fp.read())
+        if not real:
+            return None
+        return JunosValidator._compare_isis_interface_timers(real, levels)
+
+    @staticmethod
+    def _compare_isis_interface_timers(
+        real: Mapping[tuple[str, int], JunosIsisInterfaceLevel],
+        levels: Sequence[IsisInterfaceLevelTimers],
+    ) -> dict[str, dict[str, str]]:
+        """For each interface level on which the device sends hellos, the
+        hello interval and hold time it uses against Batfish's."""
+        batfish = {(lvl.interface.lower(), lvl.level): lvl for lvl in levels}
+        diffs: dict[str, dict[str, str]] = {}
+        for (name, level), dev in sorted(real.items()):
+            if dev.passive or dev.hello_interval is None:
+                continue
+            key = f"{name} level {level}"
+            role = (
+                "DIS"
+                if dev.dis
+                else "non-DIS"
+                if dev.dis is False
+                else "no DIS reported"
+            )
+            bf = batfish.get((name.lower(), level))
+            if bf is None:
+                diffs[key] = {"isis": f"Batfish: no IS-IS level {level}; JUNOS: {role}"}
+                continue
+            diff: dict[str, str] = {}
+            if bf.hello_interval is None or float(bf.hello_interval) != (
+                dev.hello_interval
+            ):
+                diff["hello_interval"] = (
+                    f"Batfish: {bf.hello_interval}; "
+                    f"JUNOS: {dev.hello_interval:g} ({role})"
+                )
+            if bf.hold_time != dev.hold_time:
+                diff["hold_time"] = (
+                    f"Batfish: {bf.hold_time}; JUNOS: {dev.hold_time} ({role})"
+                )
+            if diff:
+                diffs[key] = diff
         return diffs
 
     def _parse_stp_edge(self) -> Mapping[str, bool]:
@@ -669,6 +729,7 @@ def _compute_protocol_cost(
         # IPv4 routes learned over an OSPFv3 `realm ipv4-unicast` (RFC 5838).
         # Batfish has one OSPF route type for both versions.
         "OSPF3": {"ospf", "ospfE1", "ospfE2", "ospfIA", "ospfIS"},
+        "IS-IS": {"isisL1", "isisL2", "isisEL1", "isisEL2"},
     }
     valid = _PROTOCOL_MAP.get(expected_route.protocol)
     if valid is not None and batfish_route.protocol in valid:

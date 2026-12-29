@@ -4,6 +4,7 @@ import logging
 import zipfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 import attr
 import pandas as pd
@@ -20,6 +21,7 @@ from lab_tests.bf_getters import (
     get_batfish_bgp_routes,
     get_batfish_evpn_routes,
     get_batfish_interfaces,
+    get_batfish_isis_interface_timers,
     get_batfish_main_rib_routes,
     get_batfish_undefined_references,
     get_batfish_vxlan_vnis,
@@ -550,6 +552,36 @@ def test_undefined_references(
     result = validator.validate_undefined_references(refs)
     if result is None:
         pytest.skip(f"No device data on defined structures for {hostname}")
+        return
+    try:
+        assert result == {}
+    except AssertionError as e:
+        raise ValidationError from e
+
+
+@pytest.fixture(scope="module")
+def vi_model(bf: Session, snapshot: str) -> Any:
+    """Batfish's vendor-independent model of each node, as JSON."""
+    return answer_or_validation_error(bf.q.viModel(question_name="vimodel"), snapshot)
+
+
+def test_isis_interface_timers(
+    hostname: str,
+    vendor: Vendor,
+    vi_model: Any,
+    validators: dict[str, VendorValidator | None],
+) -> None:
+    """Each IS-IS interface level has the hello interval and hold time the
+    device uses on it."""
+    validator = validators[hostname]
+    if validator is None:
+        pytest.skip(f"Vendor {vendor} has no validator")
+        return
+
+    levels = get_batfish_isis_interface_timers(vi_model, hostname.lower())
+    result = validator.validate_isis_interface_timers(levels)
+    if result is None:
+        pytest.skip(f"No IS-IS interface timer data for {hostname}")
         return
     try:
         assert result == {}

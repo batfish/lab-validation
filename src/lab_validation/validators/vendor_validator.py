@@ -11,6 +11,7 @@ from typing import AbstractSet, Any
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
 from lab_validation.validators.batfish_models.routes import (
     BgpRibRoute,
     EvpnRibRoute,
@@ -93,5 +94,16 @@ class VendorValidator(ABC):
         per reference to a structure the device reports having, or None when
         the vendor's validator does not implement the comparison or the lab
         has no device data for it; the test skips.
+        """
+        return None
+
+    def validate_isis_interface_timers(
+        self, levels: Sequence[IsisInterfaceLevelTimers]
+    ) -> dict[Any, Any] | None:
+        """Compares the IS-IS hello interval and hold time of each interface
+        level with what the device reports using.
+
+        Returns None when the vendor's validator does not implement the
+        comparison or the lab has no device data for it; the test skips.
         """
         return None

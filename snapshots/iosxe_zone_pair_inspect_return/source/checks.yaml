@@ -1,0 +1,48 @@
+# Preconditions for the IOS-XE zone-based firewall return-traffic lab.
+#
+# The eBGP multihop session between r1 and r2 crosses fw, whose only
+# zone-pair is INSIDE -> OUTSIDE with an inspect policy for TCP. On the
+# device the session comes up only on the TCP connection r1 opens: fw
+# inspects it and lets r2's replies back in. fw drops the SYNs of
+# connections r2 opens to r1 ("No Zone-pair found"), and with the class
+# action set to pass instead of inspect it drops r2's SYN-ACKs and the
+# session never comes up (see README.md). No check type asserts a drop on
+# fw; these checks assert the result, the session and the routes over it.
+
+checks:
+  - type: interface_up
+    node: fw
+    interface: GigabitEthernet2
+    description: fw inside link up
+  - type: interface_up
+    node: fw
+    interface: GigabitEthernet3
+    description: fw outside link up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.0.2.0/24
+    description: r1 static route to r2's link
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.1.0/24
+    description: r2 static route to r1's link
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.2.2
+    description: r1 eBGP multihop to r2, through fw
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.1.1
+    description: r2 eBGP multihop to r1, through fw
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 learned r1's subnet over the session
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.2.0/24
+    description: r1 learned r2's subnet over the session

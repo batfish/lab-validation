@@ -1,0 +1,14 @@
+entries:
+  # batfish/batfish#1792: Batfish converts a Junos community regex to a
+  # Java regex by rewriting `:*` to `:.*` and a leading `*` to `.*`, and
+  # searches for it anywhere in the community. Junos treats a standalone
+  # leading `*` as "any ASN" with the value matched whole, and does not
+  # read `*0` after the colon as "anything ending in 0". So on dut
+  # Batfish deletes more communities than the device on 10.1.8.0/24
+  # (`*:100`, also 65001:1001), 10.1.10.0/24 (`*:10`, also 65001:100
+  # 65001:1001 65001:1010 65011:100 5001:100 1:100) and 10.1.11.0/24
+  # (`65001:*0`, which matches nothing on the device).
+  - hostname: dut
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1792
