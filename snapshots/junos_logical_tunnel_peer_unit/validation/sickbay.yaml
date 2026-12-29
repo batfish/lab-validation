@@ -1,0 +1,18 @@
+entries:
+  # lt-0/0/10.0 (master) and lt-0/0/10.1 (VR) name each other as
+  # peer-unit, so the device joins them as one point-to-point link and the
+  # two OSPF instances form a Full adjacency over it: inet.0 has
+  # 10.255.1.1/32 via 10.0.12.1 on lt-0/0/10.0, and VR.inet.0 has
+  # 10.255.0.1/32 via 10.0.12.0 on lt-0/0/10.1. Batfish does not join
+  # peer units, so neither OSPF route is in its RIB.
+  - hostname: dut
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/4850
+  # The device reports lt-0/0/10 at 1000mbps, with tunnel-services
+  # bandwidth 1g configured. Batfish gives lt-0/0/10 and its units its
+  # default of 1 Tbps.
+  - hostname: dut
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/4850

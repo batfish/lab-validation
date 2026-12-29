@@ -1,0 +1,25 @@
+# Lab-state checks for junos_logical_tunnel_peer_unit.
+#
+# Both ends of the lt-0/0/10 pair must be up, and each instance must have
+# learned the other instance's loopback by OSPF across the pair. Each
+# route check stands for the OSPF adjacency between master and VR.
+
+checks:
+  - type: interface_up
+    node: dut
+    interface: lt-0/0/10
+    description: "logical tunnel created by tunnel-services"
+
+  - type: route_next_hops
+    node: dut
+    table: inet.0
+    prefix: 10.255.1.1/32
+    next_hops: [10.0.12.1]
+    description: "master learns VR's loopback by OSPF over lt-0/0/10.0"
+
+  - type: route_next_hops
+    node: dut
+    table: VR.inet.0
+    prefix: 10.255.0.1/32
+    next_hops: [10.0.12.0]
+    description: "VR learns master's loopback by OSPF over lt-0/0/10.1"
