@@ -325,6 +325,19 @@ class JunosValidator(VendorValidator):
                     f"Batfish: {batfish_interface.bandwidth}, JUNOS: {junos_bw}"
                 )
 
+        # The description from the port's own stanza or from an
+        # interface-range it is a member of. Only ports: Junos reports a
+        # unit's own description alone, while Batfish gives a unit with none
+        # its port's description.
+        if (
+            not is_mgmt
+            and real_interface.interface_type == "Physical interface"
+            and batfish_interface.description != real_interface.description
+        ):
+            diff["description"] = (
+                f"Batfish: {batfish_interface.description!r}, JUNOS: {real_interface.description!r}"
+            )
+
         # Ignoring MTU as Batfish does not model it correctly
         # if batfish_if.mtu != junos_interface.mtu:
         #     diff["mtu"] = f"Batfish: {batfish_if.mtu}, JUNOS: {junos_interface.mtu}"

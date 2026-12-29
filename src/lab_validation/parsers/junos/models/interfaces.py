@@ -33,3 +33,6 @@ class JunosInterface:
     # A logical unit that binds a member port to an aggregated Ethernet
     # bundle (address family "aenet"). Junos creates it on each member.
     lag_member: bool = attr.ib(default=False, eq=False)
+    # The description Junos applies to the interface, from its own stanza or
+    # from an interface-range it is a member of. None if it has none.
+    description: str | None = None
