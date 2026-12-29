@@ -1,0 +1,68 @@
+! Command: show running-config
+! device: spine1 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$rZsYvmaab0.2/n71$dZpFpTnzOhpyAKMX7R82s7GnqaS5ZVgUK7BMFeQjrB3uPvQjhaxwDntCMUvPayM.ZL20q.tU2vtr4R1tM/rou.
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname spine1
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.1.0/31
+!
+interface Ethernet2
+   no switchport
+   ip address 10.0.2.0/31
+!
+interface Loopback0
+   ip address 192.168.255.1/32
+!
+interface Management0
+   ip address 172.20.20.8/24
+   ipv6 address 3fff:172:20:20::8/64
+!
+ip routing
+!
+router bgp 65001
+   router-id 192.168.255.1
+   no bgp default ipv4-unicast
+   neighbor EVPN-OVERLAY-PEERS peer group
+   neighbor EVPN-OVERLAY-PEERS next-hop-unchanged
+   neighbor EVPN-OVERLAY-PEERS update-source Loopback0
+   neighbor EVPN-OVERLAY-PEERS ebgp-multihop 3
+   neighbor EVPN-OVERLAY-PEERS send-community
+   neighbor IPv4-UNDERLAY-PEERS peer group
+   neighbor 10.0.1.1 peer group IPv4-UNDERLAY-PEERS
+   neighbor 10.0.1.1 remote-as 65101
+   neighbor 10.0.2.1 peer group IPv4-UNDERLAY-PEERS
+   neighbor 10.0.2.1 remote-as 65102
+   neighbor 192.168.255.11 peer group EVPN-OVERLAY-PEERS
+   neighbor 192.168.255.11 remote-as 65101
+   neighbor 192.168.255.12 peer group EVPN-OVERLAY-PEERS
+   neighbor 192.168.255.12 remote-as 65102
+   !
+   address-family evpn
+      neighbor EVPN-OVERLAY-PEERS activate
+   !
+   address-family ipv4
+      neighbor IPv4-UNDERLAY-PEERS activate
+      network 192.168.255.1/32
+   !
+   address-family rt-membership
+      neighbor EVPN-OVERLAY-PEERS activate
+      neighbor EVPN-OVERLAY-PEERS default-route-target only
+!
+end

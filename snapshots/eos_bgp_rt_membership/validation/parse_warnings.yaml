@@ -1,0 +1,24 @@
+# Config lines the nodes accepted that Batfish must recognize
+# (https://github.com/batfish/batfish/issues/10775).
+#
+# EOS accepts the `address-family rt-membership` block under `router bgp`
+# and runs RT-constraint (RFC 4684) on the EVPN overlay sessions with it:
+# `show bgp rt-membership` lists the memberships each side advertised.
+# test_recognized_lines fails if Batfish reports any of them as
+# unrecognized syntax.
+
+expects_recognized:
+  - host: spine1
+    contains: "address-family rt-membership"
+  - host: spine1
+    contains: "neighbor EVPN-OVERLAY-PEERS activate"
+  - host: spine1
+    contains: "neighbor EVPN-OVERLAY-PEERS default-route-target only"
+  - host: leaf1
+    contains: "address-family rt-membership"
+  - host: leaf1
+    contains: "neighbor EVPN-OVERLAY-PEERS activate"
+  - host: leaf2
+    contains: "address-family rt-membership"
+  - host: leaf2
+    contains: "neighbor EVPN-OVERLAY-PEERS activate"

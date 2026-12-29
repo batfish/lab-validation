@@ -1,0 +1,21 @@
+# Preconditions for the RT-constraint lab. The underlay is up, and VRF A
+# (RT 65000:1, on both leafs) imports the other leaf's loopback, which
+# proves the EVPN overlay through the route server works. Which EVPN
+# routes each leaf does NOT receive is read from the collected
+# `show bgp evpn` output.
+
+checks:
+  - type: bgp_peer_established
+    node: spine1
+    neighbor: 10.0.1.1
+  - type: bgp_peer_established
+    node: spine1
+    neighbor: 10.0.2.1
+  - type: route_exists
+    node: leaf1
+    table: A
+    prefix: 10.2.1.1/32
+  - type: route_exists
+    node: leaf2
+    table: A
+    prefix: 10.1.1.1/32
