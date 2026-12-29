@@ -1,0 +1,13 @@
+# One Cisco IOS-XE (CSR1000v) router that applies a route-map to the
+# traffic it originates itself with "ip local policy route-map".
+#
+# r1 has no links. See README.md.
+
+name: iosxe-ip-local-policy
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg

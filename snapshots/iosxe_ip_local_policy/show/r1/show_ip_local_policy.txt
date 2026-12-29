@@ -1,0 +1,7 @@
+Local policy routing is enabled, using route map PBR-LOCAL
+route-map PBR-LOCAL, permit, sequence 15
+  Match clauses:
+    ip address (access-lists): PBR-ICMP 
+  Set clauses:
+    ip next-hop 10.10.10.1
+  Policy routing matches: 0 packets, 0 bytes
