@@ -80,5 +80,6 @@ def _get_evpn_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaEvpnR
 
 
 def _get_as_path(as_path: str) -> Sequence[int]:
-    assert as_path[-1] == "i"
+    # The last token is the origin code (IGP, EGP or incomplete); routeType.origin has it.
+    assert as_path.split()[-1] in ("i", "e", "?")
     return tuple(map(int, as_path.split()[:-1]))
