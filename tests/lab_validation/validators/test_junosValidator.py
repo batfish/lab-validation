@@ -32,7 +32,6 @@ from lab_validation.validators.JunosValidator import (
     JunosValidator,
     _bgp_routes_cost,
     _canonicalize_community,
-    _compare_bgp_aggregators,
     _compute_nexthop_cost,
     _compute_protocol_cost,
     _routes_cost,
@@ -2125,60 +2124,6 @@ def test_compare_interfaces_description_unit_ignored() -> None:
     )
     bf_iface = attr.evolve(bf_iface, name="ge-0/0/4.0")
     assert JunosValidator._compare_interfaces(real_iface, bf_iface) == {}
-
-
-def _aggregator_routes(
-    device_aggregator: tuple[int, str] | None,
-) -> tuple[list[JunosBgpRoute], list[BgpRibRoute]]:
-    real = JunosBgpRoute(
-        vrf="default",
-        network="10.0.0.0/8",
-        is_active=True,
-        origin_protocol="BGP",
-        next_hop_ip="2.2.2.2",
-        next_hop_int="iface",
-        preference=170,
-        metric=None,
-        local_preference=100,
-        as_path=(65001,),
-        origin_type="I",
-        aggregator=device_aggregator,
-    )
-    bf = BgpRibRoute(
-        weight=0,
-        vrf="default",
-        network="10.0.0.0/8",
-        next_hop=NextHopInterface(interface="iface", ip="2.2.2.2"),
-        protocol="bgp",
-        metric=0,
-        communities=(),
-        local_preference=100,
-        as_path="65001",
-        origin_protocol="bgp",
-        origin_type="igp",
-        tag=0,
-    )
-    return [real], [bf]
-
-
-def test_compare_bgp_aggregators_no_device_aggregator() -> None:
-    real, bf = _aggregator_routes(None)
-    assert _compare_bgp_aggregators(real, bf) is None
-
-
-def test_compare_bgp_aggregators_not_reported() -> None:
-    real, bf = _aggregator_routes((65500, "10.0.0.1"))
-    assert _compare_bgp_aggregators(real, bf) == {
-        "default 10.0.0.0/8": {
-            "device": (65500, "10.0.0.1"),
-            "batfish": "AGGREGATOR not reported",
-        }
-    }
-
-
-def test_compare_bgp_aggregators_route_missing_from_batfish() -> None:
-    real, _ = _aggregator_routes((65500, "10.0.0.1"))
-    assert _compare_bgp_aggregators(real, []) == {}
 
 
 def _isis_level(
