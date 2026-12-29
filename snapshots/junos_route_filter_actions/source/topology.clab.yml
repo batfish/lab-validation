@@ -1,0 +1,25 @@
+# Junos route-filter / prefix-list-filter actions and longest-match lab.
+#
+# sender (AS 65001) --[ge-0/0/0]--[ge-0/0/0]-- dut (AS 65002)
+#   10.0.12.0/31                                 10.0.12.1/31
+#
+# sender originates static discard routes and advertises them to dut.
+# dut imports them through a chain of policy-statements. Each term holds
+# route-filter / prefix-list-filter statements, some with their own actions.
+# Local-preference and MED on dut's routes show which action applied.
+
+name: junos-route-filter-actions
+
+topology:
+  nodes:
+    sender:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/sender.cfg
+    dut:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/dut.cfg
+
+  links:
+    - endpoints: ["sender:eth1", "dut:eth1"]
