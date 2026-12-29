@@ -1,0 +1,18 @@
+# batfish/batfish#5119: r1 Gi2 has `ip mtu 1492` and r2 Gi2 the default 1500.
+# The devices never bring up the r1-r2 OSPF adjacency (each rejects the
+# other's DBD for its MTU); Batfish does not compare MTUs and brings it up,
+# so it predicts OSPF routes over r1-r2 on all three routers that the
+# devices do not have.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5119
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5119
+  - hostname: r3
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5119

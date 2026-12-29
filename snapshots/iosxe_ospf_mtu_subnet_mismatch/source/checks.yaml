@@ -1,0 +1,41 @@
+# Preconditions for the OSPF MTU and subnet mismatch lab of batfish/batfish#5119.
+# Every link is up, and the r2-r3 adjacency, which has no mismatch, is full:
+# each of r2 and r3 has the other's Loopback0 as an OSPF route. The r1-r2
+# (MTU mismatch) and r1-r3 (subnet mismatch) adjacencies stay down by design,
+# so no check asks for them.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 GigabitEthernet2 (to r2) up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet3
+    description: r1 GigabitEthernet3 (to r3) up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 GigabitEthernet2 (to r1) up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet3
+    description: r2 GigabitEthernet3 (to r3) up
+  - type: interface_up
+    node: r3
+    interface: GigabitEthernet2
+    description: r3 GigabitEthernet2 (to r1) up
+  - type: interface_up
+    node: r3
+    interface: GigabitEthernet3
+    description: r3 GigabitEthernet3 (to r2) up
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.0.3/32
+    description: r2 has r3's Loopback0, over the r2-r3 adjacency
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.0.0.2/32
+    description: r3 has r2's Loopback0, over the r2-r3 adjacency
