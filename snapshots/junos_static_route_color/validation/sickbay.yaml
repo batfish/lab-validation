@@ -1,0 +1,14 @@
+entries:
+  # batfish#10488: Batfish does not parse a static route's `color` or
+  # `color2` ("This syntax is unrecognized"), and gives non-BGP routes
+  # color 0, so dut's `from color 300` and `from color2 400` match no
+  # static and Batfish exports nothing to rx. On the device rx has
+  # 10.150.1.0/24 and 10.150.2.0/24.
+  - hostname: rx
+    test_name: test_main_rib_routes
+    skip:
+      reason: "https://github.com/batfish/batfish/issues/10488"
+  - hostname: rx
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "https://github.com/batfish/batfish/issues/10488"
