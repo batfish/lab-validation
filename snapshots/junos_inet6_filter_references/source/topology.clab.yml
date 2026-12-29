@@ -1,0 +1,24 @@
+# Junos IPv6 firewall filters applied with "family inet6 filter":
+# which filters the device applies. See README.md and batfish/batfish#6304.
+#
+#   r1 eth1 -- r2 eth1   2001:db8:12::/127
+#
+# eBGP over IPv6 between the link addresses (r1 AS 65001, r2 AS 65002).
+# r1's lo0.0 inet6 input filter 6PROTECTHOST accepts BGP from r2 and
+# ICMPv6, and discards the rest of the IPv6 traffic to r1.
+
+name: junos-inet6-filter-references
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
