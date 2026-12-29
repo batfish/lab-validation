@@ -1,0 +1,50 @@
+# Preconditions for the IOS-XE IPsec no-PFS lab. Each eBGP session runs on
+# the addresses of an IPsec tunnel interface, so it is Established only
+# while that tunnel's IPsec SA is up. Each peer loopback is advertised only
+# over its own tunnel.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 for Tunnel0 up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet3
+    description: r1 link to r2 for Tunnel1 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 192.168.0.2
+    description: r1 eBGP to r2 over Tunnel0 (no PFS)
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 192.168.0.1
+    description: r2 eBGP to r1 over Tunnel0 (no PFS)
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 192.168.1.2
+    description: r1 eBGP to r2 over Tunnel1 (PFS group14)
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 192.168.1.1
+    description: r2 eBGP to r1 over Tunnel1 (PFS group14)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    description: r1 learned r2 Loopback0 over Tunnel0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 learned r1 Loopback0 over Tunnel0
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.1.2/32
+    description: r1 learned r2 Loopback1 over Tunnel1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.1.1/32
+    description: r2 learned r1 Loopback1 over Tunnel1

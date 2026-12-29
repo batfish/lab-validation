@@ -1,0 +1,17 @@
+entries:
+  # Tunnel0's IPsec profile has no `set pfs` on either router. IOS-XE
+  # negotiates phase 2 without PFS, the eBGP session on 192.168.0.N comes
+  # up over the tunnel, and each router has the other's Loopback0
+  # (10.255.0.N/32) by BGP via 192.168.0.N. Batfish fails phase 2 when the
+  # two policies' PFS groups have no group in common, which is also the
+  # case when neither has one: it reports Tunnel0 as IPSEC_PHASE2_FAILED,
+  # has no session on Tunnel0 and lacks both Loopback0 routes. Tunnel1,
+  # with `set pfs group14` on both routers, matches the device.
+  - hostname: r1|r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10702
+  - hostname: r1|r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10702
