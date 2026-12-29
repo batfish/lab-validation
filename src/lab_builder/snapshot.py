@@ -38,6 +38,8 @@ def build_snapshot(
     ``show/<hostname>/`` with the other show outputs. A lab needs this when
     what it tests is how the device applies commands that its running config
     never prints, such as ``no route-map NAME``.
+    An FRR startup config is wrapped in the Cumulus concatenated format and
+    written as ``<hostname>.cfg``.
 
     Returns the path to the created snapshot directory.
     """
@@ -85,7 +87,13 @@ def build_snapshot(
                 raise ValueError(f"{node.name} has no startup-config in the topology")
             config_dest_dir = snapshot_dir / config_dir / node.name
             config_dest_dir.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(startup, config_dest_dir / startup.name)
+            if node.profile.name == "frr":
+                # Batfish reads FRR only in the Cumulus concatenated format.
+                (config_dest_dir / f"{node.name}.cfg").write_text(
+                    frr_concatenated_config(node.name, startup.read_text())
+                )
+            else:
+                shutil.copy2(startup, config_dest_dir / startup.name)
             print(
                 f"  {node.name}: startup config {startup.name} -> {config_dir}/{node.name}/"
             )
