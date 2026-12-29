@@ -294,13 +294,17 @@ class JunosValidator(VendorValidator):
             "gr-",  # GRE pseudo interface
             "gre",  # GMPLS control channel
             "ipip",  # IP-over-IP tunnel
+            "ip-",  # IP-over-IP tunnel on a tunnel-services PIC
             "irb",  # integrated routing and bridging
             "jsrv",  # sFlow monitoring
             "lc-",  # line card internal
             "mif",  # management infrastructure filter
             "lsi",  # label switched interface (VPLS/MPLS)
             "lt-",  # logical tunnel
+            "mt-",  # multicast tunnel on a tunnel-services PIC
             "mtun",  # multicast tunnel
+            "pd-",  # PIM de-encapsulation on a tunnel-services PIC
+            "pe-",  # PIM encapsulation on a tunnel-services PIC
             "pfe-",  # RE-PFE internal communication
             "pfh-",  # PFE host processor
             "pimd",  # multicast PIM
@@ -311,6 +315,9 @@ class JunosValidator(VendorValidator):
             "sp-",  # adaptive services
             "st0",  # secure tunnel
             "tap",  # traffic mirroring
+            "ud-",  # UDP tunnel on a tunnel-services PIC
+            "ut-",  # unicast tunnel on a tunnel-services PIC
+            "vt-",  # virtual loopback tunnel on a tunnel-services PIC
             "vme",  # virtual management ethernet
             "vtep",  # VXLAN tunnel endpoint
         )

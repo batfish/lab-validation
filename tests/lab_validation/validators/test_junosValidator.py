@@ -1498,6 +1498,13 @@ def test_filter_route_mgmt_junos_vrf() -> None:
     )
 
 
+def test_exclude_iface_tunnel_services() -> None:
+    """A tunnel-services PIC creates these interfaces with no configuration."""
+    # junos_logical_tunnel_peer_unit: vJunos-router's tunnel port is 0/0/10.
+    for prefix in ("ip", "mt", "pd", "pe", "ud", "ut", "vt"):
+        assert JunosValidator._exclude_iface(f"{prefix}-0/0/10", set())
+
+
 def test_exclude_iface_fxp() -> None:
     """fxp management interfaces should be excluded."""
     assert JunosValidator._exclude_iface("fxp0", set())
