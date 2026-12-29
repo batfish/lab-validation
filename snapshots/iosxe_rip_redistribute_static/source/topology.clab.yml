@@ -1,0 +1,23 @@
+# Two Cisco IOS-XE (CSR1000v) routers running RIP version 2, for
+# batfish/batfish#10707: `redistribute static` under `router rip`.
+#
+#   r1 Gi2 ---- 198.51.100.0/24 ---- Gi2 r2
+#
+# r1 redistributes its static route 192.0.2.0/24 into RIP, and r2 learns it
+# as a RIP route.
+
+name: iosxe-rip-redistribute-static
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

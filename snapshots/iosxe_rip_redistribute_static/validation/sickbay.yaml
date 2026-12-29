@@ -1,0 +1,10 @@
+entries:
+  # batfish/batfish#10707: r1 has `redistribute static metric 1` under
+  # `router rip`, and r2 learns r1's static route as
+  # `R 192.0.2.0/24 [120/1] via 198.51.100.1`. Batfish drops the
+  # `redistribute` line without a warning and advertises only the subnets
+  # of RIP-enabled interfaces, so r2 has no route to 192.0.2.0/24.
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: "https://github.com/batfish/batfish/issues/10707"
