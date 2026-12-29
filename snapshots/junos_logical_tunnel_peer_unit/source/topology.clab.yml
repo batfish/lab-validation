@@ -1,0 +1,30 @@
+# Junos logical tunnel (lt-) peer-unit lab.
+#
+# One vJunos-router, dut, joins its master instance to a virtual-router
+# VR through a pair of logical tunnel units on lt-0/0/10 (peer-unit 0 <->
+# peer-unit 1). No physical link carries the traffic: the two units are
+# the two ends of an internal point-to-point link.
+#
+#   master: lt-0/0/10.0  10.0.12.0/31   lo0.0 10.255.0.1/32
+#   VR:     lt-0/0/10.1  10.0.12.1/31   lo0.1 10.255.1.1/32
+#
+# OSPF area 0 runs in each instance over its lt- unit, so each instance
+# learns the other's loopback across the logical tunnel.
+#
+# The one link, ge-0/0/0 cabled to ge-0/0/1 of the same node, carries no
+# configuration. It is there because vJunos-router's virtual FPC does not
+# come online without a data port, and lt-0/0/10 exists only once FPC 0 is
+# online.
+
+name: junos-logical-tunnel-peer-unit
+
+topology:
+  nodes:
+    dut:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/dut.cfg
+
+  links:
+    # eth1 is ge-0/0/0 and eth2 is ge-0/0/1; unconfigured, see above
+    - endpoints: ["dut:eth1", "dut:eth2"]
