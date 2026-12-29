@@ -1,11 +1,19 @@
+import json
+
 from lab_validation.parsers.junos.commands.routes import (
     _parse_as_path_with_origin,
+    _parse_evpn_ethernet_segment_destination,
     _parse_evpn_type5_destination,
     convert_active,
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
+    parse_show_route_evpn_ethernet_segment_display_json,
 )
-from lab_validation.parsers.junos.models.routes import JunosEvpnRoute, JunosMainRibRoute
+from lab_validation.parsers.junos.models.routes import (
+    JunosEvpnEthernetSegmentRoute,
+    JunosEvpnRoute,
+    JunosMainRibRoute,
+)
 
 
 def test_show_route_display_json() -> None:
@@ -1407,4 +1415,88 @@ def test_parse_show_route_evpn_locally_originated() -> None:
             as_path=(),
             origin_type="I",
         ),
+    ]
+
+
+def test_parse_evpn_ethernet_segment_destination() -> None:
+    assert _parse_evpn_ethernet_segment_destination(
+        "1:10.255.0.2:0::112233445566778899::FFFF:FFFF/192"
+    ) == (1, "10.255.0.2:0", "00112233445566778899")
+    assert _parse_evpn_ethernet_segment_destination(
+        "1:10.255.0.2:100::112233445566778899::0/192"
+    ) == (1, "10.255.0.2:100", "00112233445566778899")
+    assert _parse_evpn_ethernet_segment_destination(
+        "4:10.255.0.2:0::112233445566778899:10.255.0.2/296"
+    ) == (4, "10.255.0.2:0", "00112233445566778899")
+    # A type 05 ESI Junos derives for EVPN-VXLAN (junos_evpn_type5 lab).
+    assert _parse_evpn_ethernet_segment_destination(
+        "1:172.16.0.2:0::050000fdea0000277400::FFFF:FFFF/192"
+    ) == (1, "172.16.0.2:0", "050000fdea0000277400")
+    assert (
+        _parse_evpn_ethernet_segment_destination(
+            "3:10.255.0.2:100::100::10.255.0.2/248"
+        )
+        is None
+    )
+    assert (
+        _parse_evpn_ethernet_segment_destination(
+            "5:172.16.0.100:10000::0::192.168.99.0::24"
+        )
+        is None
+    )
+
+
+def test_parse_show_route_evpn_ethernet_segment_display_json() -> None:
+    def rt(dest: str, protocol: str, active: str | None) -> dict:
+        entry: dict = {
+            "active-tag": [{"data": active}] if active else [{}],
+            "protocol-name": [{"data": protocol}],
+            "preference": [{"data": "170"}],
+        }
+        return {"rt-destination": [{"data": dest}], "rt-entry": [entry]}
+
+    text = json.dumps(
+        {
+            "route-information": [
+                {
+                    "route-table": [
+                        {
+                            "table-name": [{"data": "bgp.evpn.0"}],
+                            "rt": [
+                                rt(
+                                    "4:10.255.0.1:0::112233445566778899:10.255.0.1/296",
+                                    "BGP",
+                                    "*",
+                                ),
+                                rt("3:10.255.0.1:100::100::10.255.0.1/248", "BGP", "*"),
+                                rt(
+                                    "1:10.255.0.1:100::112233445566778899::0/192",
+                                    "BGP",
+                                    None,
+                                ),
+                            ],
+                        },
+                        {
+                            "table-name": [{"data": "EVPN100.evpn.0"}],
+                            "rt": [
+                                rt(
+                                    "1:10.255.0.1:100::112233445566778899::0/192",
+                                    "BGP",
+                                    "*",
+                                )
+                            ],
+                        },
+                    ]
+                }
+            ]
+        }
+    )
+    assert parse_show_route_evpn_ethernet_segment_display_json(text) == [
+        JunosEvpnEthernetSegmentRoute(
+            route_type=4,
+            route_distinguisher="10.255.0.1:0",
+            esi="00112233445566778899",
+            destination="4:10.255.0.1:0::112233445566778899:10.255.0.1",
+            protocol="BGP",
+        )
     ]

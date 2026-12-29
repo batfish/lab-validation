@@ -15,6 +15,7 @@ from lab_validation.parsers.junos.models.interfaces import (
 )
 from lab_validation.parsers.junos.models.routes import (
     JunosBgpRoute,
+    JunosEvpnEthernetSegmentRoute,
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
@@ -2210,3 +2211,20 @@ def test_compare_isis_interface_timers() -> None:
 
 def test_validate_isis_interface_timers_without_device_data(tmp_path) -> None:
     assert JunosValidator(tmp_path).validate_isis_interface_timers([]) is None
+
+
+def test_compare_evpn_ethernet_segment_routes() -> None:
+    """A device type 1/4 route that Batfish does not have is a failure."""
+    real = JunosEvpnEthernetSegmentRoute(
+        route_type=4,
+        route_distinguisher="10.255.0.1:0",
+        esi="00112233445566778899",
+        destination="4:10.255.0.1:0::112233445566778899:10.255.0.1",
+        protocol="BGP",
+    )
+    failures = JunosValidator._compare_evpn_ethernet_segment_routes(
+        [real], [_make_bf_evpn_route()]
+    )
+    assert list(failures) == [("10.255.0.1:0", real.destination)]
+    assert "type 4" in failures[("10.255.0.1:0", real.destination)]
+    assert JunosValidator._compare_evpn_ethernet_segment_routes([], []) == {}
