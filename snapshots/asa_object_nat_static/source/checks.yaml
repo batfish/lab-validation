@@ -1,0 +1,74 @@
+# Preconditions for the ASA static object NAT lab (batfish/batfish#3086).
+#
+# r1 opens one eBGP session to each of the three mapped addresses
+# 203.0.113.5-7; asa1 translates each to r2's real address 10.1.2.21-23.
+# Sessions 1 and 3 come up. Session 2 stays down by design: asa1's outside
+# access-list permits it only by its mapped address, and asa1 evaluates
+# the access-list after it has translated the destination to the real
+# address. No check type asserts a session down; the packet_tracer check
+# for session 2 asserts the drop, and the collected BGP summaries show it.
+
+checks:
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/0
+    description: outside link to r1 up
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/1
+    description: inside link to r2 up
+  # Session 1: static NAT, access-list permits the real address.
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 203.0.113.11
+    source_port: 40000
+    destination: 203.0.113.5
+    destination_port: 179
+    action: allow
+    rule: access-list OUTSIDE_IN extended permit tcp 203.0.113.0 255.255.255.0 host 10.1.2.21 eq bgp
+    description: BGP to SRV1's mapped address passes by the line for its real address
+  - type: bgp_peer_established
+    description: session 1 via the static NAT of SRV1
+    node: r1
+    neighbor: 203.0.113.5
+  - type: route_next_hops
+    description: route learned over session 1
+    node: r1
+    table: default
+    prefix: 10.20.1.0/24
+    next_hops: [203.0.113.2, 203.0.113.5]
+  # Session 2: access-list permits only the mapped address; asa1 drops it.
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 203.0.113.12
+    source_port: 40000
+    destination: 203.0.113.6
+    destination_port: 179
+    action: drop
+    description: BGP to SRV2's mapped address is dropped; the line for the mapped address does not match
+  # Session 3: static NAT with port translation, access-list permits the real address.
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 203.0.113.13
+    source_port: 40000
+    destination: 203.0.113.7
+    destination_port: 179
+    action: allow
+    rule: access-list OUTSIDE_IN extended permit tcp 203.0.113.0 255.255.255.0 host 10.1.2.23 eq bgp
+    description: BGP to SRV3's mapped address passes by the line for its real address
+  - type: bgp_peer_established
+    description: session 3 via the static NAT with port translation of SRV3
+    node: r1
+    neighbor: 203.0.113.7
+  - type: route_next_hops
+    description: route learned over session 3
+    node: r1
+    table: default
+    prefix: 10.20.3.0/24
+    next_hops: [203.0.113.2, 203.0.113.7]
