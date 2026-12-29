@@ -1,0 +1,31 @@
+set version 25.4R1.12
+set system host-name r2
+set system root-authentication encrypted-password "$6$DNcmqcKo$03COMFLTCDd6ypHXaR5CxY3nnMSZwsCzKnTa4hg8GsaOUwqFIf5q00DbXQARZbFZ6pXWYMqhJviWUmtL1fnzE0"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$RldRPgPU$X0VxGESTl5Q/BVKOU.WIBQJRibn0L2ihO6UOgxMwj7Pwabdzi5EjzeekSwH/F4O6X8CEXOQFK/uo5Akxfj55r0"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family bridge interface-mode access
+set interfaces ge-0/0/0 unit 0 family bridge vlan-id 10
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces irb unit 10 family inet address 10.0.0.1/31 arp 10.0.0.0 l2-interface ge-0/0/0.0
+set interfaces irb unit 10 family inet address 10.0.0.1/31 arp 10.0.0.0 mac 00:00:5e:00:53:01
+set interfaces irb unit 10 mac 00:00:5e:00:53:02
+set interfaces lo0 unit 0 family inet address 192.0.2.2/32
+set policy-options policy-statement EXPORT_LO0 term LO0 from protocol direct
+set policy-options policy-statement EXPORT_LO0 term LO0 from route-filter 192.0.2.2/32 exact
+set policy-options policy-statement EXPORT_LO0 term LO0 then accept
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 192.0.2.2
+set routing-options autonomous-system 65002
+set protocols bgp group PEER type external
+set protocols bgp group PEER export EXPORT_LO0
+set protocols bgp group PEER peer-as 65001
+set protocols bgp group PEER neighbor 10.0.0.0
+set bridge-domains BD10 vlan-id 10
+set bridge-domains BD10 routing-interface irb.10
