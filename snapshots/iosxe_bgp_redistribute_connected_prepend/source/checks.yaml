@@ -1,0 +1,47 @@
+# Preconditions for iosxe_bgp_redistribute_connected_prepend.
+#
+# r2 must have each of r1's four redistributed loopbacks: the one through
+# the empty route-map clause and the three through clauses that prepend.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 link to r1 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.20.0/24
+    description: r1 learned r2's subnet
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 learned 192.168.1.0/24 (redistributed, prepend 65001)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.2.0/24
+    description: r2 learned 192.168.2.0/24 (redistributed, empty clause)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.3.0/24
+    description: r2 learned 192.168.3.0/24 (redistributed, prepend 65009)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.4.0/24
+    description: r2 learned 192.168.4.0/24 (redistributed, prepend 65002, r2's own AS)

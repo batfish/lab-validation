@@ -1,0 +1,21 @@
+# batfish/batfish#6334: r1 redistributes connected routes into BGP through
+# a route-map whose clauses `set as-path prepend` 65001, 65009 and 65002.
+# IOS-XE does not apply the prepend to the redistributed routes: they are
+# in r1's BGP table with an empty AS path and reach r2 with AS path 65001.
+# Batfish applies it: r1's local routes carry 65001, 65009 and 65002, r2
+# has 192.168.1.0/24 and 192.168.3.0/24 with AS paths 65001 65001 and
+# 65001 65009, and r2 rejects 192.168.4.0/24 (AS path 65001 65002) as an
+# AS path loop, so the route is missing from r2's BGP RIB and main RIB.
+entries:
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6334
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6334
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6334
