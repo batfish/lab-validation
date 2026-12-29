@@ -620,11 +620,23 @@ def test_canonicalize_community_well_known() -> None:
 
 
 def test_canonicalize_community_passthrough() -> None:
-    # Standard, origin (site-of-origin), and large communities pass through
-    # unchanged; Junos and Batfish print them identically.
+    # Standard and large communities pass through unchanged; Junos and
+    # Batfish print them identically.
     assert _canonicalize_community("65001:100") == "65001:100"
-    assert _canonicalize_community("origin:65001:300") == "origin:65001:300"
     assert _canonicalize_community("large:65001:1:1") == "large:65001:1:1"
+
+
+def test_canonicalize_community_site_of_origin() -> None:
+    # Batfish prints site of origin as "(type << 8 | 0x03):GA:LA".
+    assert _canonicalize_community("origin:65001:300") == "3:65001:300"
+    assert _canonicalize_community("origin:655360L:300") == "515:655360L:300"
+    assert _canonicalize_community("origin:1.2.3.4:300") == "259:16909060L:300"
+
+
+def test_canonicalize_community_ip_route_target() -> None:
+    # An IPv4-address global admin is type 0x01; Batfish prints the address
+    # as its 32-bit integer with an L suffix.
+    assert _canonicalize_community("target:1.2.3.4:100") == "258:16909060L:100"
 
 
 def test_canonicalize_community_route_target() -> None:

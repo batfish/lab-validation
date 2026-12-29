@@ -613,31 +613,42 @@ _WELL_KNOWN_COMMUNITY_MAP: dict[str, str] = {
 }
 
 
+# Junos's keyword for an extended community's subtype, as Batfish encodes it.
+_EXTENDED_COMMUNITY_SUBTYPES: dict[str, int] = {"target": 0x02, "origin": 0x03}
+
+
 def _canonicalize_route_target(s: str) -> str:
-    """Convert a Junos ``target:GA:LA`` route target to Batfish's numeric form.
+    """Convert a Junos ``target:GA:LA`` or ``origin:GA:LA`` to Batfish's form.
 
-    Junos prints route targets with the ``target`` keyword; Batfish prints
-    them as ``(type << 8 | subtype):GA:LA`` where subtype is 0x02 (route
-    target) and the type byte encodes the global-administrator width:
+    Junos prints route targets and site-of-origin communities with the
+    ``target`` or ``origin`` keyword; Batfish prints them as
+    ``(type << 8 | subtype):GA:LA``, where subtype is 0x02 (route target) or
+    0x03 (site of origin) and the type byte encodes the global
+    administrator's form:
 
+      * 2-byte-AS global admin (value <= 0xFFFF): type 0x00, printed as is
+        (e.g. ``target:65000:36867`` -> ``2:65000:36867``, ``origin:65000:100``
+        -> ``3:65000:100``).
+      * IPv4-address global admin: type 0x01, printed as the address's
+        32-bit integer with an ``L`` suffix (e.g. ``target:1.2.3.4:100`` ->
+        ``258:16909060L:100``).
       * 4-byte-AS global admin (``L`` suffix, or a value > 0xFFFF): type
-        0x02 -> ``514:GA:LA`` (e.g. ``target:672277L:36867`` ->
-        ``514:672277L:36867``).
-      * 2-byte-AS global admin (value <= 0xFFFF): type 0x00 -> ``2:GA:LA``
-        (e.g. ``target:65000:36867`` -> ``2:65000:36867``).
-
-    The global-administrator token (including any ``L`` suffix) is preserved
-    verbatim; only the leading ``target`` keyword is rewritten. IP-address
-    global administrators (type 0x01) are not yet handled and raise.
+        0x02 (e.g. ``target:672277L:36867`` -> ``514:672277L:36867``). The
+        token, with any ``L`` suffix, is kept as Junos printed it.
     """
-    _, ga, la = s.split(":", 2)
+    keyword, ga, la = s.split(":", 2)
+    subtype = _EXTENDED_COMMUNITY_SUBTYPES[keyword]
     if "." in ga:
-        raise ValueError(
-            f"IP-address route target {s!r} not yet handled in "
-            "_canonicalize_route_target in JunosValidator.py"
-        )
+        octets = [int(o) for o in ga.split(".")]
+        if len(octets) != 4 or any(o > 0xFF for o in octets):
+            raise ValueError(
+                f"Unrecognized global administrator in {s!r}; extend "
+                "_canonicalize_route_target in JunosValidator.py"
+            )
+        address = int.from_bytes(bytes(octets), "big")
+        return f"{0x0100 | subtype}:{address}L:{la}"
     four_byte = ga[-1:].lower() == "l" or int(ga) > 0xFFFF
-    type_subtype = 0x0202 if four_byte else 0x0002
+    type_subtype = (0x0200 if four_byte else 0x0000) | subtype
     return f"{type_subtype}:{ga}:{la}"
 
 
@@ -646,16 +657,16 @@ def _canonicalize_community(s: str) -> str:
 
     Accepts either the Junos symbolic name or the numeric form for the
     well-known communities listed in ``_WELL_KNOWN_COMMUNITY_MAP``. Junos
-    route targets (``target:GA:LA``) are rewritten to the numeric type-prefix
-    form Batfish emits. Other forms (standard ``ASN:value``, ``origin:..``,
-    ``large:..``) are returned verbatim because Junos and Batfish print them
-    identically.
+    route targets and site-of-origin communities (``target:GA:LA``,
+    ``origin:GA:LA``) are rewritten to the numeric type-prefix form Batfish
+    emits. Other forms (standard ``ASN:value``, ``large:..``) are returned
+    verbatim because Junos and Batfish print them identically.
     """
     if s in _WELL_KNOWN_COMMUNITY_MAP:
         return _WELL_KNOWN_COMMUNITY_MAP[s]
     if s in _WELL_KNOWN_COMMUNITY_MAP.values():
         return s
-    if s.startswith("target:"):
+    if s.startswith(("target:", "origin:")):
         return _canonicalize_route_target(s)
     # Loud-fail on unknown symbolic names so a future contributor adds the
     # mapping rather than silently ignoring the mismatch.

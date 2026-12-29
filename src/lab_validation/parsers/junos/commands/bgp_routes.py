@@ -33,8 +33,28 @@ PEER_AS = "peer-as"
 LOCAL_AS = "local-as"
 
 
+def _merge_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Build a JSON object, concatenating the values of repeated list keys.
+
+    Junos's ``| display json`` repeats a key when its XML has elements of one
+    name that are not adjacent. A route with standard, extended and large
+    communities is printed with two ``"community"`` keys, the standard ones
+    before ``"extended-community"`` and the large ones after it; ``json.loads``
+    alone keeps only the last, and so drops the standard communities.
+    """
+    obj: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in obj and isinstance(obj[key], list) and isinstance(value, list):
+            obj[key] = obj[key] + value
+        else:
+            obj[key] = value
+    return obj
+
+
 def parse_show_route_protocol_bgp_display_json(text: str) -> Sequence[JunosBgpRoute]:
-    json_obj = json.loads(remove_unused_lines(text))
+    json_obj = json.loads(
+        remove_unused_lines(text), object_pairs_hook=_merge_duplicate_keys
+    )
     assert ROUTE_INFORMATION in json_obj
     bgp_routes: list[JunosBgpRoute] = []
     for rib in json_obj[ROUTE_INFORMATION]:
@@ -81,7 +101,8 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
             as_path_str = entry[AS_PATH][0][DATA]
             local_pref = entry[LOCAL_PREFERENCE][0][DATA]
             comms = entry.get(COMMUNITIES, [{}])[0]
-            # Standard communities live under "community"; extended communities
+            # Standard and large communities live under "community" (repeated
+            # key; see _merge_duplicate_keys); extended communities
             # (route targets, site-of-origin, generic type:ga:la literals) live
             # under "extended-community". Collect both so community comparison
             # sees the full set rather than silently dropping extended ones.
