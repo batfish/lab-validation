@@ -102,6 +102,7 @@ VJUNOS_ROUTER = VendorProfile(
         "show ospf neighbor | display json",
         "show isis adjacency | display json",
         "show spanning-tree interface detail | display json",
+        "show bfd session extensive | display json",
     ],
     config_command="show configuration | display set",
     boot_timeout_seconds=900,
