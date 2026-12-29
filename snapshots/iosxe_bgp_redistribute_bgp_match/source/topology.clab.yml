@@ -1,0 +1,29 @@
+# Two-router Cisco IOS-XE (CSR1000v) lab for BGP `redistribute static` and
+# `redistribute connected` through route-maps whose clauses match on BGP
+# attributes (`match community`, `match as-path`) that static and connected
+# routes do not carry (batfish/batfish#6333).
+#
+# Topology:
+#   r1 ---[Gi2]---[Gi2]--- r2
+#   10.0.12.1/24   10.0.12.2/24
+#   AS 65001       AS 65002
+#
+# r1 redistributes its statics through RM_STATIC (match community only) and
+# its connected routes through RM_CONNECTED (prefix-list plus match as-path).
+# r2 records what r1 advertises.
+
+name: iosxe-bgp-redistribute-bgp-match
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
