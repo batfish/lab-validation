@@ -1,9 +1,0 @@
-entries:
-  # sw installs `ip route vrf A 10.9.0.0/24 egress-vrf B 10.0.2.2` in vrf A
-  # as 10.9.0.0/24 via 10.0.2.2, Ethernet2 (egress VRF B). Batfish does not
-  # recognize the `egress-vrf` syntax, drops the route, and vrf A has only
-  # its default route for 10.9.0.0/24.
-  - hostname: sw
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10681

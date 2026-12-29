@@ -4,6 +4,7 @@ from typing import Any
 
 from ..models.routes import AristaIpRoute
 
+EGRESS_VRF = "egressVrf"
 INTERFACE = "interface"
 METRIC = "metric"
 NEXTHOP_ADDR = "nexthopAddr"
@@ -62,6 +63,7 @@ def _get_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaIpRoute]:
                     metric=routes_obj.get(METRIC, None),
                     vni=vias.get(VNI, None),
                     vtep_ip=vias.get(VTEP_ADDR, None),
+                    egress_vrf=vias.get(EGRESS_VRF, None),
                 )
             )
     return routes
