@@ -1,0 +1,45 @@
+# OSPF area-range summaries with and without override-metric on Junos.
+#
+# abr1 (Junos (vJunos-router)) is the router under test; r0 and r1 are FRR.
+#
+#   r0 (area 0) --eth1-- [cost 10] --ge-0/0/0-- abr1 (ABR) --ge-0/0/1-- [cost 10] --eth1-- r1 (area 1)
+#
+#   r0   lo 10.255.0.10/32, 172.16.1.1/32 (cost 1)  eth1 10.0.1.0/31
+#   abr1 lo 10.255.0.1/32   ge-0/0/0 10.0.1.1/31  ge-0/0/1 10.11.0.0/31
+#   r1   lo 10.255.1.1/32, 182.42.1.1/32, 182.43.1.1/32 (cost 1)  eth1 10.11.0.1/31
+#
+# abr1 summarizes area 1 into area 0 with
+#   area-range 182.42.0.0/17 override-metric 201
+#   area-range 182.43.0.0/17               (no override)
+# and area 0 into area 1 with
+#   area-range 10.0.1.0/31 override-metric 200    (its own area 0 link)
+#   area-range 172.16.0.0/16 override-metric 301  (r0's 172.16.1.1/32)
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: junos-ospf-area-range-override-metric
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
+
+  nodes:
+    r0:
+      kind: frr
+      startup-config: configs/r0.conf
+    abr1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/abr1.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+
+  links:
+    - endpoints: ["r0:eth1", "abr1:eth1"]
+      mtu: 1500
+    - endpoints: ["abr1:eth2", "r1:eth1"]
+      mtu: 1500

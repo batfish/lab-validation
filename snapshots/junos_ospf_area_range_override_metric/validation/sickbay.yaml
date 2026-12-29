@@ -1,0 +1,9 @@
+entries:
+  # abr1 has "area 0.0.0.0 area-range 10.0.1.0/31 override-metric 200", a
+  # range equal to its own area 0 link. Junos advertises only the summary
+  # into area 1, at 200, so r1 has O IA 10.0.1.0/31 at 210. Batfish also
+  # advertises the link itself at its cost of 10 and predicts 20 on r1.
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6075
