@@ -1,0 +1,11 @@
+# Expected failures for the FortiOS policy schedule lab.
+#
+# Policy 1 names a one-time schedule that ended in 2025, so the FortiGate
+# skips it and tcp/80 from port2 to port3 meets the implicit deny. Batfish
+# does not parse `set schedule` or `config firewall schedule onetime`, treats
+# every policy as always active, and permits tcp/80 by policy 1.
+entries:
+  - hostname: fgt
+    test_name: test_filter_matches
+    skip:
+      reason: "Batfish does not parse a policy's set schedule or the firewall schedule objects, so a policy whose one-time schedule has ended still permits traffic. https://github.com/batfish/batfish/issues/10678"
