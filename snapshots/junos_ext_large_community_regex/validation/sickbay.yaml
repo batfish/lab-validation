@@ -1,0 +1,13 @@
+entries:
+  # batfish/batfish#1792: Batfish matches a Junos community regex against a
+  # rendering in which an extended community is the empty string and a
+  # large community has no "large:" prefix, so no `target:`/`large:` regex
+  # matches anything (routes 10.1.1-5, 7 and 12-17 keep communities the
+  # device deletes), and untyped regexes miss the extended communities the
+  # device matches (10.1.8, 10.1.10, 10.1.11). It also reads `*:100` as
+  # `.*:100` searched anywhere, so on 10.1.9.0/24 it deletes 65000:1001
+  # and large:650:100:100, which the device keeps.
+  - hostname: dut
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1792
