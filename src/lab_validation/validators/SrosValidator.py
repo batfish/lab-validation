@@ -12,6 +12,7 @@ main RIB, and the BGP RIB. SR OS ``router "Base"`` is the main routing
 instance, which maps to Batfish's default VRF.
 """
 
+import ipaddress
 import math
 from collections.abc import Sequence
 from pathlib import Path
@@ -26,7 +27,10 @@ from pybatfish.datamodel import (
 )
 
 from lab_validation.parsers.sros.commands.bgp_routes import parse_bgp_rib_json
-from lab_validation.parsers.sros.commands.interfaces import parse_interface_state_json
+from lab_validation.parsers.sros.commands.interfaces import (
+    parse_ies_interfaces_show,
+    parse_interface_state_json,
+)
 from lab_validation.parsers.sros.commands.routes import parse_route_table_json
 from lab_validation.parsers.sros.models.interfaces import SrosInterface
 from lab_validation.parsers.sros.models.routes import SrosBgpRoute, SrosIpRoute
@@ -59,6 +63,7 @@ class SrosValidator(VendorValidator):
     INTERFACE_FILENAME = "info_json_state_router_Base_interface.txt"
     ROUTE_TABLE_FILENAME = "info_json_state_router_Base_route-table.txt"
     BGP_RIB_FILENAME = "info_json_state_router_Base_bgp_rib.txt"
+    SHOW_INTERFACE_FILENAME = "show_router_interface.txt"
 
     def __init__(self, device_path: str | Path) -> None:
         self.device_path = Path(device_path)
@@ -329,6 +334,7 @@ class SrosValidator(VendorValidator):
         interfaces: list[SrosInterface] = list(
             parse_interface_state_json(path.read_text())
         )
+        interfaces.extend(self._parse_ies_interfaces())
         # VPRN (multi-VRF) interfaces, if collected: a file named
         # info_json_state_service_vprn_<name>_interface.txt holds the VPRN's L3
         # interfaces (same schema as Base). Batfish models them as interfaces in
@@ -339,6 +345,12 @@ class SrosValidator(VendorValidator):
         ):
             interfaces.extend(self._parse_vprn_interfaces(vprn_path))
         return interfaces
+
+    def _parse_ies_interfaces(self) -> Sequence[SrosInterface]:
+        path = self.device_path / self.SHOW_INTERFACE_FILENAME
+        if not path.is_file():
+            return []
+        return parse_ies_interfaces_show(path.read_text())
 
     @staticmethod
     def _parse_vprn_interfaces(vprn_path: Path) -> Sequence[SrosInterface]:
@@ -369,9 +381,19 @@ class SrosValidator(VendorValidator):
                 (self.device_path / self.INTERFACE_FILENAME).read_text()
             )
         )
-        routes: list[SrosIpRoute] = list(
-            parse_route_table_json(path.read_text(), _BASE_VRF, base_ifmap)
-        )
+        # An IES interface's if-index is not in any collected output, so match its
+        # local route to it by subnet.
+        ies_subnets = {
+            str(ipaddress.ip_interface(i.prefix).network): i.name
+            for i in self._parse_ies_interfaces()
+            if i.prefix is not None
+        }
+        routes: list[SrosIpRoute] = [
+            attr.evolve(r, next_hop_interface=ies_subnets.get(r.network))
+            if r.protocol == "local" and r.next_hop_interface is None
+            else r
+            for r in parse_route_table_json(path.read_text(), _BASE_VRF, base_ifmap)
+        ]
         # VPRN (multi-VRF) route-tables, if collected: a file named
         # info_json_state_service_vprn_<name>_route-table.txt holds the VPRN's
         # routes (same nokia-state schema as Base). The VPRN's Batfish VRF is the
