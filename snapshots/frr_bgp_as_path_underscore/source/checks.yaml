@@ -1,0 +1,24 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.0
+  # Each of r2's three prefixes is accepted by r1's route map RM. The
+  # collected BGP table of r1 shows the local preference of each.
+  - type: route_next_hops
+    description: AS path 65002 7, matches _7_ in RM 10 (local preference 200)
+    node: r1
+    table: default
+    prefix: 192.0.2.0/26
+    next_hops: [10.0.0.0]
+  - type: route_next_hops
+    description: AS path 65002 77, does not match _7_, matches _65002_ in RM 20
+    node: r1
+    table: default
+    prefix: 192.0.2.64/26
+    next_hops: [10.0.0.0]
+  - type: route_next_hops
+    description: AS path 65002, matches _65002_ in RM 20
+    node: r1
+    table: default
+    prefix: 192.0.2.128/26
+    next_hops: [10.0.0.0]
