@@ -1,0 +1,15 @@
+# Config lines r1 accepted that Batfish must recognize (batfish/batfish#6301).
+#
+# IOS-XE accepts each `bgp inject-map <map> exist-map <map> [copy-attributes]`
+# line under `router bgp 65001` / `address-family ipv4`, shows it in its
+# running-config and injects the routes (`show ip bgp` of r1).
+# test_recognized_lines fails if Batfish reports any of them as unrecognized
+# syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "bgp inject-map INJECT_COPY exist-map EXIST_R2 copy-attributes"
+  - host: r1
+    contains: "bgp inject-map INJECT_PLAIN exist-map EXIST_R2"
+  - host: r1
+    contains: "bgp inject-map INJECT_NEVER exist-map EXIST_R3"

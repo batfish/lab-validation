@@ -18,6 +18,10 @@ from pybatfish.datamodel.route import (
 from lab_validation.parsers.junos.commands.bgp_routes import (
     parse_show_route_protocol_bgp_display_json,
 )
+from lab_validation.parsers.junos.commands.filters import (
+    JunosAppliedFilter,
+    parse_show_interfaces_filters_json,
+)
 from lab_validation.parsers.junos.commands.interfaces import parse_show_interfaces_json
 from lab_validation.parsers.junos.commands.isis import (
     JunosIsisInterfaceLevel,
@@ -26,6 +30,7 @@ from lab_validation.parsers.junos.commands.isis import (
 from lab_validation.parsers.junos.commands.routes import (
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
+    parse_show_route_evpn_ethernet_segment_display_json,
 )
 from lab_validation.parsers.junos.commands.spanning_tree import (
     parse_show_spanning_tree_interface_detail_json,
@@ -33,6 +38,7 @@ from lab_validation.parsers.junos.commands.spanning_tree import (
 from lab_validation.parsers.junos.models.interfaces import JunosInterface
 from lab_validation.parsers.junos.models.routes import (
     JunosBgpRoute,
+    JunosEvpnEthernetSegmentRoute,
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
@@ -49,9 +55,16 @@ from lab_validation.validators.batfish_models.runtime_data import (
     InterfaceRuntimeData,
     NodeRuntimeData,
 )
+from lab_validation.validators.batfish_models.unused_structures import (
+    UnusedStructure,
+)
 
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
+
+# Batfish's JuniperStructureType names for firewall filters.
+_FIREWALL_FILTER = "firewall filter"
+_FIREWALL_INET6_FILTER = "firewall family inet6 filter"
 
 # A ge/xe/et port, optionally channelized.
 _PHYSICAL_PORT = re.compile(r"(?:ge|xe|et)-\d+/\d+/\d+(?::\d+)?")
@@ -66,6 +79,7 @@ class JunosValidator(VendorValidator):
         "show_spanning-tree_interface_detail_|_display_json.txt"
     )
     SHOW_ISIS_INTERFACE_FILENAME = "show_isis_interface_detail_|_display_json.txt"
+    SHOW_INTERFACES_FILTERS_FILENAME = "show_interfaces_filters_|_display_json.txt"
 
     def __init__(self, device_path: PathLike) -> None:
         self.device_path: PathLike = device_path
@@ -121,12 +135,19 @@ class JunosValidator(VendorValidator):
     def validate_evpn_rib_routes(
         self, batfish_routes: Sequence[EvpnRibRoute]
     ) -> dict[Any, Any]:
+        # Type 1 and type 4 routes exist only for an Ethernet segment (an
+        # interface with an `esi`, or the ESI Junos derives for EVPN-VXLAN);
+        # they are compared even when Batfish has no EVPN routes for the node.
+        failures: dict[Any, Any] = self._compare_evpn_ethernet_segment_routes(
+            self._parse_evpn_ethernet_segment_routes(), batfish_routes
+        )
         if not batfish_routes:
-            return {}
+            return failures
         real_routes = self._parse_evpn_routes()
         if not real_routes:
-            return {}
-        return self._compare_evpn_routes(real_routes, batfish_routes)
+            return failures
+        failures.update(self._compare_evpn_routes(real_routes, batfish_routes))
+        return failures
 
     def validate_interface_properties(
         self,
@@ -209,6 +230,43 @@ class JunosValidator(VendorValidator):
                     )
                 }
         return diffs
+
+    def validate_unused_structures(
+        self, structures: Sequence[UnusedStructure]
+    ) -> dict[Any, Any] | None:
+        """Fails each firewall filter Batfish reports unused that
+        `show interfaces filters` shows a logical interface applying."""
+        filters_path = path.join(
+            self.device_path, JunosValidator.SHOW_INTERFACES_FILTERS_FILENAME
+        )
+        if not path.isfile(filters_path):
+            return None
+        with open(filters_path) as fp:
+            applied = parse_show_interfaces_filters_json(fp.read())
+        return JunosValidator._compare_unused_filters(applied, structures)
+
+    @staticmethod
+    def _compare_unused_filters(
+        applied: Sequence[JunosAppliedFilter],
+        structures: Sequence[UnusedStructure],
+    ) -> dict[str, list[str]]:
+        # Batfish defines a filter under "firewall family inet6" as
+        # FIREWALL_INET6_FILTER and one of any other family as FIREWALL_FILTER.
+        by_type: dict[tuple[str, str], list[JunosAppliedFilter]] = {}
+        for f in applied:
+            struct_type = (
+                _FIREWALL_INET6_FILTER if f.family == "inet6" else _FIREWALL_FILTER
+            )
+            by_type.setdefault((struct_type, f.name), []).append(f)
+        failures: dict[str, list[str]] = {}
+        for struct in structures:
+            for f in by_type.get((struct.struct_type, struct.struct_name), []):
+                failures.setdefault(struct.struct_name, []).append(
+                    f"Batfish: unused {struct.struct_type}, "
+                    f"Junos: applied to {f.interface} family {f.family} "
+                    f"({f.direction})"
+                )
+        return failures
 
     def validate_isis_interface_timers(
         self, levels: Sequence[IsisInterfaceLevelTimers]
@@ -459,6 +517,43 @@ class JunosValidator(VendorValidator):
             routes_text = fp.read()
         return parse_show_route_evpn_display_json(routes_text)
 
+    def _parse_evpn_ethernet_segment_routes(
+        self,
+    ) -> Sequence[JunosEvpnEthernetSegmentRoute]:
+        show_route_path = path.join(
+            self.device_path, JunosValidator.SHOW_ROUTE_FILENAME
+        )
+        if not path.isfile(show_route_path):
+            return []
+        with open(show_route_path) as fp:
+            routes_text = fp.read()
+        return parse_show_route_evpn_ethernet_segment_display_json(routes_text)
+
+    @staticmethod
+    def _compare_evpn_ethernet_segment_routes(
+        real_routes: Sequence[JunosEvpnEthernetSegmentRoute],
+        batfish_routes: Sequence[EvpnRibRoute],
+    ) -> dict[Any, Any]:
+        """Each EVPN type 1 or type 4 route on the device must be in Batfish.
+
+        A Batfish route matches when it has the device route's route
+        distinguisher and its network is the destination as Junos prints it.
+        Batfish's evpnRib answer has no type 1 or type 4 routes, and
+        EvpnRibRoute's network must be an IP prefix, so today every such
+        device route is reported missing; the matching rule is to be revised
+        when Batfish models these route types.
+        """
+        bf_keys = {(r.route_distinguisher, r.network) for r in batfish_routes}
+        failures: dict[Any, Any] = {}
+        for real in real_routes:
+            key = (real.route_distinguisher, real.destination)
+            if key not in bf_keys:
+                failures[key] = (
+                    f"Batfish is missing EVPN type {real.route_type} route "
+                    f"for ESI {real.esi}: {real}"
+                )
+        return failures
+
     @staticmethod
     def _compare_evpn_routes(
         real_routes: Sequence[JunosEvpnRoute],
@@ -567,31 +662,42 @@ _WELL_KNOWN_COMMUNITY_MAP: dict[str, str] = {
 }
 
 
+# Junos's keyword for an extended community's subtype, as Batfish encodes it.
+_EXTENDED_COMMUNITY_SUBTYPES: dict[str, int] = {"target": 0x02, "origin": 0x03}
+
+
 def _canonicalize_route_target(s: str) -> str:
-    """Convert a Junos ``target:GA:LA`` route target to Batfish's numeric form.
+    """Convert a Junos ``target:GA:LA`` or ``origin:GA:LA`` to Batfish's form.
 
-    Junos prints route targets with the ``target`` keyword; Batfish prints
-    them as ``(type << 8 | subtype):GA:LA`` where subtype is 0x02 (route
-    target) and the type byte encodes the global-administrator width:
+    Junos prints route targets and site-of-origin communities with the
+    ``target`` or ``origin`` keyword; Batfish prints them as
+    ``(type << 8 | subtype):GA:LA``, where subtype is 0x02 (route target) or
+    0x03 (site of origin) and the type byte encodes the global
+    administrator's form:
 
+      * 2-byte-AS global admin (value <= 0xFFFF): type 0x00, printed as is
+        (e.g. ``target:65000:36867`` -> ``2:65000:36867``, ``origin:65000:100``
+        -> ``3:65000:100``).
+      * IPv4-address global admin: type 0x01, printed as the address's
+        32-bit integer with an ``L`` suffix (e.g. ``target:1.2.3.4:100`` ->
+        ``258:16909060L:100``).
       * 4-byte-AS global admin (``L`` suffix, or a value > 0xFFFF): type
-        0x02 -> ``514:GA:LA`` (e.g. ``target:672277L:36867`` ->
-        ``514:672277L:36867``).
-      * 2-byte-AS global admin (value <= 0xFFFF): type 0x00 -> ``2:GA:LA``
-        (e.g. ``target:65000:36867`` -> ``2:65000:36867``).
-
-    The global-administrator token (including any ``L`` suffix) is preserved
-    verbatim; only the leading ``target`` keyword is rewritten. IP-address
-    global administrators (type 0x01) are not yet handled and raise.
+        0x02 (e.g. ``target:672277L:36867`` -> ``514:672277L:36867``). The
+        token, with any ``L`` suffix, is kept as Junos printed it.
     """
-    _, ga, la = s.split(":", 2)
+    keyword, ga, la = s.split(":", 2)
+    subtype = _EXTENDED_COMMUNITY_SUBTYPES[keyword]
     if "." in ga:
-        raise ValueError(
-            f"IP-address route target {s!r} not yet handled in "
-            "_canonicalize_route_target in JunosValidator.py"
-        )
+        octets = [int(o) for o in ga.split(".")]
+        if len(octets) != 4 or any(o > 0xFF for o in octets):
+            raise ValueError(
+                f"Unrecognized global administrator in {s!r}; extend "
+                "_canonicalize_route_target in JunosValidator.py"
+            )
+        address = int.from_bytes(bytes(octets), "big")
+        return f"{0x0100 | subtype}:{address}L:{la}"
     four_byte = ga[-1:].lower() == "l" or int(ga) > 0xFFFF
-    type_subtype = 0x0202 if four_byte else 0x0002
+    type_subtype = (0x0200 if four_byte else 0x0000) | subtype
     return f"{type_subtype}:{ga}:{la}"
 
 
@@ -600,16 +706,16 @@ def _canonicalize_community(s: str) -> str:
 
     Accepts either the Junos symbolic name or the numeric form for the
     well-known communities listed in ``_WELL_KNOWN_COMMUNITY_MAP``. Junos
-    route targets (``target:GA:LA``) are rewritten to the numeric type-prefix
-    form Batfish emits. Other forms (standard ``ASN:value``, ``origin:..``,
-    ``large:..``) are returned verbatim because Junos and Batfish print them
-    identically.
+    route targets and site-of-origin communities (``target:GA:LA``,
+    ``origin:GA:LA``) are rewritten to the numeric type-prefix form Batfish
+    emits. Other forms (standard ``ASN:value``, ``large:..``) are returned
+    verbatim because Junos and Batfish print them identically.
     """
     if s in _WELL_KNOWN_COMMUNITY_MAP:
         return _WELL_KNOWN_COMMUNITY_MAP[s]
     if s in _WELL_KNOWN_COMMUNITY_MAP.values():
         return s
-    if s.startswith("target:"):
+    if s.startswith(("target:", "origin:")):
         return _canonicalize_route_target(s)
     # Loud-fail on unknown symbolic names so a future contributor adds the
     # mapping rather than silently ignoring the mismatch.

@@ -1,0 +1,29 @@
+# Junos firewall filter interface match conditions (batfish/batfish#6186).
+# r1 and r2 share ten links, ge-0/0/0..9 on each, with one eBGP session
+# per link. r1's input filter IFMATCH accepts BGP on link n only if term
+# CASEn's `from interface` / `from interface-group` condition matches.
+
+name: junos-firewall-from-interface
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "r2:eth3"]
+    - endpoints: ["r1:eth4", "r2:eth4"]
+    - endpoints: ["r1:eth5", "r2:eth5"]
+    - endpoints: ["r1:eth6", "r2:eth6"]
+    - endpoints: ["r1:eth7", "r2:eth7"]
+    - endpoints: ["r1:eth8", "r2:eth8"]
+    - endpoints: ["r1:eth9", "r2:eth9"]
+    - endpoints: ["r1:eth10", "r2:eth10"]

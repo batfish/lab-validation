@@ -1,0 +1,20 @@
+# Junos static ARP entries on IRB interfaces, with l2-interface.
+# See README.md and batfish/batfish#6185.
+#
+#   r1 ge-0/0/0 -- r2 ge-0/0/0   access ports in BD10; irb.10 on each end
+
+name: junos-irb-static-arp
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

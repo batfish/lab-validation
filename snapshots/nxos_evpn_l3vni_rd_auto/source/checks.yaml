@@ -1,0 +1,32 @@
+# Preconditions for the NX-OS VRF auto RD lab. Each VTEP reaches the other's
+# loopback over a static route, the iBGP session is up on both sides, and each
+# VTEP has installed the other's VRF TENANT loopback, which it learns from the
+# other's EVPN Type 5 route.
+
+checks:
+  - type: route_exists
+    node: nx1
+    table: default
+    prefix: 2.2.2.2/32
+    description: nx1 reaches nx2's VTEP address
+  - type: route_exists
+    node: nx2
+    table: default
+    prefix: 1.1.1.1/32
+    description: nx2 reaches nx1's VTEP address
+  - type: bgp_peer_established
+    node: nx1
+    neighbor: 2.2.2.2
+  - type: bgp_peer_established
+    node: nx2
+    neighbor: 1.1.1.1
+  - type: route_exists
+    node: nx1
+    table: TENANT
+    prefix: 10.100.0.2/32
+    description: nx1 installs nx2's Type 5 route in VRF TENANT
+  - type: route_exists
+    node: nx2
+    table: TENANT
+    prefix: 10.100.0.1/32
+    description: nx2 installs nx1's Type 5 route in VRF TENANT

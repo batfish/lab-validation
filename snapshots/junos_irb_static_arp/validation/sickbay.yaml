@@ -1,0 +1,12 @@
+# batfish/batfish#6185: Junos prints a static ARP entry on an IRB, which
+# must name its l2-interface, as two `set` lines:
+#   ... address 10.0.0.0/31 arp 10.0.0.1 l2-interface ge-0/0/0.0
+#   ... address 10.0.0.0/31 arp 10.0.0.1 mac 00:00:5e:00:53:02
+# Batfish accepts `l2-interface` only on the same line as `mac`, and reports
+# the first line as unrecognized syntax on both routers. It does parse the
+# `mac` line, and the routes over the IRB session match the device.
+entries:
+  - hostname: r1|r2
+    test_name: test_recognized_lines
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6185

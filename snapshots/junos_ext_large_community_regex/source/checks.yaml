@@ -1,0 +1,133 @@
+# Preconditions for junos_ext_large_community_regex: the eBGP session is
+# up and every test route has reached dut, where its import policy
+# deleted the communities that the route's regex matches.
+
+checks:
+  - type: bgp_peer_established
+    node: sender
+    neighbor: 10.0.12.1
+    description: "sender -> dut eBGP"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.12.0
+    description: "dut -> sender eBGP"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.1.0/24
+    description: "test route RE-1 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.2.0/24
+    description: "test route RE-2 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.3.0/24
+    description: "test route RE-3 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.4.0/24
+    description: "test route RE-4 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.5.0/24
+    description: "test route RE-5 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.6.0/24
+    description: "test route RE-6 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.7.0/24
+    description: "test route RE-7 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.8.0/24
+    description: "test route RE-8 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.9.0/24
+    description: "test route RE-9 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.10.0/24
+    description: "test route RE-10 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.11.0/24
+    description: "test route RE-11 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.12.0/24
+    description: "test route RE-12 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.13.0/24
+    description: "test route RE-13 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.14.0/24
+    description: "test route RE-14 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.15.0/24
+    description: "test route RE-15 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.16.0/24
+    description: "test route RE-16 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.17.0/24
+    description: "test route RE-17 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.18.0/24
+    description: "test route RE-18 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.19.0/24
+    description: "test route RE-19 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.20.0/24
+    description: "test route RE-20 imported on dut"

@@ -1,0 +1,39 @@
+# Preconditions for iosxe_bgp_maxas_limit.
+#
+# The route r2 must discard (192.168.3.0/24, AS path of three AS numbers)
+# cannot be checked: there is no check type for an absent route. The
+# collected show ip route and show ip bgp all on r2 record that it is
+# missing; r1 has it as a connected route.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 link to r1 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.20.0/24
+    description: r1 learned r2's subnet
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 kept 192.168.1.0/24 (AS path of one AS number)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.2.0/24
+    description: r2 kept 192.168.2.0/24 (AS path of two AS numbers, equal to the limit)

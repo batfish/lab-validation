@@ -1,0 +1,18 @@
+# The `esi` lines pe1 and pe2 committed, which Batfish must recognize
+# (batfish/batfish#6303).
+#
+# Junos accepts both under `interfaces ae0` and uses them: `show interfaces
+# ae0 | display json` reports esi-value 00:11:22:33:44:55:66:77:88:99 and
+# esi-mode all-active, and each PE originates EVPN type 1 and type 4 routes
+# for that ESI. test_recognized_lines fails if Batfish reports either line as
+# unrecognized syntax.
+
+expects_recognized:
+  - host: pe1
+    contains: "set interfaces ae0 esi 00:11:22:33:44:55:66:77:88:99"
+  - host: pe1
+    contains: "set interfaces ae0 esi all-active"
+  - host: pe2
+    contains: "set interfaces ae0 esi 00:11:22:33:44:55:66:77:88:99"
+  - host: pe2
+    contains: "set interfaces ae0 esi all-active"

@@ -104,6 +104,12 @@ VJUNOS_ROUTER = VendorProfile(
         "show isis interface detail | display json",
         "show spanning-tree interface detail | display json",
         "show bfd session extensive | display json",
+        # Static and learned ARP entries, with their flags (permanent, published).
+        "show arp no-resolve | display json",
+        # The firewall filters each logical interface applies, per family
+        # and direction: what the JunosValidator checks Batfish's unused
+        # firewall filters against.
+        "show interfaces filters | display json",
     ],
     config_command="show configuration | display set",
     boot_timeout_seconds=900,

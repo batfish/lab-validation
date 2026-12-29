@@ -40,6 +40,25 @@ class JunosEvpnRoute:
 
 
 @attr.s(frozen=True, auto_attribs=True, kw_only=True)
+class JunosEvpnEthernetSegmentRoute:
+    """EVPN Ethernet A-D (type 1) or Ethernet segment (type 4) route.
+
+    Junos originates these for an Ethernet segment: an interface configured
+    with an ``esi``, or, with EVPN-VXLAN, the type 05 ESI it derives for
+    each VTEP's VNIs. ``esi`` is the 10-byte ESI as 20 hex digits. The
+    destination is kept as Junos prints it, without the prefix length, e.g.
+    ``1:10.255.0.2:0::112233445566778899::FFFF:FFFF`` or
+    ``4:10.255.0.2:0::112233445566778899:10.255.0.2``.
+    """
+
+    route_type: int
+    route_distinguisher: str
+    esi: str
+    destination: str
+    protocol: str
+
+
+@attr.s(frozen=True, auto_attribs=True, kw_only=True)
 class JunosBgpRoute:
     vrf: str
     network: str = attr.ib(converter=normalized_network)

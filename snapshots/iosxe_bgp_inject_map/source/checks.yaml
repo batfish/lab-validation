@@ -1,0 +1,55 @@
+# Preconditions for iosxe_bgp_inject_map.
+#
+# r1 injects 10.1.1.0/24 and 10.1.2.0/24 from the aggregate 10.1.0.0/16
+# it learns from r2, and sends them to r3. It must not inject 10.1.3.0/24
+# (its exist-map wants the aggregate from r3). No check type tests that a
+# route is absent, so that is in the collected show ip route and
+# show ip bgp of r1 and r3 only.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.3
+    description: r1 eBGP to r3
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.0.13.1
+    description: r3 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.0.0/16
+    description: r1 learned the aggregate from r2
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.1.0/24
+    description: r1 injected 10.1.1.0/24 (inject-map with copy-attributes)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.2.0/24
+    description: r1 injected 10.1.2.0/24 (inject-map without copy-attributes)
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.0.0/16
+    description: r3 learned the aggregate from r1
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.1.0/24
+    description: r3 learned the injected 10.1.1.0/24 from r1
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.2.0/24
+    description: r3 learned the injected 10.1.2.0/24 from r1

@@ -1,0 +1,17 @@
+# Config lines the routers accepted that Batfish must recognize
+# (batfish/batfish#6185).
+#
+# Junos requires `l2-interface` in a static ARP entry on an IRB, and
+# `show configuration | display set` prints the entry as two lines, one
+# with `l2-interface` and one with `mac`. test_recognized_lines fails if
+# Batfish reports the `l2-interface` line as unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "arp 10.0.0.1 l2-interface ge-0/0/0.0"
+  - host: r1
+    contains: "arp 10.0.0.1 mac 00:00:5e:00:53:02"
+  - host: r2
+    contains: "arp 10.0.0.0 l2-interface ge-0/0/0.0"
+  - host: r2
+    contains: "arp 10.0.0.0 mac 00:00:5e:00:53:01"

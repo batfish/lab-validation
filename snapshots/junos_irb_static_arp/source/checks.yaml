@@ -1,0 +1,38 @@
+# The two IRBs reach each other through their static ARP entries: the
+# eBGP session between them is up, and each router has the other's
+# loopback by BGP.
+checks:
+  - type: interface_up
+    node: r1
+    interface: irb.10
+    description: "r1 IRB in BD10"
+  - type: interface_up
+    node: r2
+    interface: irb.10
+    description: "r2 IRB in BD10"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.1
+    description: "eBGP over the IRBs, r1 side"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.0
+    description: "eBGP over the IRBs, r2 side"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 192.0.2.2/32
+    description: "r2's loopback, learned over the IRB session"
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 192.0.2.1/32
+    description: "r1's loopback, learned over the IRB session"
+  # Junos refuses r1's static ARP entry once its l2-interface is removed.
+  # The commit check is rolled back, so the running config is unchanged.
+  - type: commit_check_rejects
+    node: r1
+    config_lines:
+      - "delete interfaces irb unit 10 family inet address 10.0.0.0/31 arp 10.0.0.1 l2-interface"
+    expected_error: "Static arp on an irb interface needs to specify l2-interface"
+    description: "static ARP on an IRB without l2-interface"

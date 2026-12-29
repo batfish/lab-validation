@@ -635,3 +635,65 @@ def test_get_aggregator() -> None:
         )
         is None
     )
+
+
+def test_parse_detail_communities_repeated_community_key() -> None:
+    # A route with standard, extended and large communities is printed with
+    # two "community" keys, standard before "extended-community" and large
+    # after it (as vJunos-router 25.4R1.12 does). Both must be kept.
+    text = """
+    {
+    "route-information" : [
+    {
+        "route-table" : [
+        {
+            "table-name" : [{"data" : "inet.0"}],
+            "rt" : [
+            {
+                "rt-destination" : [{"data" : "10.1.1.0"}],
+                "rt-prefix-length" : [{"data" : "24"}],
+                "rt-entry" : [
+                {
+                    "active-tag" : [{"data" : "*"}],
+                    "protocol-name" : [{"data" : "BGP"}],
+                    "preference" : [{"data" : "170"}],
+                    "local-preference" : [{"data" : "100"}],
+                    "as-path" : [{"data" : "AS path: 65001 I"}],
+                    "communities" : [
+                    {
+                        "community" : [
+                            {"data" : "0:100"},
+                            {"data" : "65000:100"}
+                        ],
+                        "extended-community" : [
+                            {"data" : "target:65000:100"}
+                        ],
+                        "community" : [
+                            {"data" : "large:65000:1:2"}
+                        ]
+                    }
+                    ],
+                    "nh" : [
+                    {
+                        "to" : [{"data" : "10.0.12.0"}],
+                        "via" : [{"data" : "ge-0/0/0.0"}]
+                    }
+                    ]
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}
+"""
+    routes = parse_show_route_protocol_bgp_display_json(text)
+    assert len(routes) == 1
+    assert routes[0].communities == (
+        "0:100",
+        "65000:100",
+        "large:65000:1:2",
+        "target:65000:100",
+    )

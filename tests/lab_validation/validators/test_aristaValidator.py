@@ -2,7 +2,13 @@ import math
 
 import attr
 import pytest
-from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp, NextHopVtep
+from pybatfish.datamodel import (
+    NextHopDiscard,
+    NextHopInterface,
+    NextHopIp,
+    NextHopVrf,
+    NextHopVtep,
+)
 
 from lab_validation.parsers.arista.models.interfaces import AristaInterface
 from lab_validation.parsers.arista.models.routes import (
@@ -1107,3 +1113,25 @@ def test_compare_all_interfaces_switchport_mode() -> None:
     }
     # Without the collected command, the mode is not compared.
     assert AristaValidator._compare_all_interfaces(device, differing) == {}
+
+
+def test_compute_next_hop_cost_vrf() -> None:
+    route = AristaIpRoute(
+        network="10.9.0.0/24",
+        protocol="static",
+        next_hop_ip="10.0.2.2",
+        next_hop_int="Ethernet2",
+        preference=1,
+        metric=0,
+        vrf="A",
+        vni=None,
+        vtep_ip=None,
+        egress_vrf="B",
+    )
+    assert AristaValidator.compute_next_hop_cost(route, NextHopVrf(vrf="B")) == []
+    assert AristaValidator.compute_next_hop_cost(route, NextHopVrf(vrf="C")) == [
+        ("next_hop_vrf", 5.0)
+    ]
+    assert AristaValidator.compute_next_hop_cost(
+        attr.evolve(route, egress_vrf=None), NextHopVrf(vrf="B")
+    ) == [("next_hop_vrf", 5.0)]

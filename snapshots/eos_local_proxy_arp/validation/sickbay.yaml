@@ -1,0 +1,23 @@
+entries:
+  # sw (cEOS 4.36.0.1F) has `ip local-proxy-arp` on Vlan10 and answers
+  # h1's ARP for 10.9.9.9, which it routes back out Vlan10 to h2, so the
+  # iBGP session between h1 (10.0.1.2) and h2's Loopback1 (10.9.9.9) is
+  # Established and each learns the other's prefix. Batfish does not model
+  # local proxy ARP ("This feature is not currently supported"), gives
+  # 10.9.9.9 no ARP owner on VLAN 10, and leaves the session down.
+  - hostname: h1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6128
+  - hostname: h1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6128
+  - hostname: h2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6128
+  - hostname: h2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6128

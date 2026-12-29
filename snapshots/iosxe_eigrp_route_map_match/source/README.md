@@ -82,12 +82,13 @@ have no check.
 
 ## Batfish
 
-batfish/batfish#2070: Batfish does not model these match conditions for
-EIGRP routes. It does not parse `match metric` (internal or external) and
-drops `match source-protocol bgp 45000` with a "not currently supported"
-warning, so clauses 10, 20 and 30 match on their prefix-list alone and
-deny both routes of their pair. It reads `match source-protocol static`
-as a match on the protocol of the route being evaluated, which on dev2 is
-EIGRP external, so clause 40 denies neither route. Batfish's dev2 holds
-only 10.51.2.0/24 and 10.61.2.0/24 of the eight; `test_main_rib_routes`
-on dev2 is an expected failure in `validation/sickbay.yaml`.
+batfish/batfish#2070: Batfish does not model some of these match
+conditions for EIGRP routes. It does not model `match metric external`
+and drops `match source-protocol bgp 45000` with a "not currently
+supported" warning, so clauses 20 and 30 match on their prefix-list alone
+and deny both routes of their pair. It reads `match source-protocol
+static` as a match on the protocol of the route being evaluated, which on
+dev2 is EIGRP external, so clause 40 denies neither route. Batfish's dev2
+lacks 10.50.2.0/24 and 10.61.1.0/24 and holds 10.61.2.0/24;
+`test_main_rib_routes` on dev2 is an expected failure in
+`validation/sickbay.yaml`.

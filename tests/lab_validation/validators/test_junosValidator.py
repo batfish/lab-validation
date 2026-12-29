@@ -15,6 +15,7 @@ from lab_validation.parsers.junos.models.interfaces import (
 )
 from lab_validation.parsers.junos.models.routes import (
     JunosBgpRoute,
+    JunosEvpnEthernetSegmentRoute,
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
@@ -619,11 +620,23 @@ def test_canonicalize_community_well_known() -> None:
 
 
 def test_canonicalize_community_passthrough() -> None:
-    # Standard, origin (site-of-origin), and large communities pass through
-    # unchanged; Junos and Batfish print them identically.
+    # Standard and large communities pass through unchanged; Junos and
+    # Batfish print them identically.
     assert _canonicalize_community("65001:100") == "65001:100"
-    assert _canonicalize_community("origin:65001:300") == "origin:65001:300"
     assert _canonicalize_community("large:65001:1:1") == "large:65001:1:1"
+
+
+def test_canonicalize_community_site_of_origin() -> None:
+    # Batfish prints site of origin as "(type << 8 | 0x03):GA:LA".
+    assert _canonicalize_community("origin:65001:300") == "3:65001:300"
+    assert _canonicalize_community("origin:655360L:300") == "515:655360L:300"
+    assert _canonicalize_community("origin:1.2.3.4:300") == "259:16909060L:300"
+
+
+def test_canonicalize_community_ip_route_target() -> None:
+    # An IPv4-address global admin is type 0x01; Batfish prints the address
+    # as its 32-bit integer with an L suffix.
+    assert _canonicalize_community("target:1.2.3.4:100") == "258:16909060L:100"
 
 
 def test_canonicalize_community_route_target() -> None:
@@ -2210,3 +2223,59 @@ def test_compare_isis_interface_timers() -> None:
 
 def test_validate_isis_interface_timers_without_device_data(tmp_path) -> None:
     assert JunosValidator(tmp_path).validate_isis_interface_timers([]) is None
+
+
+def test_compare_evpn_ethernet_segment_routes() -> None:
+    """A device type 1/4 route that Batfish does not have is a failure."""
+    real = JunosEvpnEthernetSegmentRoute(
+        route_type=4,
+        route_distinguisher="10.255.0.1:0",
+        esi="00112233445566778899",
+        destination="4:10.255.0.1:0::112233445566778899:10.255.0.1",
+        protocol="BGP",
+    )
+    failures = JunosValidator._compare_evpn_ethernet_segment_routes(
+        [real], [_make_bf_evpn_route()]
+    )
+    assert list(failures) == [("10.255.0.1:0", real.destination)]
+    assert "type 4" in failures[("10.255.0.1:0", real.destination)]
+    assert JunosValidator._compare_evpn_ethernet_segment_routes([], []) == {}
+
+
+def test_compare_unused_filters() -> None:
+    from lab_validation.parsers.junos.commands.filters import JunosAppliedFilter
+    from lab_validation.validators.batfish_models.unused_structures import (
+        UnusedStructure,
+    )
+
+    applied = [
+        JunosAppliedFilter(
+            interface="lo0.0", family="inet6", direction="filter-input", name="F6"
+        ),
+        JunosAppliedFilter(
+            interface="lo0.0", family="inet", direction="filter-input", name="F4"
+        ),
+    ]
+    structures = [
+        # Applied under inet6: Batfish is wrong to call it unused.
+        UnusedStructure(struct_type="firewall family inet6 filter", struct_name="F6"),
+        # Not applied: Batfish is right.
+        UnusedStructure(struct_type="firewall family inet6 filter", struct_name="X"),
+        # An inet filter named F6 is not the inet6 filter the device applies.
+        UnusedStructure(struct_type="firewall filter", struct_name="F6"),
+        UnusedStructure(struct_type="firewall filter", struct_name="F4"),
+    ]
+    assert JunosValidator._compare_unused_filters(applied, structures) == {
+        "F6": [
+            "Batfish: unused firewall family inet6 filter, "
+            "Junos: applied to lo0.0 family inet6 (filter-input)"
+        ],
+        "F4": [
+            "Batfish: unused firewall filter, "
+            "Junos: applied to lo0.0 family inet (filter-input)"
+        ],
+    }
+
+
+def test_validate_unused_structures_no_device_data(tmp_path: Path) -> None:
+    assert JunosValidator(tmp_path).validate_unused_structures([]) is None

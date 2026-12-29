@@ -1,0 +1,14 @@
+# pe1 and pe2 each have, in bgp.evpn.0, three EVPN type 1 and type 4 routes
+# they originate for the ESI on ae0 (00:11:22:33:44:55:66:77:88:99) and the
+# three the other PE sends. Batfish records the `esi` lines but does not
+# model the ESI and has no EVPN type 1 or type 4 routes, so its EVPN RIB for
+# pe1 and pe2 is empty (batfish/batfish#6303). Batfish also reports the
+# EVPN instance these routes belong to (`routing-instances EVPN100
+# instance-type evpn`, `vlan-id 100`, `protocols evpn`) as unrecognized
+# syntax (batfish/batfish#10778); modeling the ESI alone will not make the
+# test pass.
+entries:
+  - hostname: "pe1|pe2"
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/batfish/issues/10778

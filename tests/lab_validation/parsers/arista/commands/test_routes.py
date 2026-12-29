@@ -154,3 +154,12 @@ def test_parse_show_ip_route_vrf_all_json_vtep() -> None:
             vtep_ip="192.168.254.6",
         )
     ]
+
+
+def test_parse_show_ip_route_vrf_all_json_egress_vrf() -> None:
+    text = """
+{"vrfs": {"A": {"routes": {"10.9.0.0/24": {"routeType": "static", "preference": 1, "metric": 0,
+ "vias": [{"nexthopAddr": "10.0.2.2", "interface": "Ethernet2", "egressVrf": "B"}]}}}}}
+    """
+    (route,) = parse_show_ip_route_vrf_all_json(text)
+    assert route.egress_vrf == "B"
