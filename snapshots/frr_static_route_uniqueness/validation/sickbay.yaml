@@ -1,0 +1,10 @@
+# FRR keeps one static route per prefix and next hop: a later `ip route`
+# with the same next hop but another distance replaces the earlier one, and
+# Null0, blackhole and reject are the same next hop. Batfish keeps both
+# routes and selects distance 1 for 192.0.2.1/32, .3, .4, .5 and .6, where
+# FRR has distance 250.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5841
