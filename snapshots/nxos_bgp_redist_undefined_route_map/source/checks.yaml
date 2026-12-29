@@ -1,0 +1,21 @@
+# Preconditions for the NX-OS lab of `redistribute ... route-map NAME` with
+# NAME undefined (batfish/batfish#10714). The eBGP session must be up and
+# r2 must have learned 1.1.1.1/32, which r1 announces with a `network`
+# statement, so the session is known to carry routes. Whether r2 also learns
+# 10.100.0.0/24 (static) or 10.1.1.1/32 (connected) is what the lab
+# records, not a precondition, so neither has a check.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+    description: r1 eBGP session to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.0
+    description: r2 eBGP session to r1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 1.1.1.1/32
+    description: r2 learned 1.1.1.1/32 from r1's network statement
