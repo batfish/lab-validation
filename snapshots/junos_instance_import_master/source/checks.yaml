@@ -1,0 +1,21 @@
+# Validation checks for the Junos instance-import `from instance master` lab.
+# Confirms the master-instance static routes and the RED loopback
+# are installed. The leaked route 10.100.1.0/24 in RED.inet.0 is not
+# checked: whether it is present is the result.
+
+checks:
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.1.0/24
+    description: "master static 10.100.1.0/24 (import candidate)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.2.0/24
+    description: "master static 10.100.2.0/24 (control, not imported)"
+  - type: route_exists
+    node: r1
+    table: RED.inet.0
+    prefix: 10.255.1.1/32
+    description: "RED loopback installed"
