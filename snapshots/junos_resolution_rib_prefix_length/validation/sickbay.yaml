@@ -1,0 +1,19 @@
+# Junos installs 10.130.1.0/24 on r1, an eBGP route from the directly
+# connected peer r3 whose next hop 10.13.0.1 is covered only by the
+# connected 10.13.0.0/31, which the resolution RIB import policy
+# rejects: a single-hop eBGP next hop is not resolved through the
+# resolution RIB. Batfish applies the policy to every BGP next hop and
+# hides the route.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: >-
+        Resolution RIB policy is applied to single-hop eBGP next hops:
+        https://github.com/batfish/batfish/issues/4297
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: >-
+        Resolution RIB policy is applied to single-hop eBGP next hops:
+        https://github.com/batfish/batfish/issues/4297
