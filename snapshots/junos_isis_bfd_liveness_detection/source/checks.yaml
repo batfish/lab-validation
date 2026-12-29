@@ -1,0 +1,29 @@
+# Both links are up and both IS-IS adjacencies are. r1's metrics make it
+# reach r2's loopback only over link B, and r2's make it reach r1's only
+# over link A, so each route below holds only when that link's adjacency
+# is up.
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/1
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/0
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/1
+  - type: route_next_hops
+    description: r1 reaches r2's loopback over link B
+    node: r1
+    table: inet.0
+    prefix: 10.255.0.2/32
+    next_hops: [10.0.2.1]
+  - type: route_next_hops
+    description: r2 reaches r1's loopback over link A
+    node: r2
+    table: inet.0
+    prefix: 10.255.0.1/32
+    next_hops: [10.0.1.0]
