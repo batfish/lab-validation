@@ -1,0 +1,11 @@
+# r1's GigabitEthernet2 takes `ip vrf forwarding BLUE` from the interface
+# template TPL-BLUE (`source template TPL-BLUE`). IOS-XE puts the
+# interface in VRF BLUE: 10.0.12.0/24, 10.0.12.1/32 and the static
+# 10.255.0.2/32 via 10.0.12.2 are in VRF BLUE. Batfish does not apply
+# the template, keeps the interface in the default VRF and so has the
+# connected and local routes there and no static route in BLUE.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5858

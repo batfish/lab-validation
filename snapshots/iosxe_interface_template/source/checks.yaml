@@ -1,0 +1,29 @@
+# Preconditions for the IOS-XE interface template lab.
+#
+# r1's GigabitEthernet2 is in VRF BLUE only through its template, so its
+# connected subnet and the static route through it must be in BLUE.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 link to r1 up
+  - type: route_exists
+    node: r1
+    table: BLUE
+    prefix: 10.0.12.0/24
+    description: r1 connected subnet of the templated interface, in VRF BLUE
+  - type: route_exists
+    node: r1
+    table: BLUE
+    prefix: 10.255.0.2/32
+    description: r1 VRF BLUE static via the templated interface
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 static to r1 loopback
