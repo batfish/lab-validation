@@ -9,10 +9,3 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/4850
-  # The device reports lt-0/0/10 at 1000mbps, with tunnel-services
-  # bandwidth 1g configured. Batfish gives lt-0/0/10 and its units its
-  # default of 1 Tbps.
-  - hostname: dut
-    test_name: test_interface_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/4850
