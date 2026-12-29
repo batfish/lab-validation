@@ -1,0 +1,37 @@
+# Preconditions for iosxe_eigrp_metric_weights.
+#
+# There is no check type for an EIGRP adjacency, and route_next_hops (the
+# check that asserts a metric) is not implemented for IOS-XE. A route
+# learned over each adjacency stands for it: each router holds the other's
+# Loopback0 (EIGRP AS 1, metric weights 0 2 0 1 0 0) and Loopback1 (EIGRP
+# AS 2, default K-values). The metrics are in the collected show ip route.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 AS 1 link to r2 up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet3
+    description: r1 AS 2 link to r2 up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    description: r1 learned r2's Loopback0 by EIGRP AS 1 (weighted)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 learned r1's Loopback0 by EIGRP AS 1 (weighted)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.1.2/32
+    description: r1 learned r2's Loopback1 by EIGRP AS 2 (control)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.1.1/32
+    description: r2 learned r1's Loopback1 by EIGRP AS 2 (control)
