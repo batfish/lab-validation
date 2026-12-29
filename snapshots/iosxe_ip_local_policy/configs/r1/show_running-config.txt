@@ -1,0 +1,216 @@
+Building configuration...
+
+Current configuration : 4330 bytes
+!
+! Last configuration change at 15:38:47 UTC Tue Dec 29 2026
+!
+version 17.3
+service timestamps debug datetime msec
+service timestamps log datetime msec
+platform qfp utilization monitor load 80
+platform punt-keepalive disable-kernel-core
+platform console serial
+!
+hostname r1
+!
+boot-start-marker
+boot-end-marker
+!
+!
+vrf definition clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ !
+ address-family ipv4
+ exit-address-family
+ !
+ address-family ipv6
+ exit-address-family
+!
+!
+no aaa new-model
+!
+!
+!
+!
+!
+!
+!
+ip domain name example.com
+!
+!
+!
+login on-success log
+ipv6 unicast-routing
+!
+!
+!
+!
+!
+!
+!
+subscriber templating
+! 
+! 
+! 
+! 
+!
+!
+multilink bundle-name authenticated
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+crypto pki trustpoint TP-self-signed-3834809834
+ enrollment selfsigned
+ subject-name cn=IOS-Self-Signed-Certificate-3834809834
+ revocation-check none
+ rsakeypair TP-self-signed-3834809834
+!
+!
+crypto pki certificate chain TP-self-signed-3834809834
+ certificate self-signed 01
+  30820330 30820218 A0030201 02020101 300D0609 2A864886 F70D0101 05050030 
+  31312F30 2D060355 04031326 494F532D 53656C66 2D536967 6E65642D 43657274 
+  69666963 6174652D 33383334 38303938 3334301E 170D3236 31323239 31353339 
+  30315A17 0D333631 32323831 35333930 315A3031 312F302D 06035504 03132649 
+  4F532D53 656C662D 5369676E 65642D43 65727469 66696361 74652D33 38333438 
+  30393833 34308201 22300D06 092A8648 86F70D01 01010500 0382010F 00308201 
+  0A028201 0100B33F DE889CEA 65782DA9 DEF476A8 EB98A938 EF686CFB 4C4DF422 
+  BC1FBFA0 4010F56D 5E8D353E 07FF8045 59F2AB62 0934A2B7 8216EEF7 80F4A6AD 
+  77A70AEF 71EF4AD6 FF90647A A32FDD89 97210973 A888F808 5B6C7358 B6A531A0 
+  E3813670 F581A948 E8E283F4 BDBC4140 1AABBC70 5242F9E6 05D13BA5 E5CE8662 
+  A42F9CBD 433F1007 EFEFB8AC 4D49D82F 8BC111DC D5C4DE6F 60C5726B 6671BCAE 
+  65854BD3 9A7FB3BC 09F5ACE4 BD37C3A7 33FCED9C DD78B063 131A2650 9CB5F1BD 
+  5C475E66 6F2A007C 6B94EC68 CE421467 65E0A502 7FC6AEFD 671F8720 F9A50036 
+  47B3CAB4 2D8C09CC 685AC686 CF2C1645 E7DF0A3B 5F3E7B21 83F32CCB 4FFA641D 
+  8EC357E6 ED9F0203 010001A3 53305130 0F060355 1D130101 FF040530 030101FF 
+  301F0603 551D2304 18301680 146CA640 4380E5DE A15772B3 931FAECA 4E7A9E23 
+  59301D06 03551D0E 04160414 6CA64043 80E5DEA1 5772B393 1FAECA4E 7A9E2359 
+  300D0609 2A864886 F70D0101 05050003 82010100 4765D204 B77EA067 8A168A53 
+  5C22A08C 73EC1257 09A239B7 A794E803 3F046098 F86A4A1C A1371905 5D0EA59F 
+  4F64EF06 356B0939 87837C7D E48C6CC6 FE14BA0B 57ED2F7D 7756E945 9E7C6134 
+  DABF0798 008A9C07 428C361A 2142E986 0CB5C64D 6F82E8D1 A31EA8BE BC406497 
+  FC14E61B 896976AD C81DF766 F8675794 63374286 1DDADB08 CACAB657 37AFF0EC 
+  57BFF998 701E17B1 05DDB66E 9F2AD45D 8EE35CE3 85145D72 32097EE2 C1C10D5E 
+  169762DF D8697CC6 60834112 F086A1A0 3F34B413 77201D70 CD97BBF6 68861E3E 
+  87223729 0D1142CD 3EA53704 A8246A39 A2C2B914 B808C85C B8072301 DB52891E 
+  A1ED33E0 3DB450B9 4BDBAD48 F6E59C67 ABE7E365
+  	quit
+!
+license udi pid CSR1000V sn 9FIYOX951BQ
+diagnostic bootup level minimal
+memory free low-watermark processor 71464
+!
+!
+spanning-tree extend system-id
+!
+username admin privilege 15 password 0 admin
+!
+redundancy
+!
+!
+!
+!
+!
+!
+!
+! 
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+! 
+! 
+!
+!
+interface Loopback0
+ ip address 10.10.10.10 255.255.255.255
+!
+interface GigabitEthernet1
+ description Containerlab management interface
+ vrf forwarding clab-mgmt
+ ip address 10.0.0.15 255.255.255.0
+ negotiation auto
+ ipv6 address 2001:DB8::2/64
+ no mop enabled
+ no mop sysid
+!
+ip local policy route-map PBR-LOCAL
+ip forward-protocol nd
+no ip http server
+ip http secure-server
+!
+ip route vrf clab-mgmt 0.0.0.0 0.0.0.0 10.0.0.2
+!
+ip access-list extended PBR-ICMP
+ 10 permit icmp host 10.10.10.10 any
+ 20 permit icmp any host 10.10.10.10
+ip access-list extended UNUSED-ACL
+ 10 permit icmp any any
+!
+ipv6 route vrf clab-mgmt ::/0 2001:DB8::1
+!
+!
+route-map PBR-LOCAL permit 15 
+ match ip address PBR-ICMP
+ set ip next-hop 10.10.10.1
+!
+route-map UNUSED-RM permit 10 
+ match ip address UNUSED-ACL
+ set ip next-hop 10.10.10.1
+!
+!
+!
+!
+control-plane
+!
+!
+!
+!
+!
+!
+line con 0
+ logging synchronous
+ stopbits 1
+line vty 0
+ logging synchronous
+ login local
+ transport input all
+line vty 1
+ logging synchronous
+ login local
+ length 0
+ transport input all
+line vty 2 4
+ logging synchronous
+ login local
+ transport input all
+!
+!
+!
+!
+!
+!
+netconf-yang
+restconf
+end

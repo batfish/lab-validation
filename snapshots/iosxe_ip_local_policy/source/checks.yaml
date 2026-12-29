@@ -1,0 +1,13 @@
+# Preconditions for iosxe_ip_local_policy. r1 has no links and no routing
+# sessions; the route-map is applied by configuration alone.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: Loopback0
+    description: r1 Loopback0 up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.10.10.10/32
+    description: r1 connected route for Loopback0
