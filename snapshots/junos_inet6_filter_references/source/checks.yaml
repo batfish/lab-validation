@@ -1,0 +1,14 @@
+# The eBGP session over IPv6 must be Established on both ends (r1's
+# lo0.0 inet6 input filter 6PROTECTHOST accepts BGP from r2), and r1
+# must have r2's static route from it.
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: "2001:db8:12::1"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: "2001:db8:12::"
+  - type: route_exists
+    node: r1
+    table: inet6.0
+    prefix: 2001:db8:22::/48
