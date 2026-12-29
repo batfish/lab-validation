@@ -2,10 +2,8 @@
 # (RFC 5549). Each router learns the other's IPv4 loopback over an eBGP
 # session to the peer's IPv6 link address and installs it via that IPv6
 # address (r1: 2.2.2.2/32 via 2001:db8:12::2, r2: 1.1.1.1/32 via
-# 2001:db8:12::1). Batfish reports `neighbor <v6> next-hop address-family
-# ipv6 originate` and `ip routing ipv6 interfaces` as unrecognized, creates
-# no BGP neighbor for the IPv6 address (see also batfish/batfish#8706), and
-# has neither route.
+# 2001:db8:12::1). Batfish creates no BGP neighbor for the IPv6 address (see
+# also batfish/batfish#8706) and has neither route.
 entries:
   - hostname: r1
     test_name: test_main_rib_routes
@@ -21,13 +19,5 @@ entries:
       reason: https://github.com/batfish/batfish/issues/2926
   - hostname: r2
     test_name: test_bgp_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/2926
-  - hostname: r1
-    test_name: test_recognized_lines
-    skip:
-      reason: https://github.com/batfish/batfish/issues/2926
-  - hostname: r2
-    test_name: test_recognized_lines
     skip:
       reason: https://github.com/batfish/batfish/issues/2926
