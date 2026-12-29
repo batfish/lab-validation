@@ -1,0 +1,64 @@
+# Preconditions for the OSPF lab of batfish/batfish#6070.
+# Every link is up, both adjacencies (r0-r1 in area 0, r0-r2 in area 1) are
+# full, and the routes the lab compares are present.
+
+checks:
+  - type: interface_up
+    node: r0
+    interface: GigabitEthernet2
+    description: r0 GigabitEthernet2 (to r1) up
+  - type: interface_up
+    node: r0
+    interface: GigabitEthernet3
+    description: r0 GigabitEthernet3 (to r2) up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 GigabitEthernet2 (to r0) up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet3
+    description: r1 GigabitEthernet3 (to r2, OSPF on r1 only) up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 GigabitEthernet2 (to r0) up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet3
+    description: r2 GigabitEthernet3 (to r1) up
+  - type: route_exists
+    node: r0
+    table: default
+    prefix: 188.98.128.0/22
+    description: r0 has r1's stub link 188.98.128.0/22, intra-area 0 (needs the r0-r1 adjacency)
+  - type: route_exists
+    node: r0
+    table: default
+    prefix: 10.255.0.1/32
+    description: r0 has r1's Loopback0, intra-area 0
+  - type: route_exists
+    node: r0
+    table: default
+    prefix: 10.255.0.2/32
+    description: r0 has r2's Loopback0, intra-area 1 (needs the r0-r2 adjacency)
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    description: r1 has r2's Loopback0, inter-area from r0
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 200.91.98.128/27
+    description: r1 has the area 1 link r0-r2, inter-area from r0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 has r1's Loopback0, inter-area from r0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 203.248.141.0/26
+    description: r2 has the area 0 link r0-r1, inter-area from r0
