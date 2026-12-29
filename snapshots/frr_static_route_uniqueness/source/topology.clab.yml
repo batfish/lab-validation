@@ -1,0 +1,25 @@
+# One FRR router, r1, with pairs of static routes for the same prefix, and a
+# neighbor, r2, that gives r1's IP and interface next hops a live link.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: frr-static-route-uniqueness
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+
+  nodes:
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+      mtu: 1500
