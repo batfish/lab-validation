@@ -1,0 +1,57 @@
+# Preconditions for the FRR static route uniqueness lab (batfish/batfish#5841).
+# r1's link to r2 must be up, so that the IP and interface next hops resolve,
+# and every static prefix must be in r1's RIB. Which of each prefix's two
+# routes FRR kept (its distance and next hop) is what the lab records, not a
+# precondition, so no check asks for it.
+
+# Batfish is given the startup configs: the running config prints only the
+# route FRR kept for each prefix, never the line it replaced.
+configs_from_startup: true
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: eth1
+  - type: interface_up
+    node: r2
+    interface: eth1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.1/32
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.2/32
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.3/32
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.4/32
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.5/32
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.6/32
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.7/32
+  - type: route_next_hops
+    description: r1 forwards 192.0.2.5/32 to r2
+    node: r1
+    table: default
+    prefix: 192.0.2.5/32
+    next_hops: [10.0.12.1]
+  - type: route_next_hops
+    description: r1 selects the IP next hop of 192.0.2.7/32 over its Null0 route
+    node: r1
+    table: default
+    prefix: 192.0.2.7/32
+    next_hops: [10.0.12.1]
