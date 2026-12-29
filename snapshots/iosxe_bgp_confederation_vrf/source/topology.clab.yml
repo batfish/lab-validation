@@ -1,0 +1,23 @@
+# Two Cisco IOS-XE (CSR1000v) routers for a confederation member's eBGP
+# session in a VRF (batfish/batfish#5627).
+#
+#   r1 Gi2 (vrf TRUSTED) 10.0.12.1/24 --- 10.0.12.2/24 Gi2 r2
+#   sub-AS 65444, confederation 9589          AS 64520
+#
+# r2 peers with r1 as AS 9589, the confederation ID. See README.md.
+
+name: iosxe-bgp-confederation-vrf
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

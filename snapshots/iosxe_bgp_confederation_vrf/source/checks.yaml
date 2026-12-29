@@ -1,0 +1,30 @@
+# Preconditions: the session between r1 (VRF TRUSTED) and r2 is up and
+# each side has the other's loopback. The AS paths are what the lab records.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 link to r1 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2 in VRF TRUSTED
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1 (remote-as 9589)
+  - type: route_exists
+    node: r1
+    table: TRUSTED
+    prefix: 198.51.100.2/32
+    description: r1 has r2's loopback in VRF TRUSTED
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.0.2.1/32
+    description: r2 has r1's loopback
