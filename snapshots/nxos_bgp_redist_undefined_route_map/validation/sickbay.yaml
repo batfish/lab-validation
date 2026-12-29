@@ -1,0 +1,13 @@
+# r1's `redistribute static route-map UNDEFINED_STATIC` and
+# `redistribute direct route-map UNDEFINED_DIRECT` name route-maps that are
+# not defined. The device redistributes nothing through them; Batfish
+# redistributes every static and connected route (batfish/batfish#10714).
+entries:
+  - hostname: r1|r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10714
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10714

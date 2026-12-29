@@ -1,0 +1,27 @@
+# Two-router NX-OS (n9kv) lab for `redistribute ... route-map NAME` under
+# `router bgp` when NAME is not defined (batfish/batfish#10714).
+#
+# Topology:
+#   r1 ---[Ethernet1/1]---[Ethernet1/1]--- r2
+#     AS 65001, 10.0.12.0/31               AS 65002, 10.0.12.1/31
+#
+# r1 redistributes static and connected routes into BGP, each through a
+# route-map that its config never defines. It also announces loopback0 with
+# a `network` statement, so r2 has one BGP route it must learn.
+# r2 only peers with r1, so its routes show what r1 advertised.
+
+name: nxos-bgp-redist-undefined-route-map
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
