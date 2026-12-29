@@ -1,0 +1,11 @@
+entries:
+  # batfish/batfish#1946: both routers set `metric weights 0 2 0 1 0 0`
+  # (K1 = 2, K3 = 1) in EIGRP AS 1. IOS-XE installs the other router's
+  # Loopback0 as `D 10.255.0.N/32 [90/133376]`: 256 * (2 * 10 + 501).
+  # Batfish parses the line, reports it as not supported, and computes the
+  # default-K metric 130816. The routes of AS 2, which keeps the default
+  # K-values, match (130816 on the device too).
+  - hostname: r1|r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1946

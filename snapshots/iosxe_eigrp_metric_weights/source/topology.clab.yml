@@ -1,0 +1,25 @@
+# Cisco IOS-XE (CSR1000v) EIGRP composite metric with non-default K-values
+# (metric weights), for batfish/batfish#1946. See README.md.
+#
+#   r1 Gi2 -- r2 Gi2   10.0.12.0/24   EIGRP AS 1, metric weights 0 2 0 1 0 0
+#   r1 Gi3 -- r2 Gi3   10.0.21.0/24   EIGRP AS 2, default metric weights (control)
+#
+#   r1 Loopback0 10.255.0.1/32 (AS 1)   Loopback1 10.255.1.1/32 (AS 2)
+#   r2 Loopback0 10.255.0.2/32 (AS 1)   Loopback1 10.255.1.2/32 (AS 2)
+
+name: iosxe-eigrp-metric-weights
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
