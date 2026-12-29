@@ -405,6 +405,19 @@ class JunosValidator(VendorValidator):
                 f"Batfish: {batfish_interface.description!r}, JUNOS: {real_interface.description!r}"
             )
 
+        # SNMP link up/down traps. Batfish has no property for them yet
+        # (batfish/batfish#5686), and reports None. Junos sends them unless
+        # `no-traps` is configured, so an interface is reported when the two
+        # disagree, or when the device sends none and Batfish cannot say so.
+        if not is_mgmt and real_interface.snmp_traps is not None:
+            bf_traps = batfish_interface.snmp_traps
+            if (bf_traps is None and not real_interface.snmp_traps) or (
+                bf_traps is not None and bf_traps != real_interface.snmp_traps
+            ):
+                diff["snmp_traps"] = (
+                    f"Batfish: {bf_traps}, JUNOS: {real_interface.snmp_traps}"
+                )
+
         # Ignoring MTU as Batfish does not model it correctly
         # if batfish_if.mtu != junos_interface.mtu:
         #     diff["mtu"] = f"Batfish: {batfish_if.mtu}, JUNOS: {junos_interface.mtu}"

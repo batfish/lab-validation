@@ -2133,6 +2133,29 @@ def test_compare_interfaces_description_unit_ignored() -> None:
     assert JunosValidator._compare_interfaces(real_iface, bf_iface) == {}
 
 
+@pytest.mark.parametrize(
+    "junos_traps,bf_traps,reported",
+    [
+        (True, None, False),  # the default: traps on, Batfish has no property
+        (None, None, False),  # no interface flags in the output
+        (False, None, True),  # `no-traps`, which Batfish cannot report
+        (False, False, False),
+        (True, False, True),
+        (False, True, True),
+    ],
+)
+def test_compare_interfaces_snmp_traps(
+    junos_traps: bool | None, bf_traps: bool | None, reported: bool
+) -> None:
+    real_iface, bf_iface = _description_ifaces(None, None)
+    real_iface = attr.evolve(real_iface, snmp_traps=junos_traps)
+    bf_iface = attr.evolve(bf_iface, snmp_traps=bf_traps)
+    expected = (
+        {"snmp_traps": f"Batfish: {bf_traps}, JUNOS: {junos_traps}"} if reported else {}
+    )
+    assert JunosValidator._compare_interfaces(real_iface, bf_iface) == expected
+
+
 def _isis_level(
     name: str, hello: float | None, hold: int | None, dis: bool | None
 ) -> JunosIsisInterfaceLevel:

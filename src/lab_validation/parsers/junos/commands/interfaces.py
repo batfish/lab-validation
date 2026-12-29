@@ -25,6 +25,7 @@ def parse_show_interfaces_json(text: str) -> Sequence[JunosInterface]:
             mtu=iface_data.get("mtu", [{}])[0].get("data", None),
             interface_type="Physical interface",
             description=_get_description(iface_data),
+            snmp_traps=_get_snmp_traps(iface_data),
         )
         interfaces.append(junos_interface)
         for logical_iface_data in iface_data.get("logical-interface", []):
@@ -50,6 +51,7 @@ def parse_show_interfaces_json(text: str) -> Sequence[JunosInterface]:
                 addressless=_is_addressless(logical_iface_data),
                 lag_member=_is_lag_member(logical_iface_data),
                 description=_get_description(logical_iface_data),
+                snmp_traps=_get_snmp_traps(logical_iface_data),
             )
             interfaces.append(junos_interface)
     return interfaces
@@ -58,6 +60,17 @@ def parse_show_interfaces_json(text: str) -> Sequence[JunosInterface]:
 def _get_description(iface_data: dict) -> str | None:
     description: str | None = iface_data.get("description", [{}])[0].get("data")
     return description
+
+
+def _get_snmp_traps(iface_data: dict) -> bool | None:
+    """Whether the interface flags include SNMP-Traps (`iff-snmp-traps`).
+
+    None if the interface has no flags: devices print them on every port
+    and unit, but the unit tests' minimal outputs leave them off ports."""
+    flags = iface_data.get("if-config-flags")
+    if flags is None:
+        return None
+    return "iff-snmp-traps" in flags[0]
 
 
 def _is_addressless(logical_iface_data: dict) -> bool:
