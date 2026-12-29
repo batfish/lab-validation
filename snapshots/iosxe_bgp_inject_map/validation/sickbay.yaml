@@ -1,0 +1,27 @@
+# r1 injects 10.1.1.0/24 and 10.1.2.0/24 into its BGP table with
+# `bgp inject-map ... exist-map ...` (10.1.1.0/24 with the aggregate's
+# attributes, copy-attributes), installs them in its RIB and sends them to
+# r3. Batfish does not recognize `bgp inject-map`, so it injects nothing:
+# both prefixes are missing from r1's and r3's BGP and main RIBs, and the
+# inject-map lines are reported as unrecognized syntax.
+entries:
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6301
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6301
+  - hostname: r3
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6301
+  - hostname: r3
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6301
+  - hostname: r1
+    test_name: test_recognized_lines
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6301
