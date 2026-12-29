@@ -1,0 +1,24 @@
+# Two Cisco IOS-XE (CSR1000v) routers for interface templates
+# (batfish/batfish#5858).
+#
+# Topology:
+#   r1 Gi2 10.0.12.1/24 (VRF BLUE, from template TPL-BLUE) ---- r2 Gi2 10.0.12.2/24
+#
+# r1's GigabitEthernet2 takes its VRF and description from the
+# interface template TPL-BLUE (`source template TPL-BLUE`).
+
+name: iosxe-interface-template
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
