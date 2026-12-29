@@ -240,7 +240,9 @@ class JunosValidator(VendorValidator):
             role = (
                 "DIS"
                 if dev.dis
-                else "non-DIS" if dev.dis is False else "no DIS reported"
+                else "non-DIS"
+                if dev.dis is False
+                else "no DIS reported"
             )
             bf = batfish.get((name.lower(), level))
             if bf is None:
