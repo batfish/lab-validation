@@ -1,0 +1,32 @@
+# Two cEOS switches. On r1 no interface has a `shutdown` or `no shutdown`
+# line, and Management0 carries the settings of the Management1 interface in
+# batfish/batfish#5462 (mtu 1360, in a VRF that is not named "management").
+#
+#   r1 Ethernet1 ---------------- Ethernet1 r2   routed, eBGP
+#   r1 Ethernet2 --+          +-- Ethernet2 r2   members of Port-Channel1
+#   r1 Ethernet3 --+  LACP    +-- Ethernet3 r2   (routed), eBGP
+#   r1 Ethernet4 ---------------- Ethernet4 r2   access ports, VLAN 10, eBGP
+#
+# Management0's address is fixed (mgmt-ipv4) because r1 configures it
+# itself, in vrf TESUTO, and serves SSH there.
+
+name: eos-interface-default-enabled
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      mgmt-ipv4: 172.20.20.21
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      mgmt-ipv4: 172.20.20.22
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "r2:eth3"]
+    - endpoints: ["r1:eth4", "r2:eth4"]
