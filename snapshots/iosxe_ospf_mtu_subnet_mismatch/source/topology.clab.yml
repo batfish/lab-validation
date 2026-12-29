@@ -1,0 +1,29 @@
+# Three Cisco IOS-XE (CSR1000v) routers running OSPF area 0, for
+# batfish/batfish#5119: an IP MTU mismatch and a subnet mask mismatch each
+# keep an OSPF adjacency from forming.
+#
+#   r1 Gi2 ---- 10.12.12.0/29, r1 ip mtu 1492 ---- Gi2 r2
+#   r1 Gi3 ---- r1 10.13.13.1/28, r3 10.13.13.2/29 ---- Gi2 r3
+#   r2 Gi3 ---- 10.23.23.0/29, no mismatch ---- Gi3 r3
+
+name: iosxe-ospf-mtu-subnet-mismatch
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+    r3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth1"]
+    - endpoints: ["r2:eth2", "r3:eth2"]
