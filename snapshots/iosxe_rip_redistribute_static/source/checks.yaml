@@ -1,0 +1,18 @@
+# Preconditions for the RIP redistribution lab of batfish/batfish#10707.
+# The link is up and r2 has the static route r1 redistributes into RIP,
+# which r2 can only learn over RIP.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 GigabitEthernet2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 GigabitEthernet2 up
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.0.2.0/24
+    description: r2 has r1's static route, redistributed into RIP
