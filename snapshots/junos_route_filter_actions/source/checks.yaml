@@ -1,0 +1,74 @@
+# Checks for the Junos route-filter actions lab: the eBGP session is up and
+# every route that the device's import policy chain accepts is in dut's
+# inet.0. The five routes the policy rejects (10.1.2.0/24, 10.2.1.0/24,
+# 10.6.2.0/24, 10.7.2.0/24, 10.10.1.0/24) are hidden on dut by design and have no check.
+
+checks:
+  - type: bgp_peer_established
+    node: sender
+    neighbor: 10.0.12.1
+    description: "sender -> dut eBGP"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.12.0
+    description: "dut -> sender eBGP"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.1.0/24
+    description: "10.1.1.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.2.2.0/24
+    description: "10.2.2.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.3.1.0/24
+    description: "10.3.1.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.4.1.0/24
+    description: "10.4.1.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.5.1.0/24
+    description: "10.5.1.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.6.1.0/24
+    description: "10.6.1.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.7.1.0/24
+    description: "10.7.1.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.8.1.0/24
+    description: "10.8.1.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.8.1.128/25
+    description: "10.8.1.128/25 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.8.2.0/24
+    description: "10.8.2.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.9.1.0/24
+    description: "10.9.1.0/24 accepted on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.10.2.0/24
+    description: "10.10.2.0/24 accepted on dut"

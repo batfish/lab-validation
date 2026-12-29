@@ -1,0 +1,10 @@
+# Config lines dut accepted that Batfish must recognize (batfish/batfish#2972).
+#
+# Junos commits `prefix-list-filter <name> <match-type> <action>`, and dut
+# applies the action: 10.6.2.0/24, matched only by `prefix-list-filter PL6
+# orlonger reject`, is rejected. test_recognized_lines fails if Batfish
+# reports the line as unrecognized syntax.
+
+expects_recognized:
+  - host: dut
+    contains: "from prefix-list-filter PL6 orlonger reject"
