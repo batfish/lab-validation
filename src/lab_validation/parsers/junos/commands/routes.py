@@ -2,7 +2,11 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
-from ..models.routes import JunosEvpnRoute, JunosMainRibRoute
+from ..models.routes import (
+    JunosEvpnEthernetSegmentRoute,
+    JunosEvpnRoute,
+    JunosMainRibRoute,
+)
 from .utils import _parse_table_header, remove_unused_lines
 
 # keys in the json object
@@ -133,6 +137,67 @@ def parse_show_route_evpn_display_json(text: str) -> Sequence[JunosEvpnRoute]:
                 continue
             evpn_routes += _get_evpn_routes(table.get(RT, []))
     return evpn_routes
+
+
+def parse_show_route_evpn_ethernet_segment_display_json(
+    text: str,
+) -> Sequence[JunosEvpnEthernetSegmentRoute]:
+    """Parse the active EVPN type 1 and type 4 routes of bgp.evpn.0.
+
+    These are the routes a PE originates for an Ethernet segment: an
+    interface configured with an ``esi``, or, with EVPN-VXLAN, the type 05
+    ESI Junos derives for each VTEP's VNIs.
+    """
+    json_obj = json.loads(remove_unused_lines(text))
+    assert ROUTE_INFORMATION in json_obj
+    routes: list[JunosEvpnEthernetSegmentRoute] = []
+    for rib in json_obj[ROUTE_INFORMATION]:
+        for table in rib.get(ROUTE_TABLE, []):
+            _vrf, rib_name = _parse_table_header(table[TABLE_NAME][0][DATA])
+            if rib_name != "bgp.evpn.0":
+                continue
+            for route in table.get(RT, []):
+                dest = route[RT_DESTINATION][0][DATA]
+                parsed = _parse_evpn_ethernet_segment_destination(dest)
+                if parsed is None:
+                    continue
+                route_type, rd, esi = parsed
+                for entry in route[RT_ENTRY]:
+                    if not convert_active(entry[ACTIVE_TAG][0].get(DATA, None)):
+                        continue
+                    routes.append(
+                        JunosEvpnEthernetSegmentRoute(
+                            route_type=route_type,
+                            route_distinguisher=rd,
+                            esi=esi,
+                            destination=dest.split("/")[0],
+                            protocol=entry[PROTOCOL_NAME][0][DATA],
+                        )
+                    )
+    return routes
+
+
+def _parse_evpn_ethernet_segment_destination(
+    dest: str,
+) -> tuple[int, str, str] | None:
+    """Parse an EVPN type 1 or type 4 destination into (type, RD, ESI).
+
+    Formats (Junos prints the ESI in hex without its leading zeros):
+      1:<RD>::<ESI>::<ethernet-tag>/192
+      4:<RD>::<ESI>:<originator-ip>/296
+    The ESI is returned as 20 hex digits.
+    Example: 4:10.255.0.2:0::112233445566778899:10.255.0.2/296
+    Returns: (4, "10.255.0.2:0", "00112233445566778899")
+    """
+    if not (dest.startswith("1:") or dest.startswith("4:")):
+        return None
+    parts = dest.split("::")
+    if len(parts) < 2:
+        return None
+    route_type = int(dest[0])
+    rd = parts[0][2:]
+    esi = parts[1].split(":")[0] if route_type == 4 else parts[1]
+    return route_type, rd, esi.lower().zfill(20)
 
 
 def _parse_evpn_type5_destination(dest: str) -> tuple[str, str] | None:

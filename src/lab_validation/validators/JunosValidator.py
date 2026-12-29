@@ -26,6 +26,7 @@ from lab_validation.parsers.junos.commands.isis import (
 from lab_validation.parsers.junos.commands.routes import (
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
+    parse_show_route_evpn_ethernet_segment_display_json,
 )
 from lab_validation.parsers.junos.commands.spanning_tree import (
     parse_show_spanning_tree_interface_detail_json,
@@ -33,6 +34,7 @@ from lab_validation.parsers.junos.commands.spanning_tree import (
 from lab_validation.parsers.junos.models.interfaces import JunosInterface
 from lab_validation.parsers.junos.models.routes import (
     JunosBgpRoute,
+    JunosEvpnEthernetSegmentRoute,
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
@@ -121,12 +123,19 @@ class JunosValidator(VendorValidator):
     def validate_evpn_rib_routes(
         self, batfish_routes: Sequence[EvpnRibRoute]
     ) -> dict[Any, Any]:
+        # Type 1 and type 4 routes exist only for an Ethernet segment (an
+        # interface with an `esi`, or the ESI Junos derives for EVPN-VXLAN);
+        # they are compared even when Batfish has no EVPN routes for the node.
+        failures: dict[Any, Any] = self._compare_evpn_ethernet_segment_routes(
+            self._parse_evpn_ethernet_segment_routes(), batfish_routes
+        )
         if not batfish_routes:
-            return {}
+            return failures
         real_routes = self._parse_evpn_routes()
         if not real_routes:
-            return {}
-        return self._compare_evpn_routes(real_routes, batfish_routes)
+            return failures
+        failures.update(self._compare_evpn_routes(real_routes, batfish_routes))
+        return failures
 
     def validate_interface_properties(
         self,
@@ -458,6 +467,43 @@ class JunosValidator(VendorValidator):
         with open(show_route_path) as fp:
             routes_text = fp.read()
         return parse_show_route_evpn_display_json(routes_text)
+
+    def _parse_evpn_ethernet_segment_routes(
+        self,
+    ) -> Sequence[JunosEvpnEthernetSegmentRoute]:
+        show_route_path = path.join(
+            self.device_path, JunosValidator.SHOW_ROUTE_FILENAME
+        )
+        if not path.isfile(show_route_path):
+            return []
+        with open(show_route_path) as fp:
+            routes_text = fp.read()
+        return parse_show_route_evpn_ethernet_segment_display_json(routes_text)
+
+    @staticmethod
+    def _compare_evpn_ethernet_segment_routes(
+        real_routes: Sequence[JunosEvpnEthernetSegmentRoute],
+        batfish_routes: Sequence[EvpnRibRoute],
+    ) -> dict[Any, Any]:
+        """Each EVPN type 1 or type 4 route on the device must be in Batfish.
+
+        A Batfish route matches when it has the device route's route
+        distinguisher and its network is the destination as Junos prints it.
+        Batfish's evpnRib answer has no type 1 or type 4 routes, and
+        EvpnRibRoute's network must be an IP prefix, so today every such
+        device route is reported missing; the matching rule is to be revised
+        when Batfish models these route types.
+        """
+        bf_keys = {(r.route_distinguisher, r.network) for r in batfish_routes}
+        failures: dict[Any, Any] = {}
+        for real in real_routes:
+            key = (real.route_distinguisher, real.destination)
+            if key not in bf_keys:
+                failures[key] = (
+                    f"Batfish is missing EVPN type {real.route_type} route "
+                    f"for ESI {real.esi}: {real}"
+                )
+        return failures
 
     @staticmethod
     def _compare_evpn_routes(
