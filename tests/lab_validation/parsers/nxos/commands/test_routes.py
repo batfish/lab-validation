@@ -441,3 +441,34 @@ def test_eigrp_summary_discard_route() -> None:
             tunnelid=None,
         ),
     ]
+
+
+def test_ospf_route_named_process() -> None:
+    # NX-OS OSPF process tags are words as well as numbers ("router ospf
+    # UNDERLAY"); the route names the process as "ospf-<tag>".
+    routes = """IP Route Table for VRF "default"
+        '*' denotes best ucast next-hop
+        '**' denotes best mcast next-hop
+        '[x/y]' denotes [preference/metric]
+        '%<string>' in via output denotes VRF <string>
+
+        2.2.2.2/32, ubest/mbest: 1/0
+            *via 10.1.12.2, Eth1/1, [110/41], 00:07:04, ospf-UNDERLAY, intra
+    """
+    records: Sequence[NxosMainRibRoute] = parse_show_ip_route_vrf_all(routes)
+    assert records == [
+        NxosMainRibRoute(
+            vrf="default",
+            network="2.2.2.2/32",
+            protocol="ospf",
+            next_vrf=None,
+            next_hop_ip="10.1.12.2",
+            next_hop_int="Ethernet1/1",
+            admin=110,
+            metric=41,
+            tag=None,
+            evpn=False,
+            segid=None,
+            tunnelid=None,
+        )
+    ]

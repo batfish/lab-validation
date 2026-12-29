@@ -281,6 +281,10 @@ CISCO_N9KV = VendorProfile(
         # BUM traffic to (NxosValidator.validate_vxlan_vni_properties).
         "show bgp l2vpn evpn",
         "show nve vni ingress-replication",
+        # Every VNI of the NVE with its state, type (L2 with its VLAN, L3
+        # with its VRF) and multicast group (NxosValidator's
+        # validate_vxlan_vni_properties and validate_vxlan_l3_vnis).
+        "show nve vni",
     ],
     config_command="show running-config",
     boot_timeout_seconds=900,

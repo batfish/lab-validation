@@ -969,3 +969,31 @@ def test_interface_mgmt_vrnetlab_bandwidth_ignored() -> None:
     assert NxosValidator._compare_interfaces(other, bf_interface) == {
         "bandwidth": "Batfish: 1000000000, NXOS: 100000000"
     }
+
+
+def test_compute_next_hop_cost_vtep_without_evpn_marker() -> None:
+    """NX-OS 10.3 prints an EVPN Type 5 route with a segment ID and tunnel ID
+    but no "(evpn)" marker; it is still compared as a VTEP next hop."""
+    nxos_route = NxosMainRibRoute(
+        vrf="TENANT",
+        network="10.100.0.2/32",
+        protocol="ibgp",
+        next_vrf="default",
+        next_hop_ip="2.2.2.2",
+        next_hop_int=None,
+        admin=200,
+        metric=0,
+        tag=65000,
+        evpn=False,
+        segid=50999,
+        tunnelid="2.2.2.2",
+    )
+    assert (
+        NxosValidator.compute_next_hop_cost(
+            nxos_route, NextHopVtep(vni=50999, vtep="2.2.2.2")
+        )
+        == []
+    )
+    assert NxosValidator.compute_next_hop_cost(nxos_route, NextHopIp(ip="2.2.2.2")) == [
+        ("asymmetric vtep", 10.0)
+    ]

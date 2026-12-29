@@ -66,7 +66,7 @@ _eigrp = (
 # marker: "*via Null0, [5/128320], 00:03:52, eigrp-1, discard".
 _eigrp_summary = Regex(r"eigrp-\d+").set_results_name("eigrp")
 _ospf = (
-    Regex(r"ospf-\d+").set_results_name("process")
+    Regex(r"ospf-[^\s,]+").set_results_name("process")
     + ","
     + MatchFirst(
         [Literal("inter"), Literal("intra"), Literal("type-1"), Literal("type-2")]
