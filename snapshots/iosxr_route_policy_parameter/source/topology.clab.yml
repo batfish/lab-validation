@@ -1,0 +1,33 @@
+# IOS XR parameterized route-policy MY_POLICY($PFX), applied with a
+# different prefix-set on each of xrv's two eBGP sessions.
+#   frr-a eth1 -- xrv eth1  172.16.1.0/31  (xrv .0, frr-a .1)
+#   xrv eth2 -- frr-b eth1  172.16.2.0/31  (xrv .0, frr-b .1)
+# frr-a (AS 65001) originates 10.0.0.0/8, 198.51.100.0/24 and
+# 203.0.113.0/24 to xrv (AS 65000). xrv accepts them with
+# MY_POLICY(FROM_A_PS) in and sends to frr-b (AS 65002) with
+# MY_POLICY(EXAMPLE_PS) out.
+name: iosxr-route-policy-parameter
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+  nodes:
+    xrv:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xrv.cfg
+      env:
+        QEMU_CPU: qemu64
+    frr-a:
+      kind: frr
+      startup-config: configs/frr-a.conf
+    frr-b:
+      kind: frr
+      startup-config: configs/frr-b.conf
+  links:
+    - endpoints: ["xrv:eth1", "frr-a:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv:eth2", "frr-b:eth1"]
+      mtu: 1500

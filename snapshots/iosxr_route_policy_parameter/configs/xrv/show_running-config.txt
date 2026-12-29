@@ -1,0 +1,87 @@
+
+Building configuration...
+!! IOS XR Configuration 6.0.1
+!! Last configuration change at Tue Dec 29 05:26:09 2026 by admin
+!
+hostname xrv
+username clab
+ group root-system
+ group cisco-support
+ secret 5 $1$u79L$nSFJEoCeHL.KYrHme0Zbk/
+!
+vrf clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ address-family ipv4 unicast
+ !
+ address-family ipv6 unicast
+ !
+!
+interface MgmtEth0/0/CPU0/0
+ description Containerlab management interface
+ vrf clab-mgmt
+ ipv4 address 10.0.0.15 255.255.255.0
+ ipv6 address 2001:db8::2/64
+!
+interface GigabitEthernet0/0/0/0
+ ipv4 address 172.16.1.0 255.255.255.254
+!
+interface GigabitEthernet0/0/0/1
+ ipv4 address 172.16.2.0 255.255.255.254
+!
+prefix-set FROM_A_PS
+  10.0.0.0/8,
+  198.51.100.0/24
+end-set
+!
+prefix-set EXAMPLE_PS
+  10.0.0.0/8 eq 8
+end-set
+!
+route-policy PASS
+  pass
+end-policy
+!
+route-policy MY_POLICY($PFX)
+  if destination in $PFX then
+    pass
+  endif
+end-policy
+!
+router static
+ vrf clab-mgmt
+  address-family ipv4 unicast
+   0.0.0.0/0 10.0.0.2
+  !
+  address-family ipv6 unicast
+   ::/0 2001:db8::1
+  !
+ !
+!
+router bgp 65000
+ bgp router-id 10.255.0.1
+ address-family ipv4 unicast
+ !
+ neighbor 172.16.1.1
+  remote-as 65001
+  address-family ipv4 unicast
+   route-policy MY_POLICY(FROM_A_PS) in
+   route-policy PASS out
+  !
+ !
+ neighbor 172.16.2.1
+  remote-as 65002
+  address-family ipv4 unicast
+   route-policy PASS in
+   route-policy MY_POLICY(EXAMPLE_PS) out
+  !
+ !
+!
+xml agent tty
+!
+netconf-yang agent
+ ssh
+!
+ssh server v2
+ssh server vrf clab-mgmt
+ssh server netconf vrf clab-mgmt
+end
