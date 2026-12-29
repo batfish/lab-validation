@@ -36,3 +36,7 @@ class JunosInterface:
     # The description Junos applies to the interface, from its own stanza or
     # from an interface-range it is a member of. None if it has none.
     description: str | None = None
+    # Whether Junos sends SNMP link up/down traps for the interface: the
+    # SNMP-Traps flag of its interface flags, which `no-traps` clears. None
+    # if the output has no interface flags for it.
+    snmp_traps: bool | None = attr.ib(default=None, eq=False)

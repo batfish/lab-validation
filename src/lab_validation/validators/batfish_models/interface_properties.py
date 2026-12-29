@@ -29,3 +29,7 @@ class InterfaceProperties:
     switchport_mode: str | None
     vrf: str
     spanning_tree_portfast: bool | None = None
+    # Whether the device sends SNMP link up/down traps for the interface.
+    # Batfish's interfaceProperties has no such property yet
+    # (batfish/batfish#5686), so this is None until it does.
+    snmp_traps: bool | None = None

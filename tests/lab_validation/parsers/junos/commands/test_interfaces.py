@@ -1752,3 +1752,58 @@ def test_parse_show_interfaces_json_description() -> None:
         "ge-0/0/4.0": "unit-desc",
         "ge-0/0/5": None,
     }
+
+
+def test_parse_show_interfaces_json_snmp_traps() -> None:
+    # As vJunos-router prints them: the SNMP-Traps flag is on each port and
+    # unit that has no `no-traps`.
+    traps = {"iff-snmp-traps": [{"data": [None]}]}
+    text = json.dumps(
+        {
+            "interface-information": [
+                {
+                    "physical-interface": [
+                        {
+                            "name": [{"data": "ge-0/0/0"}],
+                            "admin-status": [{"data": "up"}],
+                            "oper-status": [{"data": "up"}],
+                            "if-config-flags": [{}],
+                            "logical-interface": [
+                                {
+                                    "name": [{"data": "ge-0/0/0.0"}],
+                                    "if-config-flags": [
+                                        {"iff-up": [{"data": [None]}], **traps}
+                                    ],
+                                }
+                            ],
+                        },
+                        {
+                            "name": [{"data": "ge-0/0/1"}],
+                            "admin-status": [{"data": "up"}],
+                            "oper-status": [{"data": "up"}],
+                            "if-config-flags": [traps],
+                            "logical-interface": [
+                                {
+                                    "name": [{"data": "ge-0/0/1.0"}],
+                                    "if-config-flags": [{"iff-up": [{"data": [None]}]}],
+                                }
+                            ],
+                        },
+                        {
+                            "name": [{"data": "ge-0/0/2"}],
+                            "admin-status": [{"data": "up"}],
+                            "oper-status": [{"data": "up"}],
+                        },
+                    ]
+                }
+            ]
+        }
+    )
+    parsed = {i.name: i.snmp_traps for i in parse_show_interfaces_json(text)}
+    assert parsed == {
+        "ge-0/0/0": False,
+        "ge-0/0/0.0": True,
+        "ge-0/0/1": True,
+        "ge-0/0/1.0": False,
+        "ge-0/0/2": None,
+    }
