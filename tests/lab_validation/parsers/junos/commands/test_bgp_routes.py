@@ -1,6 +1,7 @@
 import json
 
 from lab_validation.parsers.junos.commands.bgp_routes import (
+    _get_aggregator,
     _get_as_path,
     convert_active,
     parse_show_route_protocol_bgp_display_json,
@@ -619,3 +620,18 @@ def test_parse_is_ibgp_unknown_without_peer_and_local_as() -> None:
         _detail_route_json(None, None)
     )
     assert route.is_ibgp is None
+
+
+def test_get_aggregator() -> None:
+    assert _get_aggregator("AS path: 65001 I") is None
+    assert _get_aggregator("AS path: 65001 I\nAggregator: 65500 10.0.0.1") == (
+        65500,
+        "10.0.0.1",
+    )
+    assert (
+        _get_aggregator(
+            "AS path: ?  (Originator)\nCluster list:  10.255.1.3\n"
+            "Originator ID: 10.255.0.1"
+        )
+        is None
+    )

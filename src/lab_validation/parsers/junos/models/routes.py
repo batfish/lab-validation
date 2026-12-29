@@ -57,3 +57,6 @@ class JunosBgpRoute:
     # detail form of `show route protocol bgp` has peer-as and local-as; None
     # when they are absent.
     is_ibgp: bool | None = None
+    # The BGP AGGREGATOR attribute (AS, router ID) Junos prints after the AS
+    # path ("Aggregator: 65001 1.1.1.1"); None when the route has none.
+    aggregator: tuple[int, str] | None = None
