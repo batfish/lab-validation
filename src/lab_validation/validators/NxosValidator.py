@@ -1,6 +1,6 @@
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import AbstractSet, Any
 
@@ -20,6 +20,9 @@ from lab_validation.parsers.nxos.commands.nve import (
     parse_show_nve_vni_ingress_replication,
 )
 from lab_validation.parsers.nxos.commands.routes import parse_show_ip_route_vrf_all
+from lab_validation.parsers.nxos.commands.spanning_tree import (
+    parse_show_spanning_tree,
+)
 from lab_validation.parsers.nxos.models.interfaces import NxosInterface
 from lab_validation.parsers.nxos.models.nve import NxosNveVni
 from lab_validation.parsers.nxos.models.routes import (
@@ -91,7 +94,43 @@ class NxosValidator(VendorValidator):
             )
             if diff:
                 diffs[name] = diff
+
+        # Edge ports of spanning tree, which Batfish reports as
+        # Spanning_Tree_Portfast.
+        for name, diff in NxosValidator._compare_stp_edge(
+            self._get_stp_edge(), batfish_index
+        ).items():
+            existing = diffs.get(name)
+            if isinstance(existing, dict):
+                existing.update(diff)
+            elif existing is None:
+                diffs[name] = diff
         return diffs
+
+    @staticmethod
+    def _compare_stp_edge(
+        real_edge: Mapping[str, bool],
+        batfish_index: Mapping[str, InterfaceProperties],
+    ) -> dict[str, dict[str, str]]:
+        diffs: dict[str, dict[str, str]] = {}
+        for name, is_edge in real_edge.items():
+            bf_if = batfish_index.get(name.lower())
+            if bf_if is None:
+                # Reported as a missing interface, if it is one.
+                continue
+            if bool(bf_if.spanning_tree_portfast) != is_edge:
+                diffs[name.lower()] = {
+                    "spanning_tree_portfast": (
+                        f"Batfish: {bf_if.spanning_tree_portfast}, NXOS: edge={is_edge}"
+                    )
+                }
+        return diffs
+
+    def _get_stp_edge(self) -> Mapping[str, bool]:
+        stp_path = self.device_path / "show_spanning-tree.txt"
+        if not stp_path.is_file():
+            return {}
+        return parse_show_spanning_tree(stp_path.read_text())
 
     def validate_main_rib_routes(
         self, batfish_routes: Sequence[MainRibRoute]
