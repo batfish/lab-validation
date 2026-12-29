@@ -1,0 +1,61 @@
+# Preconditions for iosxe_eigrp_route_map_match.
+#
+# There is no check type for an EIGRP adjacency. dev1's loopback on dev2
+# stands for it. The routes dev1 redistributes into EIGRP 100 must all be
+# on dev1 (the BGP ones from dev0, the static ones from its config), and
+# on dev2 the route of each prefix-list pair that EIGRP_IN permits must be
+# there. The other route of each pair is denied on dev2 and has no check.
+
+checks:
+  - type: interface_up
+    node: dev1
+    interface: GigabitEthernet2
+    description: dev1 link to dev0 up
+  - type: interface_up
+    node: dev1
+    interface: GigabitEthernet3
+    description: dev1 link to dev2 up
+  - type: bgp_peer_established
+    node: dev1
+    neighbor: 10.0.1.0
+    description: dev1 eBGP session to dev0 established
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.50.1.0/24
+    description: dev1 learned 10.50.1.0/24 (MED 500) from dev0
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.50.2.0/24
+    description: dev1 learned 10.50.2.0/24 (MED 900) from dev0
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.51.1.0/24
+    description: dev1 learned 10.51.1.0/24 from dev0
+  - type: route_exists
+    node: dev1
+    table: default
+    prefix: 10.51.2.0/24
+    description: dev1 learned 10.51.2.0/24 from dev0
+  - type: route_exists
+    node: dev2
+    table: default
+    prefix: 10.99.1.1/32
+    description: dev2 learned dev1's Loopback0 by EIGRP (metric not matched by clause 10)
+  - type: route_exists
+    node: dev2
+    table: default
+    prefix: 10.50.2.0/24
+    description: dev2 learned 10.50.2.0/24 (external metric 900, not matched by clause 20)
+  - type: route_exists
+    node: dev2
+    table: default
+    prefix: 10.61.1.0/24
+    description: dev2 learned static 10.61.1.0/24 (not matched by source-protocol bgp in clause 30)
+  - type: route_exists
+    node: dev2
+    table: default
+    prefix: 10.51.2.0/24
+    description: dev2 learned BGP 10.51.2.0/24 (not matched by source-protocol static in clause 40)

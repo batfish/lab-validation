@@ -1,0 +1,14 @@
+# dev2 filters its EIGRP routes with an inbound route-map (EIGRP_IN) whose
+# clauses use `match metric`, `match metric external` and
+# `match source-protocol`. IOS-XE denies 10.99.1.2/32, 10.50.1.0/24,
+# 10.51.1.0/24 and 10.61.2.0/24 and installs 10.99.1.1/32, 10.50.2.0/24,
+# 10.51.2.0/24 and 10.61.1.0/24. Batfish does not parse `match metric`
+# and drops `match source-protocol bgp 45000`, so clauses 10, 20 and 30
+# deny both routes of their pair, and it matches `source-protocol static`
+# against the protocol dev2 learned the route by (EIGRP) rather than the
+# external protocol the route carries, so clause 40 denies neither.
+entries:
+  - hostname: dev2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/2070
