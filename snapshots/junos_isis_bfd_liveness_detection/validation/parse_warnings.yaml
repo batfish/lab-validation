@@ -1,0 +1,25 @@
+# IS-IS BFD lines r1 and r2 committed that Batfish must recognize
+# (batfish/batfish#1607).
+#
+# Junos accepts each of these under `protocols isis interface <if>
+# bfd-liveness-detection` and runs a BFD session for IS-IS with them on
+# each link (`show bfd session extensive | display json`).
+# test_recognized_lines fails if Batfish reports any as unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "ge-0/0/0.0 bfd-liveness-detection minimum-interval 300"
+  - host: r1
+    contains: "ge-0/0/1.0 bfd-liveness-detection transmit-interval minimum-interval 400"
+  - host: r1
+    contains: "ge-0/0/1.0 bfd-liveness-detection minimum-receive-interval 500"
+  - host: r1
+    contains: "ge-0/0/1.0 bfd-liveness-detection multiplier 4"
+  - host: r2
+    contains: "ge-0/0/0.0 bfd-liveness-detection minimum-interval 300"
+  - host: r2
+    contains: "ge-0/0/1.0 bfd-liveness-detection transmit-interval minimum-interval 400"
+  - host: r2
+    contains: "ge-0/0/1.0 bfd-liveness-detection minimum-receive-interval 500"
+  - host: r2
+    contains: "ge-0/0/1.0 bfd-liveness-detection multiplier 4"

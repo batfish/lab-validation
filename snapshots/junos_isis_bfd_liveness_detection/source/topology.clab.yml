@@ -1,0 +1,28 @@
+# Junos IS-IS `bfd-liveness-detection` lab.
+#
+# r1 and r2 run IS-IS level 2 on two point-to-point links, each with BFD:
+#
+#   link  interface  IPv4          bfd-liveness-detection
+#   A     ge-0/0/0   10.0.1.0/31   minimum-interval 300
+#   B     ge-0/0/1   10.0.2.0/31   transmit-interval minimum-interval 400;
+#                                  minimum-receive-interval 500; multiplier 4
+#
+# r1 has .0 on each link and lo0 10.255.0.1; r2 has .1 and lo0 10.255.0.2.
+
+name: junos-isis-bfd-liveness-detection
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    # ethN is Junos ge-0/0/(N-1)
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]

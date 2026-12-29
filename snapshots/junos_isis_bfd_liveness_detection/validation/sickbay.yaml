@@ -1,0 +1,27 @@
+entries:
+  # batfish/batfish#1607: Batfish's Junos grammar accepts only
+  # `minimum-interval` and `multiplier` under `protocols isis interface <if>
+  # bfd-liveness-detection`. r1 and r2 also set `transmit-interval
+  # minimum-interval 400` and `minimum-receive-interval 500` on ge-0/0/1.0;
+  # Junos commits both and runs that link's BFD session with a 400 ms
+  # transmit and a 500 ms receive interval, but Batfish reports both lines
+  # as unrecognized syntax.
+  - hostname: r1
+    test_name: test_recognized_lines
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1607
+  - hostname: r2
+    test_name: test_recognized_lines
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1607
+  # batfish/batfish#1606: r1 and r2 configure no IS-IS hello interval or
+  # hold time, and Junos uses 9 s and 27 s on both links. Batfish leaves
+  # both unset.
+  - hostname: r1
+    test_name: test_isis_interface_timers
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1606
+  - hostname: r2
+    test_name: test_isis_interface_timers
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1606
