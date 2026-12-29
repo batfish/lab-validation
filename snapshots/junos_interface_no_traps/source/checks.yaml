@@ -1,0 +1,15 @@
+# r1's three links must be up for the device to report their interface
+# flags as they run. No routing session runs in this lab.
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0.0
+    description: "no-traps on the port"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/1.0
+    description: "no-traps on unit 0"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/2.0
+    description: "no trap statement (control)"
