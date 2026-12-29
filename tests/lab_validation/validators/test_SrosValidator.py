@@ -610,3 +610,21 @@ def test_parse_helpers_assert_on_missing_file(tmp_path) -> None:
         v._parse_routes()
     with pytest.raises(AssertionError):
         v._parse_bgp_routes()
+
+
+def test_parse_ies_interfaces_and_local_route(tmp_path) -> None:
+    """IES interfaces come from ``show router interface``: the state tree omits
+    them, so their local routes' if-index is resolved by subnet instead."""
+    (tmp_path / SrosValidator.INTERFACE_FILENAME).write_text("{}")
+    (tmp_path / SrosValidator.SHOW_INTERFACE_FILENAME).write_text(
+        "to-cea                           Up        Up/Down     IES     rvpls\n"
+        "   192.168.50.254/24                                           n/a\n"
+    )
+    (tmp_path / SrosValidator.ROUTE_TABLE_FILENAME).write_text(
+        '{"nokia-state:unicast": {"ipv4": {"route": [{'
+        '"ipv4-prefix": "192.168.50.0/24", "protocol": "local", "preference": 0,'
+        '"nexthop": [{"if-index": 4, "metric": 0}]}]}}}'
+    )
+    v = SrosValidator(tmp_path)
+    assert [i.name for i in v._parse_interfaces()] == ["to-cea"]
+    assert [r.next_hop_interface for r in v._parse_routes()] == ["to-cea"]
