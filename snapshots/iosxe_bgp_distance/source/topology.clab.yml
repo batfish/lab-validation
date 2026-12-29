@@ -1,0 +1,29 @@
+# Three Cisco IOS-XE (CSR1000v) routers, for batfish/batfish#6331: the
+# administrative distances set with `distance bgp` under `router bgp`.
+#
+#   r2 (AS 65002) Gi2 --- 10.12.0.0/30, eBGP --- Gi2 r1 (AS 65001)
+#   r3 (AS 65001) Gi2 --- 10.13.0.0/30, iBGP --- Gi3 r1
+#
+# r1 has `distance bgp 30 255 220`: eBGP routes 30, iBGP routes 255 (never
+# installed), locally generated BGP routes 220.
+
+name: iosxe-bgp-distance
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+    r3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth1"]
