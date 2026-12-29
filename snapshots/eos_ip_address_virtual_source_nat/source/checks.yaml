@@ -1,0 +1,21 @@
+# Preconditions for the EOS `ip[v6] address virtual source-nat` lab.
+#
+# The default-VRF session is up, and r1 and p1 have exchanged routes in each
+# VRF, so every VRF has booted and applied its startup configuration.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.1.1
+  - type: route_exists
+    node: p1
+    table: default
+    prefix: 10.255.0.1/32
+  - type: route_exists
+    node: p1
+    table: BLUE
+    prefix: 10.255.1.1/32
+  - type: route_exists
+    node: r1
+    table: RED
+    prefix: 10.254.2.1/32
