@@ -1,0 +1,33 @@
+# Preconditions: the links are up, and sw has installed its static routes,
+# including the inter-VRF one in VRF A.
+checks:
+  - type: interface_up
+    node: sw
+    interface: Ethernet1
+    description: "sw Ethernet1 (vrf A) up"
+  - type: interface_up
+    node: sw
+    interface: Ethernet2
+    description: "sw Ethernet2 (vrf B) up"
+  - type: interface_up
+    node: sw
+    interface: Ethernet3
+    description: "sw Ethernet3 (vrf A) up"
+  - type: route_next_hops
+    node: sw
+    table: A
+    prefix: 0.0.0.0/0
+    next_hops: ["10.0.3.254"]
+    description: "default route of vrf A via 10.0.3.254"
+  - type: route_next_hops
+    node: sw
+    table: B
+    prefix: 10.9.0.0/24
+    next_hops: ["10.0.2.2"]
+    description: "control route in vrf B via 10.0.2.2"
+  - type: route_next_hops
+    node: sw
+    table: A
+    prefix: 10.9.0.0/24
+    next_hops: ["10.0.2.2"]
+    description: "inter-VRF route in vrf A via 10.0.2.2 in vrf B"
