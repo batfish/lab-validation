@@ -16,7 +16,10 @@ from lab_validation.parsers.sros.commands.bgp_routes import (
     parse_bgp_rib_json,
     parse_bgp_rib_out_json,
 )
-from lab_validation.parsers.sros.commands.interfaces import parse_interface_state_json
+from lab_validation.parsers.sros.commands.interfaces import (
+    parse_ies_interfaces_show,
+    parse_interface_state_json,
+)
 from lab_validation.parsers.sros.commands.routes import parse_route_table_json
 from lab_validation.parsers.sros.models.interfaces import SrosInterface
 from lab_validation.parsers.sros.models.routes import SrosBgpRoute, SrosIpRoute
@@ -32,6 +35,38 @@ def _read(name: str) -> str:
 
 
 # --- interfaces -----------------------------------------------------------------
+
+
+def test_parse_ies_interfaces_show() -> None:
+    """Only IES rows are read; a long name wraps and an address may be absent."""
+    text = """
+Interface-Name                   Adm       Opr(v4/v6)  Mode    Port/SapId
+   IP-Address                                                  PfxState
+-------------------------------------------------------------------------------
+To-P1                            Up        Up/Down     Network 1/1/c1/1
+   172.16.10.0/31                                              n/a
+to-CEA-VLAN500                   Up        Up/Down     IES     rvpls
+   192.168.50.254/24                                           n/a
+an-interface-name-longer-than-the-column
+                                 Down      Down/Down   IES     1/1/c2/1:60
+   -                                                           -
+-------------------------------------------------------------------------------
+"""
+    assert parse_ies_interfaces_show(text) == [
+        SrosInterface(
+            name="to-CEA-VLAN500",
+            oper_up=True,
+            ipv4_up=True,
+            primary_address="192.168.50.254",
+            prefix="192.168.50.254/24",
+        ),
+        SrosInterface(
+            name="an-interface-name-longer-than-the-column",
+            oper_up=False,
+            ipv4_up=False,
+            primary_address=None,
+        ),
+    ]
 
 
 def test_parse_interfaces_full_model() -> None:
