@@ -1,0 +1,173 @@
+# Preconditions for the BGP AGGREGATOR lab.
+# Run after health-check, before collection:
+#   lab_builder validate topology.clab.yml --checks checks.yaml
+#
+# These check only that every session is up, that agg has both BGP
+# contributors of 198.20.0.0/15, and that each aggregate is active where
+# it is made and has reached recv, far and ibgp. The AGGREGATOR and AS
+# path each node receives are the lab's result.
+
+checks:
+  - type: bgp_peer_established
+    node: agg
+    neighbor: 192.168.12.1
+    description: "agg <-> recv: plain eBGP"
+  - type: bgp_peer_established
+    node: agg
+    neighbor: 192.168.12.3
+    description: "agg <-> recv: eBGP with local-as 65100"
+  - type: bgp_peer_established
+    node: agg
+    neighbor: 192.168.12.5
+    description: "agg instance VR1 <-> recv: eBGP"
+  - type: bgp_peer_established
+    node: agg
+    neighbor: 192.168.15.1
+    description: "agg <-> src: eBGP to confederation 65010"
+  - type: bgp_peer_established
+    node: recv
+    neighbor: 192.168.12.0
+    description: "recv <-> agg: plain eBGP"
+  - type: bgp_peer_established
+    node: recv
+    neighbor: 192.168.12.2
+    description: "recv <-> agg: eBGP to local-as 65100"
+  - type: bgp_peer_established
+    node: recv
+    neighbor: 192.168.12.4
+    description: "recv <-> agg instance VR1: eBGP"
+  - type: bgp_peer_established
+    node: recv
+    neighbor: 192.168.23.1
+    description: "recv <-> far: eBGP"
+  - type: bgp_peer_established
+    node: recv
+    neighbor: 192.168.24.1
+    description: "recv <-> ibgp: iBGP"
+  - type: bgp_peer_established
+    node: far
+    neighbor: 192.168.23.0
+    description: "far <-> recv: eBGP"
+  - type: bgp_peer_established
+    node: ibgp
+    neighbor: 192.168.24.0
+    description: "ibgp <-> recv: iBGP"
+  - type: bgp_peer_established
+    node: src
+    neighbor: 192.168.15.0
+    description: "src <-> agg: eBGP"
+  - type: route_exists
+    node: agg
+    table: inet.0
+    prefix: 198.20.1.0/24
+    description: "agg learns the first contributor of 198.20.0.0/15 from src"
+  - type: route_exists
+    node: agg
+    table: inet.0
+    prefix: 198.20.2.0/24
+    description: "agg learns the second contributor of 198.20.0.0/15 from src"
+  - type: route_exists
+    node: agg
+    table: inet.0
+    prefix: 100.66.0.0/16
+    description: "agg learns src's aggregate"
+  - type: route_exists
+    node: agg
+    table: inet.0
+    prefix: 10.0.0.0/8
+    description: "agg activates the aggregate (as-path aggregator)"
+  - type: route_exists
+    node: agg
+    table: inet.0
+    prefix: 172.16.0.0/12
+    description: "agg activates the aggregate (default)"
+  - type: route_exists
+    node: agg
+    table: inet.0
+    prefix: 100.64.0.0/16
+    description: "agg activates the aggregate (default, local-as session)"
+  - type: route_exists
+    node: agg
+    table: inet.0
+    prefix: 198.20.0.0/15
+    description: "agg activates the aggregate (as-path aggregator, BGP contributors)"
+  - type: route_exists
+    node: agg
+    table: VR1.inet.0
+    prefix: 100.65.0.0/16
+    description: "agg activates the aggregate in instance VR1"
+  - type: route_exists
+    node: recv
+    table: inet.0
+    prefix: 10.0.0.0/8
+    description: "recv learns 10.0.0.0/8"
+  - type: route_exists
+    node: recv
+    table: inet.0
+    prefix: 172.16.0.0/12
+    description: "recv learns 172.16.0.0/12"
+  - type: route_exists
+    node: recv
+    table: inet.0
+    prefix: 100.64.0.0/16
+    description: "recv learns 100.64.0.0/16"
+  - type: route_exists
+    node: recv
+    table: inet.0
+    prefix: 100.65.0.0/16
+    description: "recv learns 100.65.0.0/16"
+  - type: route_exists
+    node: recv
+    table: inet.0
+    prefix: 198.20.0.0/15
+    description: "recv learns 198.20.0.0/15"
+  - type: route_exists
+    node: far
+    table: inet.0
+    prefix: 10.0.0.0/8
+    description: "far learns 10.0.0.0/8"
+  - type: route_exists
+    node: far
+    table: inet.0
+    prefix: 172.16.0.0/12
+    description: "far learns 172.16.0.0/12"
+  - type: route_exists
+    node: far
+    table: inet.0
+    prefix: 100.64.0.0/16
+    description: "far learns 100.64.0.0/16"
+  - type: route_exists
+    node: far
+    table: inet.0
+    prefix: 100.65.0.0/16
+    description: "far learns 100.65.0.0/16"
+  - type: route_exists
+    node: far
+    table: inet.0
+    prefix: 198.20.0.0/15
+    description: "far learns 198.20.0.0/15"
+  - type: route_exists
+    node: ibgp
+    table: inet.0
+    prefix: 10.0.0.0/8
+    description: "ibgp learns 10.0.0.0/8"
+  - type: route_exists
+    node: ibgp
+    table: inet.0
+    prefix: 172.16.0.0/12
+    description: "ibgp learns 172.16.0.0/12"
+  - type: route_exists
+    node: ibgp
+    table: inet.0
+    prefix: 100.64.0.0/16
+    description: "ibgp learns 100.64.0.0/16"
+  - type: route_exists
+    node: ibgp
+    table: inet.0
+    prefix: 100.65.0.0/16
+    description: "ibgp learns 100.65.0.0/16"
+  - type: route_exists
+    node: ibgp
+    table: inet.0
+    prefix: 198.20.0.0/15
+    description: "ibgp learns 198.20.0.0/15"

@@ -1,0 +1,57 @@
+# Junos BGP AGGREGATOR attribute lab (batfish/batfish#1238).
+#
+# agg (AS 65001) originates aggregate routes, some with
+# `as-path aggregator <AS> <address>` and some with the default, and
+# exports them to recv (AS 65002) over three sessions: a plain eBGP
+# session, one with `local-as 65100`, and one from a virtual-router
+# instance with its own router-id. src (member AS 64512 of confederation
+# 65010) sends agg BGP contributors with different AS paths and an
+# aggregate of its own. recv passes everything on to far (AS 65003, a
+# second eBGP hop) and to ibgp (AS 65002, over iBGP).
+#
+# Topology:
+#   agg ge-0/0/0 192.168.12.0/31 -- recv ge-0/0/0 192.168.12.1/31 (plain)
+#   agg ge-0/0/1 192.168.12.2/31 -- recv ge-0/0/1 192.168.12.3/31 (local-as)
+#   agg ge-0/0/2 192.168.12.4/31 -- recv ge-0/0/2 192.168.12.5/31 (instance VR1)
+#   agg ge-0/0/3 192.168.15.0/31 -- src  ge-0/0/0 192.168.15.1/31
+#   recv ge-0/0/3 192.168.23.0/31 -- far  ge-0/0/0 192.168.23.1/31
+#   recv ge-0/0/4 192.168.24.0/31 -- ibgp ge-0/0/0 192.168.24.1/31
+
+name: junos-aggregate-as-path-aggregator
+
+topology:
+  nodes:
+    agg:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/agg.cfg
+    src:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/src.cfg
+    recv:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/recv.cfg
+    far:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/far.cfg
+    ibgp:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/ibgp.cfg
+
+  links:
+    # agg ge-0/0/0 (eth1) <-> recv ge-0/0/0 (eth1)
+    - endpoints: ["agg:eth1", "recv:eth1"]
+    # agg ge-0/0/1 (eth2) <-> recv ge-0/0/1 (eth2)
+    - endpoints: ["agg:eth2", "recv:eth2"]
+    # agg ge-0/0/2 (eth3) <-> recv ge-0/0/2 (eth3)
+    - endpoints: ["agg:eth3", "recv:eth3"]
+    # agg ge-0/0/3 (eth4) <-> src ge-0/0/0 (eth1)
+    - endpoints: ["agg:eth4", "src:eth1"]
+    # recv ge-0/0/3 (eth4) <-> far ge-0/0/0 (eth1)
+    - endpoints: ["recv:eth4", "far:eth1"]
+    # recv ge-0/0/4 (eth5) <-> ibgp ge-0/0/0 (eth1)
+    - endpoints: ["recv:eth5", "ibgp:eth1"]

@@ -1,0 +1,43 @@
+set version 25.4R1.12
+set system host-name recv
+set system root-authentication encrypted-password "$6$Svi1d9Q7$Q7vvy4u3P6oDzXwKhFaiass4kxJaos.YxWbEFYZH5wgPgRsVl1AQJj6ZtS3mtzSzDE7EHx./s7rL8TYG8dQH6."
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$hl0VBdw7$epohSeemp6iQfwl4iHeJp60KGdRo4z4vGB0HcFmcy1Z2uJJwxlVQHcyiTo/PL3Jpubjm7Gu/ERQ5GBnyf8Lnu1"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 description "to agg, plain eBGP"
+set interfaces ge-0/0/0 unit 0 family inet address 192.168.12.1/31
+set interfaces ge-0/0/1 description "to agg, agg uses local-as 65100"
+set interfaces ge-0/0/1 unit 0 family inet address 192.168.12.3/31
+set interfaces ge-0/0/2 description "to agg instance VR1"
+set interfaces ge-0/0/2 unit 0 family inet address 192.168.12.5/31
+set interfaces ge-0/0/3 description "to far (AS 65003)"
+set interfaces ge-0/0/3 unit 0 family inet address 192.168.23.0/31
+set interfaces ge-0/0/4 description "to ibgp (AS 65002)"
+set interfaces ge-0/0/4 unit 0 family inet address 192.168.24.0/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet address 192.0.2.2/32
+set policy-options policy-statement NEXT-HOP-SELF term bgp from protocol bgp
+set policy-options policy-statement NEXT-HOP-SELF term bgp then next-hop self
+set policy-options policy-statement NEXT-HOP-SELF term bgp then accept
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 192.0.2.2
+set routing-options autonomous-system 65002
+set protocols bgp group AGG type external
+set protocols bgp group AGG peer-as 65001
+set protocols bgp group AGG neighbor 192.168.12.0
+set protocols bgp group AGG neighbor 192.168.12.4
+set protocols bgp group AGG-LOCAL-AS type external
+set protocols bgp group AGG-LOCAL-AS peer-as 65100
+set protocols bgp group AGG-LOCAL-AS neighbor 192.168.12.2
+set protocols bgp group FAR type external
+set protocols bgp group FAR peer-as 65003
+set protocols bgp group FAR neighbor 192.168.23.1
+set protocols bgp group IBGP type internal
+set protocols bgp group IBGP export NEXT-HOP-SELF
+set protocols bgp group IBGP neighbor 192.168.24.1
