@@ -1,0 +1,66 @@
+checks:
+  - type: interface_up
+    node: ospf1
+    interface: eth1
+  - type: interface_up
+    node: ospf4
+    interface: eth1
+  - type: interface_up
+    node: bgp3
+    interface: eth1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 learns ospf1's area-0 loopback (intra-area)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.4.4/32
+    description: r2 learns ospf4's area-1 loopback (inter-area)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.14.0/31
+    description: r2 learns the area-1 link between ospf1 and ospf4 (inter-area)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.100.1.0/24
+    description: r2 learns ospf1's type-1 external route
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.100.2.0/24
+    description: r2 learns ospf1's type-2 external route
+  - type: bgp_peer_established
+    node: bgp3
+    neighbor: 10.0.23.0
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.23.1
+  - type: route_exists
+    node: bgp3
+    table: default
+    prefix: 10.255.0.1/32
+    description: bgp3 learns r2's intra-area OSPF route over BGP
+  - type: route_exists
+    node: bgp3
+    table: default
+    prefix: 10.255.4.4/32
+    description: bgp3 learns r2's inter-area OSPF route over BGP
+  - type: route_exists
+    node: bgp3
+    table: default
+    prefix: 10.0.14.0/31
+    description: bgp3 learns r2's inter-area OSPF route over BGP
+  - type: route_exists
+    node: bgp3
+    table: default
+    prefix: 10.100.1.0/24
+    description: bgp3 learns r2's type-1 external OSPF route over BGP
+  - type: route_exists
+    node: bgp3
+    table: default
+    prefix: 10.100.2.0/24
+    description: bgp3 learns r2's type-2 external OSPF route over BGP

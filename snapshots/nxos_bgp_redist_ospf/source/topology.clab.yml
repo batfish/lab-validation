@@ -1,0 +1,46 @@
+# NX-OS `redistribute ospf` into BGP with every OSPF route type
+# (batfish/batfish#6397). r2 runs the vendor NOS; ospf1 and bgp3 run FRR.
+#
+#   ospf4 eth1 -- ospf1 eth2  10.0.14.0/31   OSPF area 1
+#   ospf1 eth1 -- r2 eth1     10.0.12.0/31   OSPF area 0
+#   r2 eth2 -- bgp3 eth1      10.0.23.0/31   eBGP 65002 -- 65003
+#
+# ospf1 is the ABR between area 0 and area 1, where ospf4's loopback
+# 10.255.4.4/32 is. It redistributes 10.100.1.0/24 as type-1 and 10.100.2.0/24 as type-2
+# external routes. See README.md.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: nxos-bgp-redist-ospf
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+        - ospfd
+        - staticd
+
+  nodes:
+    r2:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/r2.cfg
+    ospf1:
+      kind: frr
+      startup-config: configs/ospf1.conf
+    bgp3:
+      kind: frr
+      startup-config: configs/bgp3.conf
+    ospf4:
+      kind: frr
+      startup-config: configs/ospf4.conf
+
+  links:
+    - endpoints: ["ospf1:eth1", "r2:eth1"]
+      mtu: 1500
+    - endpoints: ["r2:eth2", "bgp3:eth1"]
+      mtu: 1500
+    - endpoints: ["ospf4:eth1", "ospf1:eth2"]
+      mtu: 1500
