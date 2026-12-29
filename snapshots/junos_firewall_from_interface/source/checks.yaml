@@ -1,0 +1,85 @@
+# Checks for the Junos firewall filter interface match lab (batfish/batfish#6186).
+# The sessions over links 0-4 and 6 are Established on the device and r1 has
+# the route r2 advertises over each. The sessions over links 5, 7, 8 and 9
+# stay down by design: r1's filter discards their BGP packets. They have no
+# check.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.1
+    description: "r1 -> r2 over ge-0/0/0 (case 0)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.0
+    description: "r2 -> r1 over ge-0/0/0 (case 0)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.0.0/24
+    description: "r1 has r2's case 0 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.1.1
+    description: "r1 -> r2 over ge-0/0/1 (case 1)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.1.0
+    description: "r2 -> r1 over ge-0/0/1 (case 1)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.1.0/24
+    description: "r1 has r2's case 1 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.2.1
+    description: "r1 -> r2 over ge-0/0/2 (case 2)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.2.0
+    description: "r2 -> r1 over ge-0/0/2 (case 2)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.2.0/24
+    description: "r1 has r2's case 2 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.3.1
+    description: "r1 -> r2 over ge-0/0/3 (case 3)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.3.0
+    description: "r2 -> r1 over ge-0/0/3 (case 3)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.3.0/24
+    description: "r1 has r2's case 3 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.4.1
+    description: "r1 -> r2 over ge-0/0/4 (case 4)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.4.0
+    description: "r2 -> r1 over ge-0/0/4 (case 4)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.4.0/24
+    description: "r1 has r2's case 4 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.6.1
+    description: "r1 -> r2 over ge-0/0/6 (case 6)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.6.0
+    description: "r2 -> r1 over ge-0/0/6 (case 6)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.6.0/24
+    description: "r1 has r2's case 6 route"
