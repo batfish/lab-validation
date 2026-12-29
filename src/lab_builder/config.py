@@ -285,6 +285,12 @@ CISCO_N9KV = VendorProfile(
         # with its VRF) and multicast group (NxosValidator's
         # validate_vxlan_vni_properties and validate_vxlan_l3_vnis).
         "show nve vni",
+        # Edge ports of spanning tree (NxosValidator's
+        # validate_interface_properties, against Spanning_Tree_Portfast), and
+        # each port's configured type, BPDU filter and guard and loop and
+        # root guard, which Batfish does not model.
+        "show spanning-tree",
+        "show spanning-tree detail",
     ],
     config_command="show running-config",
     boot_timeout_seconds=900,

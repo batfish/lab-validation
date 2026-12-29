@@ -205,3 +205,101 @@ class TestNxosValidateBgpPeer:
         result = validate.check_bgp_peer_established(nxos_node, "10.0.99.1")
         assert not result.passed
         assert result.detail == "10.0.99.1: peer not found"
+
+
+# "show interface Ethernet1/1 | json" and "show interface Ethernet1/9 | json"
+# from N9Kv 10.3(9), trimmed to their first keys.
+INTERFACE_UP_JSON = """\
+{"TABLE_interface": {"ROW_interface": {"interface": "Ethernet1/1", "state": "up", "admin_state": "up", "share_state": "Dedicated", "eth_mtu": "1500", "eth_mode": "access"}}}
+"""
+INTERFACE_DOWN_JSON = """\
+{"TABLE_interface": {"ROW_interface": {"interface": "Ethernet1/9", "state": "down", "state_rsn_desc": "Link not connected", "admin_state": "up", "share_state": "Dedicated", "eth_mtu": "1500", "eth_mode": "access"}}}
+"""
+INTERFACE_INVALID = """\
+                                      ^
+Invalid range at '^' marker.
+"""
+
+
+class TestNxosValidateInterfaceUp:
+    def test_up(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, INTERFACE_UP_JSON)
+        result = validate.check_interface_up(nxos_node, "Ethernet1/1")
+        assert result.passed, result.detail
+        assert result.detail == "Ethernet1/1: up"
+
+    def test_down(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, INTERFACE_DOWN_JSON)
+        result = validate.check_interface_up(nxos_node, "Ethernet1/9")
+        assert not result.passed
+        assert result.detail == "Ethernet1/9: down (Link not connected)"
+
+    def test_no_such_interface(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, INTERFACE_INVALID)
+        result = validate.check_interface_up(nxos_node, "Ethernet1/99")
+        assert not result.passed
+        assert result.detail.startswith("command failed")
+
+
+# "show spanning-tree" from N9Kv 10.3(9), with one port of each port type.
+SHOW_STP = """
+VLAN0001
+  Spanning tree enabled protocol rstp
+  Root ID    Priority    32769
+             Address     0c82.f200.1b08
+             This bridge is the root
+             Hello Time  2  sec  Max Age 20 sec  Forward Delay 15 sec
+
+  Bridge ID  Priority    32769  (priority 32768 sys-id-ext 1)
+             Address     0c82.f200.1b08
+             Hello Time  2  sec  Max Age 20 sec  Forward Delay 15 sec
+
+Interface        Role Sts Cost      Prio.Nbr Type
+---------------- ---- --- --------- -------- --------------------------------
+Eth1/1           Desg FWD 4         224.1    Edge P2p
+Eth1/2           Desg FWD 4         128.2    Edge P2p
+Eth1/3           Desg BKN*4         128.3    Network P2p *BA_Inc
+Eth1/4           Desg FWD 4         128.4    P2p
+
+"""
+
+
+class TestNxosValidateStpPortType:
+    @pytest.mark.parametrize(
+        "interface, port_type",
+        [
+            ("Ethernet1/1", "Edge P2p"),
+            ("Ethernet1/3", "Network P2p *BA_Inc"),
+            ("Ethernet1/4", "P2p"),
+        ],
+    )
+    def test_match(
+        self, monkeypatch, nxos_node: NodeInfo, interface: str, port_type: str
+    ) -> None:
+        _patch_run_command(monkeypatch, validate, SHOW_STP)
+        result = validate.run_checks(
+            [nxos_node],
+            [
+                {
+                    "type": "stp_port_type",
+                    "node": "r1",
+                    "interface": interface,
+                    "port_type": port_type,
+                }
+            ],
+        )[0]
+        assert result.passed, result.detail
+
+    def test_mismatch(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, SHOW_STP)
+        result = validate._nxos_check_stp_port_type(
+            nxos_node, "Ethernet1/4", "Edge P2p"
+        )
+        assert not result.passed
+        assert result.detail == "Ethernet1/4: P2p"
+
+    def test_not_in_stp(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, SHOW_STP)
+        result = validate._nxos_check_stp_port_type(nxos_node, "Ethernet1/5", "P2p")
+        assert not result.passed
+        assert result.detail == "Ethernet1/5: not in spanning tree"

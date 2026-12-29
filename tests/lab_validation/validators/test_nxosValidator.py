@@ -997,3 +997,40 @@ def test_compute_next_hop_cost_vtep_without_evpn_marker() -> None:
     assert NxosValidator.compute_next_hop_cost(nxos_route, NextHopIp(ip="2.2.2.2")) == [
         ("asymmetric vtep", 10.0)
     ]
+
+
+def _bf_iface_portfast(name: str, portfast: bool | None) -> InterfaceProperties:
+    return InterfaceProperties(
+        name=name,
+        active=True,
+        all_prefixes=[],
+        allowed_vlans=None,
+        bandwidth=1000000000,
+        description=None,
+        mtu=1500,
+        speed=1000000000,
+        switchport=True,
+        switchport_mode="ACCESS",
+        vrf="default",
+        spanning_tree_portfast=portfast,
+    )
+
+
+def test_compare_stp_edge() -> None:
+    batfish_index = {
+        "ethernet1/1": _bf_iface_portfast("Ethernet1/1", False),
+        "ethernet1/2": _bf_iface_portfast("Ethernet1/2", True),
+        "ethernet1/3": _bf_iface_portfast("Ethernet1/3", None),
+        "ethernet1/4": _bf_iface_portfast("Ethernet1/4", True),
+    }
+    real_edge = {
+        "Ethernet1/1": True,  # mismatch
+        "Ethernet1/2": True,  # match
+        "Ethernet1/3": False,  # None is not portfast: match
+        "Ethernet1/4": False,  # mismatch
+        "Ethernet1/5": True,  # not in Batfish: not compared here
+    }
+    assert NxosValidator._compare_stp_edge(real_edge, batfish_index) == {
+        "ethernet1/1": {"spanning_tree_portfast": "Batfish: False, NXOS: edge=True"},
+        "ethernet1/4": {"spanning_tree_portfast": "Batfish: True, NXOS: edge=False"},
+    }

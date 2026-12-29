@@ -25,6 +25,9 @@ from lab_builder.health import (
     iosxe_bgp_neighbor_states,
 )
 from lab_builder.models import NodeInfo
+from lab_validation.parsers.nxos.commands.spanning_tree import (
+    parse_show_spanning_tree_types,
+)
 
 
 @dataclass
@@ -953,6 +956,61 @@ def _nxos_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
     return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
 
 
+def _nxos_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
+    """Check that an NX-OS interface is up.
+
+    ``show interface <name> | json`` gives its operational state in
+    ``state``: ``up``, or ``down`` with the reason in ``state_rsn_desc``.
+    NX-OS answers a name it does not have with an error, not JSON.
+    """
+    check = "interface_up"
+    try:
+        output = run_command(node, f"show interface {interface} | json")
+        rows = _nxos_rows(json.loads(output), "interface")
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    for row in rows:
+        if row["interface"].lower() == interface.lower():
+            if row["state"] == "up":
+                return CheckResult(check, node.name, True, f"{interface}: up")
+            detail = row["state"]
+            if "state_rsn_desc" in row:
+                detail += f" ({row['state_rsn_desc']})"
+            return CheckResult(check, node.name, False, f"{interface}: {detail}")
+    return CheckResult(check, node.name, False, f"{interface}: not found")
+
+
+def _nxos_check_stp_port_type(
+    node: NodeInfo, interface: str, port_type: str
+) -> CheckResult:
+    """Check the Type that NX-OS ``show spanning-tree`` gives a port, e.g.
+    ``Edge P2p`` for an edge port, in every VLAN the port is in."""
+    check = "stp_port_type"
+    if node.profile.name != "nx":
+        return CheckResult(
+            check,
+            node.name,
+            False,
+            f"{check} is not implemented for {node.profile.name}",
+        )
+    try:
+        output = run_command(node, "show spanning-tree")
+        types = parse_show_spanning_tree_types(output)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    actual = next(
+        (t for name, t in types.items() if name.lower() == interface.lower()), None
+    )
+    if not actual:
+        return CheckResult(
+            check, node.name, False, f"{interface}: not in spanning tree"
+        )
+    passed = all(t == port_type for t in actual)
+    return CheckResult(check, node.name, passed, f"{interface}: {', '.join(actual)}")
+
+
 def _iosxe_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     """Check that an IOS-XE interface and its line protocol are up."""
     try:
@@ -1341,6 +1399,8 @@ def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
         return _fortios_check_interface_up(node, interface)
     if node.profile.name == "asa":
         return _asa_check_interface_up(node, interface)
+    if node.profile.name == "nx":
+        return _nxos_check_interface_up(node, interface)
     return _junos_check_interface_up(node, interface)
 
 
@@ -1447,6 +1507,9 @@ CHECK_FUNCTIONS = {
             False,
             f"policy_lookup is not implemented for {node.profile.name}",
         )
+    ),
+    "stp_port_type": lambda node, spec: _nxos_check_stp_port_type(
+        node, spec["interface"], spec["port_type"]
     ),
     "bgp_peer_bufsize": lambda node, spec: _junos_check_bgp_peer_bufsize(
         node, spec["neighbor"], spec["receive_buffer"], spec["send_buffer"]
