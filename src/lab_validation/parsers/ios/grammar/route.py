@@ -123,6 +123,7 @@ def _v4_route() -> ParserElement:
                     Literal("S"),
                     Literal("D"),
                     Literal("i"),
+                    Literal("R"),
                 ]
             )
         ).set_results_name("protocol")

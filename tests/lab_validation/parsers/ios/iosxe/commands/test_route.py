@@ -262,3 +262,18 @@ def test_parse_isis_routes() -> None:
         ("10.254.0.2/32", "isisL1", "10.1.12.2", 115, 20),
         ("10.255.0.2/32", "isisL2", "10.0.12.2", 115, 20),
     ]
+
+
+def test_parse_rip_routes() -> None:
+    """RIP routes have the 'R' code."""
+    input_text = """
+    R     192.0.2.0/24 [120/2] via 198.51.100.1, 00:00:12, GigabitEthernet2
+    R     203.0.113.0/24 [120/1] via 198.51.100.1, 00:00:12, GigabitEthernet2"""
+
+    records: Sequence[IosIpRoute] = _parse_route_table_only(input_text)
+    assert [
+        (r.network, r.protocol, r.next_hop_ip, r.admin, r.metric) for r in records
+    ] == [
+        ("192.0.2.0/24", "rip", "198.51.100.1", 120, 2),
+        ("203.0.113.0/24", "rip", "198.51.100.1", 120, 1),
+    ]
