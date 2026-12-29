@@ -1,0 +1,48 @@
+# Validation checks for the Junos /32-only resolution RIB policy lab.
+# Confirms OSPF has brought r2's /32s and /20 to r1, both BGP sessions
+# are up, and the control routes (next hop resolved through an accepted
+# /32) are installed. Whether the other case routes are installed or
+# hidden is the result, so they are not checked.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.2
+    description: "r1 -> r2 iBGP"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.1
+    description: "r2 -> r1 iBGP"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.13.0.1
+    description: "r1 -> r3 eBGP"
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.13.0.0
+    description: "r3 -> r1 eBGP"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.0.0.2/32
+    description: "r2 loopback over OSPF"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.20.0.1/32
+    description: "r2 /32 inside the /20, over OSPF"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.20.0.0/20
+    description: "r2 /20, OSPF external"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.1.0/24
+    description: "case 1 control: iBGP next hop is r2 loopback /32"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.110.1.0/24
+    description: "case 4 control: static resolve through an OSPF /32"
