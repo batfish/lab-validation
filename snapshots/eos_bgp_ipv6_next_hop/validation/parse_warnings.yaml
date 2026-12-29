@@ -1,0 +1,19 @@
+# RFC 5549 config lines each router accepted that Batfish must recognize
+# (batfish/batfish#2926).
+#
+# `neighbor <v6> next-hop address-family ipv6 originate` makes EOS send IPv4
+# routes to the IPv6 neighbor with an IPv6 next hop; without it EOS sends the
+# neighbor no IPv4 routes. `ip routing ipv6 interfaces` (EOS shows it in place
+# of `ip routing`) lets EOS route IPv4 through Ethernet1, which has only an
+# IPv6 address. test_recognized_lines fails if Batfish reports either line as
+# unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "next-hop address-family ipv6 originate"
+  - host: r2
+    contains: "next-hop address-family ipv6 originate"
+  - host: r1
+    contains: "ip routing ipv6 interfaces"
+  - host: r2
+    contains: "ip routing ipv6 interfaces"

@@ -1,0 +1,34 @@
+# Preconditions for the RFC 5549 (IPv4 over IPv6 next hop) eBGP lab.
+#   lab_builder validate topology.clab.yml --checks checks.yaml
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: Ethernet1
+    description: "r1 Et1 to r2"
+  - type: interface_up
+    node: r2
+    interface: Ethernet1
+    description: "r2 Et1 to r1"
+
+  # The one BGP session on each router is to the peer's IPv6 link address
+  - type: bgp_peer_established
+    node: r1
+    neighbor: "2001:db8:12::2"
+    description: "r1 eBGP session to r2 over IPv6"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: "2001:db8:12::1"
+    description: "r2 eBGP session to r1 over IPv6"
+
+  # Each router installs the other's IPv4 loopback, learned with an IPv6 next hop
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 2.2.2.2/32
+    description: "r2 loopback learned with an IPv6 next hop"
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 1.1.1.1/32
+    description: "r1 loopback learned with an IPv6 next hop"
