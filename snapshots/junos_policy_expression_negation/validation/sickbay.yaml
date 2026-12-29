@@ -1,0 +1,28 @@
+# Expected failures for the Junos policy-expression negation lab of
+# batfish/batfish#5631.
+#
+# On the device, `( ! P1 )` is true only for 10.40.2.0/24, which P1
+# rejects, and `!` binds tighter than `||`. dut marks each
+# route with communities that record the value of five negated
+# expressions, and its export policy AUTO-P1 (`from policy ( ! P1 )` then
+# reject) keeps 10.40.2.0/24 from receiver.
+#
+# Batfish does not parse `!` in a policy expression. Each line with it is
+# dropped, and in recovering from the error the parser also drops the set
+# line that follows it (`then reject` in AUTO-P1, `then community add
+# IMP-N-TRUE` in IMP-1, -2, -4 and -5). So dut's routes carry only
+# 65002:131 instead of the device's markers, and AUTO-P1 rejects nothing,
+# so receiver also gets 10.40.2.0/24.
+entries:
+  - hostname: "dut"
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "`!` in `from policy` expressions is not parsed, so dut's routes have the wrong marker communities. https://github.com/batfish/batfish/issues/5631"
+  - hostname: "receiver"
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "`from policy ( ! P1 )` then reject is dropped from AUTO-P1, so receiver gets 10.40.2.0/24 and every route has the wrong marker communities. https://github.com/batfish/batfish/issues/5631"
+  - hostname: "receiver"
+    test_name: test_main_rib_routes
+    skip:
+      reason: "`from policy ( ! P1 )` then reject is dropped from AUTO-P1, so receiver gets 10.40.2.0/24. https://github.com/batfish/batfish/issues/5631"

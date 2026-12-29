@@ -1715,3 +1715,40 @@ def test_parse_show_interfaces_json_lag_member(family: dict, lag_member: bool) -
     text = json.dumps({"interface-information": [{"physical-interface": [physical]}]})
     parsed = parse_show_interfaces_json(text)
     assert [i.lag_member for i in parsed] == [False, lag_member]
+
+
+def test_parse_show_interfaces_json_description() -> None:
+    text = json.dumps(
+        {
+            "interface-information": [
+                {
+                    "physical-interface": [
+                        {
+                            "name": [{"data": "ge-0/0/4"}],
+                            "admin-status": [{"data": "up"}],
+                            "oper-status": [{"data": "up"}],
+                            "description": [{"data": "from-range"}],
+                            "logical-interface": [
+                                {
+                                    "name": [{"data": "ge-0/0/4.0"}],
+                                    "if-config-flags": [{"iff-up": [{"data": ""}]}],
+                                    "description": [{"data": "unit-desc"}],
+                                }
+                            ],
+                        },
+                        {
+                            "name": [{"data": "ge-0/0/5"}],
+                            "admin-status": [{"data": "up"}],
+                            "oper-status": [{"data": "down"}],
+                        },
+                    ]
+                }
+            ]
+        }
+    )
+    parsed = {i.name: i.description for i in parse_show_interfaces_json(text)}
+    assert parsed == {
+        "ge-0/0/4": "from-range",
+        "ge-0/0/4.0": "unit-desc",
+        "ge-0/0/5": None,
+    }

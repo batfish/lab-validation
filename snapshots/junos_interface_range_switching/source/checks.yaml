@@ -1,0 +1,34 @@
+# Each eBGP session runs over an IRB in one bridge domain, and comes up
+# only if r1's port on that link is an access port in the domain's VLAN.
+# r1 learns one prefix from r2 over each session.
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.10.2
+    description: "VLAN 10: r1 ge-0/0/0 takes its access VLAN from interface-range ACCESS_V10"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.20.2
+    description: "VLAN 20: r1 ge-0/0/1 takes its access VLAN from the group applied to interface-range ACCESS_V20"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.30.2
+    description: "VLAN 30: r1 ge-0/0/2 configures its access VLAN on the port (control)"
+  - type: route_next_hops
+    node: r1
+    table: inet.0
+    prefix: 192.0.2.10/32
+    next_hops: [10.0.10.2]
+    description: "r2 advertises 192.0.2.10/32 over VLAN 10 only"
+  - type: route_next_hops
+    node: r1
+    table: inet.0
+    prefix: 192.0.2.20/32
+    next_hops: [10.0.20.2]
+    description: "r2 advertises 192.0.2.20/32 over VLAN 20 only"
+  - type: route_next_hops
+    node: r1
+    table: inet.0
+    prefix: 192.0.2.30/32
+    next_hops: [10.0.30.2]
+    description: "r2 advertises 192.0.2.30/32 over VLAN 30 only"

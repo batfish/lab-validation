@@ -1,0 +1,63 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.1.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.2.1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.0.0/24
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.1.0/24
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.2.0/24
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.3.0/24
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.4.0/24
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.5.0/24
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.1.6.0/24
+  - type: route_exists
+    node: b1
+    table: default
+    prefix: 10.1.0.0/24
+  - type: route_exists
+    node: b1
+    table: default
+    prefix: 10.1.1.0/24
+  - type: route_exists
+    node: b1
+    table: default
+    prefix: 10.1.2.0/24
+  - type: route_exists
+    node: b1
+    table: default
+    prefix: 10.1.3.0/24
+  - type: route_exists
+    node: b1
+    table: default
+    prefix: 10.1.4.0/24
+  - type: route_exists
+    node: b1
+    table: default
+    prefix: 10.1.5.0/24
+  - type: route_exists
+    node: b1
+    table: default
+    prefix: 10.1.6.0/24

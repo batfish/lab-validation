@@ -1,0 +1,30 @@
+checks:
+  # Session 1: r1 reaches r2's address 10.1.2.11 via next hop
+  # 203.0.113.5, the mapped address of asa1's static NAT for 10.1.2.31.
+  # asa1 answers ARP for it, so the session comes up and r1 learns
+  # 10.20.1.0/24 over it.
+  - type: bgp_peer_established
+    description: session via the static NAT's mapped address
+    node: r1
+    neighbor: 10.1.2.11
+  - type: route_next_hops
+    description: route learned over the session via the mapped address
+    node: r1
+    table: default
+    prefix: 10.20.1.0/24
+    next_hops: [203.0.113.5, 10.1.2.11]
+  # Session 2 (control): via asa1's own outside address 203.0.113.2.
+  - type: bgp_peer_established
+    description: control session via asa1's interface address
+    node: r1
+    neighbor: 10.1.2.12
+  - type: route_next_hops
+    description: control route
+    node: r1
+    table: default
+    prefix: 10.20.2.0/24
+    next_hops: [203.0.113.2, 10.1.2.12]
+  # Session 3 goes via 203.0.113.6, mapped by a static NAT with
+  # `no-proxy-arp`. asa1 does not answer ARP for it and the session stays
+  # down by design. No check type asserts a session down; the collected
+  # BGP summaries show it.

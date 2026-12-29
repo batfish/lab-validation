@@ -1079,6 +1079,48 @@ def _sros_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
 # ---------------------------------------------------------------------------
 
 
+FORTIOS_POLICY_LOOKUP_RE = re.compile(r"matches policy id: (\d+)")
+
+
+def _fortios_check_policy_lookup(node: NodeInfo, spec: dict[str, Any]) -> CheckResult:
+    """Ask FortiOS which firewall policy a packet matches and check the answer.
+
+    Runs ``diagnose firewall iprope lookup <src> <sport> <dst> <dport>
+    <proto> <srcintf>``, the CLI form of the GUI's policy lookup, which
+    prints ``... matches policy id: <n>``. Policy 0 is the implicit deny.
+    The lookup uses the policies the kernel has installed, so a policy that
+    is disabled or whose schedule is not active is not matched.
+
+    Spec keys: interface (the ingress interface), protocol (tcp or udp),
+    source, source_port, destination, destination_port, and policy (the
+    expected policy id, 0 for the implicit deny).
+    """
+    check = "policy_lookup"
+    command = (
+        f"diagnose firewall iprope lookup {spec['source']} {spec['source_port']} "
+        f"{spec['destination']} {spec['destination_port']} {spec['protocol']} "
+        f"{spec['interface']}"
+    )
+    try:
+        output = run_command(node, command)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+    m = FORTIOS_POLICY_LOOKUP_RE.search(output)
+    if m is None:
+        return CheckResult(
+            check, node.name, False, f"{command}: no policy id in output"
+        )
+    policy = int(m.group(1))
+    expected = int(spec["policy"])
+    return CheckResult(
+        check,
+        node.name,
+        policy == expected,
+        f"{command}: policy {policy}"
+        + ("" if policy == expected else f", expected {expected}"),
+    )
+
+
 def _fortios_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     """Check that a FortiOS physical interface has status up.
 
@@ -1394,6 +1436,16 @@ CHECK_FUNCTIONS = {
             node.name,
             False,
             f"packet_tracer is not implemented for {node.profile.name}",
+        )
+    ),
+    "policy_lookup": lambda node, spec: (
+        _fortios_check_policy_lookup(node, spec)
+        if node.profile.name == "fortios"
+        else CheckResult(
+            "policy_lookup",
+            node.name,
+            False,
+            f"policy_lookup is not implemented for {node.profile.name}",
         )
     ),
     "bgp_peer_bufsize": lambda node, spec: _junos_check_bgp_peer_bufsize(

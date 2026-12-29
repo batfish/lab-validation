@@ -1,0 +1,51 @@
+set version 25.4R1.12
+set system host-name r2
+set system root-authentication encrypted-password "$6$.oVXChMi$qc1Ay/E5L5x1PziJ30KoUwDZpFxGhpDFi5Qu5sVTP9SPaJdnZvOHiYq6HpG7enh5q9v7/io4RM2atD25ItstC0"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$WtxTbTUV$d7r8FrTOEaWOgvI2dbOlC/nzyDNYztbbrSLixj3DRUlKDL0/UgzAr/7FmGpbgUEfvQrgj86h.A.4A2hJx4jNE1"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family bridge interface-mode access
+set interfaces ge-0/0/0 unit 0 family bridge vlan-id 10
+set interfaces ge-0/0/1 unit 0 family bridge interface-mode access
+set interfaces ge-0/0/1 unit 0 family bridge vlan-id 20
+set interfaces ge-0/0/2 unit 0 family bridge interface-mode access
+set interfaces ge-0/0/2 unit 0 family bridge vlan-id 30
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces irb unit 10 family inet address 10.0.10.2/24
+set interfaces irb unit 20 family inet address 10.0.20.2/24
+set interfaces irb unit 30 family inet address 10.0.30.2/24
+set interfaces lo0 unit 0 family inet address 192.0.2.10/32
+set interfaces lo0 unit 0 family inet address 192.0.2.20/32
+set interfaces lo0 unit 0 family inet address 192.0.2.30/32
+set policy-options policy-statement TO_V10 term lo from protocol direct
+set policy-options policy-statement TO_V10 term lo from route-filter 192.0.2.10/32 exact
+set policy-options policy-statement TO_V10 term lo then accept
+set policy-options policy-statement TO_V10 term rest then reject
+set policy-options policy-statement TO_V20 term lo from protocol direct
+set policy-options policy-statement TO_V20 term lo from route-filter 192.0.2.20/32 exact
+set policy-options policy-statement TO_V20 term lo then accept
+set policy-options policy-statement TO_V20 term rest then reject
+set policy-options policy-statement TO_V30 term lo from protocol direct
+set policy-options policy-statement TO_V30 term lo from route-filter 192.0.2.30/32 exact
+set policy-options policy-statement TO_V30 term lo then accept
+set policy-options policy-statement TO_V30 term rest then reject
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 10.0.0.2
+set routing-options autonomous-system 65002
+set protocols bgp group R1 type external
+set protocols bgp group R1 peer-as 65001
+set protocols bgp group R1 neighbor 10.0.10.1 export TO_V10
+set protocols bgp group R1 neighbor 10.0.20.1 export TO_V20
+set protocols bgp group R1 neighbor 10.0.30.1 export TO_V30
+set bridge-domains BD10 vlan-id 10
+set bridge-domains BD10 routing-interface irb.10
+set bridge-domains BD20 vlan-id 20
+set bridge-domains BD20 routing-interface irb.20
+set bridge-domains BD30 vlan-id 30
+set bridge-domains BD30 routing-interface irb.30

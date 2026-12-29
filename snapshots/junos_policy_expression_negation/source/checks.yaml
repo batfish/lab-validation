@@ -1,0 +1,49 @@
+# Validation checks for the Junos policy-expression negation lab
+# (batfish/batfish#5631). Confirms the three eBGP sessions, the three
+# sender prefixes on dut (dut's import policies only mark routes and then
+# accept them), and the two prefixes that dut's AUTO-P1 export policy
+# lets through to receiver. 10.40.2.0/24 is meant to be absent on
+# receiver: AUTO-P1 rejects it.
+
+checks:
+  - type: bgp_peer_established
+    node: sender
+    neighbor: 10.0.12.1
+    description: "sender -> dut eBGP"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.12.0
+    description: "dut -> sender eBGP"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.23.1
+    description: "dut -> receiver eBGP"
+  - type: bgp_peer_established
+    node: receiver
+    neighbor: 10.0.23.0
+    description: "receiver -> dut eBGP"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.40.1.0/24
+    description: "10.40.1.0/24 present on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.40.2.0/24
+    description: "10.40.2.0/24 present on dut"
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.40.3.0/24
+    description: "10.40.3.0/24 present on dut"
+  - type: route_exists
+    node: receiver
+    table: inet.0
+    prefix: 10.40.1.0/24
+    description: "10.40.1.0/24 present on receiver"
+  - type: route_exists
+    node: receiver
+    table: inet.0
+    prefix: 10.40.3.0/24
+    description: "10.40.3.0/24 present on receiver"
