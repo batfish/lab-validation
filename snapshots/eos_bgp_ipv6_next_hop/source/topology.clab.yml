@@ -1,0 +1,29 @@
+# Two-router eBGP lab using Arista cEOS: IPv4 routes with IPv6 next hops
+# (RFC 5549) over a session to a global IPv6 neighbor address.
+#
+# Topology:
+#   r1 (AS 65001) ---[Ethernet1]---[Ethernet1]--- r2 (AS 65002)
+#     Loopback0: 1.1.1.1/32                        Loopback0: 2.2.2.2/32
+#     link: 2001:db8:12::1/64                      link: 2001:db8:12::2/64
+#
+# The link has no IPv4 address. Each router advertises its IPv4 loopback
+# to the other's IPv6 link address with
+# `neighbor <v6> next-hop address-family ipv6 originate`.
+#
+# Related: https://github.com/batfish/batfish/issues/2926
+
+name: eos-bgp-ipv6-next-hop
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
