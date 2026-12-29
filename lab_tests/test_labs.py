@@ -482,7 +482,30 @@ def test_vxlan_vni_properties(
     batfish_vnis = get_batfish_vxlan_vnis(vxlan_vni_properties, hostname.lower())
     result = validator.validate_vxlan_vni_properties(batfish_vnis)
     if result is None:
-        pytest.skip(f"No VNI ingress replication data for {hostname}")
+        pytest.skip(f"No VNI data for {hostname}")
+        return
+    try:
+        assert result == {}
+    except AssertionError as e:
+        raise ValidationError from e
+
+
+def test_vxlan_l3_vnis(
+    hostname: str,
+    vendor: Vendor,
+    vxlan_vni_properties: pd.DataFrame,
+    validators: dict[str, VendorValidator | None],
+) -> None:
+    """Each L3 VNI the device has up is a VNI of Batfish's, in the same VRF."""
+    validator = validators[hostname]
+    if validator is None:
+        pytest.skip(f"Vendor {vendor} has no validator")
+        return
+
+    batfish_vnis = get_batfish_vxlan_vnis(vxlan_vni_properties, hostname.lower())
+    result = validator.validate_vxlan_l3_vnis(batfish_vnis)
+    if result is None:
+        pytest.skip(f"No L3 VNI data for {hostname}")
         return
     try:
         assert result == {}

@@ -71,6 +71,17 @@ class VendorValidator(ABC):
         """
         return None
 
+    def validate_vxlan_l3_vnis(
+        self, vnis: Sequence[VxlanVniProperties]
+    ) -> dict[Any, Any] | None:
+        """Checks that Batfish has each L3 VNI the device reports, in the VRF
+        the device associates it with.
+
+        Returns None when the vendor's validator does not implement the
+        comparison or the lab has no device data for it; the test skips.
+        """
+        return None
+
     def validate_undefined_references(
         self, references: Sequence[UndefinedReference]
     ) -> dict[Any, Any] | None:

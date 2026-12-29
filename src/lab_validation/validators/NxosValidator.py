@@ -16,10 +16,12 @@ from lab_validation.parsers.nxos.commands.bgp_route import parse_show_ip_bgp_all
 from lab_validation.parsers.nxos.commands.evpn_routes import parse_show_bgp_l2vpn_evpn
 from lab_validation.parsers.nxos.commands.interfaces import parse_show_interface
 from lab_validation.parsers.nxos.commands.nve import (
+    parse_show_nve_vni,
     parse_show_nve_vni_ingress_replication,
 )
 from lab_validation.parsers.nxos.commands.routes import parse_show_ip_route_vrf_all
 from lab_validation.parsers.nxos.models.interfaces import NxosInterface
+from lab_validation.parsers.nxos.models.nve import NxosNveVni
 from lab_validation.parsers.nxos.models.routes import (
     NxosBgpRoute,
     NxosEvpnRoute,
@@ -251,20 +253,118 @@ class NxosValidator(VendorValidator):
     def validate_vxlan_vni_properties(
         self, vnis: Sequence[VxlanVniProperties]
     ) -> dict[Any, Any] | None:
-        """Compares each L2 VNI's flood list with `show nve vni ingress-replication`.
+        """Compares Batfish's L2 VNIs with `show nve vni` and each L2 VNI's
+        flood list with `show nve vni ingress-replication`.
 
-        None (the test skips) when that output was not collected or holds no
+        None (the test skips) when neither output was collected or holds a
         table, as on a device without `feature nv overlay`.
         """
+        flood_lists = self._get_nve_vni_flood_lists()
+        nve_vnis = self._get_nve_vnis()
+        if flood_lists is None and nve_vnis is None:
+            return None
+        failures: dict[Any, Any] = {}
+        if flood_lists is not None:
+            failures.update(
+                NxosValidator._validate_vxlan_vni_properties(flood_lists, vnis)
+            )
+        if nve_vnis is not None:
+            for vni, failure in NxosValidator._validate_l2_vnis(nve_vnis, vnis).items():
+                failures[vni] = [failures[vni], failure] if vni in failures else failure
+        return failures
+
+    def validate_vxlan_l3_vnis(
+        self, vnis: Sequence[VxlanVniProperties]
+    ) -> dict[Any, Any] | None:
+        """Checks that Batfish has each L3 VNI `show nve vni` lists as Up, in
+        the VRF the device associates it with.
+
+        None (the test skips) when `show nve vni` was not collected, holds no
+        table, or lists no L3 VNI that is Up.
+        """
+        nve_vnis = self._get_nve_vnis()
+        if nve_vnis is None:
+            return None
+        if not any(v.vni_type == "L3" and v.state == "Up" for v in nve_vnis):
+            return None
+        return NxosValidator._validate_l3_vnis(nve_vnis, vnis)
+
+    def _get_nve_vni_flood_lists(self) -> dict[int, frozenset[str]] | None:
         path = self.device_path / "show_nve_vni_ingress-replication.txt"
         if not path.is_file():
             return None
         device_vnis = parse_show_nve_vni_ingress_replication(path.read_text())
         if device_vnis is None:
             return None
-        return NxosValidator._validate_vxlan_vni_properties(
-            {v.vni: frozenset(v.replication_list) for v in device_vnis}, vnis
-        )
+        return {v.vni: frozenset(v.replication_list) for v in device_vnis}
+
+    def _get_nve_vnis(self) -> list[NxosNveVni] | None:
+        path = self.device_path / "show_nve_vni.txt"
+        if not path.is_file():
+            return None
+        return parse_show_nve_vni(path.read_text())
+
+    @staticmethod
+    def _validate_l2_vnis(
+        nve_vnis: Sequence[NxosNveVni], vnis: Sequence[VxlanVniProperties]
+    ) -> dict[Any, Any]:
+        """Failures keyed by VNI.
+
+        Each L2 VNI the device lists as Up should be in Batfish with the same
+        VLAN and, when the device floods it to a multicast group, the same
+        group. Batfish should have no L2 VNI that the device does not list as
+        Up.
+        """
+        device = {v.vni: v for v in nve_vnis if v.vni_type == "L2" and v.state == "Up"}
+        batfish = {v.vni: v for v in vnis if v.vlan is not None}
+        failures: dict[Any, Any] = {}
+        for vni, dev in sorted(device.items()):
+            bf_vni = batfish.get(vni)
+            if bf_vni is None:
+                failures[vni] = "VNI missing in Batfish"
+                continue
+            diff: dict[str, Any] = {}
+            if str(bf_vni.vlan) != dev.bd_or_vrf:
+                diff["vlan"] = {"device": dev.bd_or_vrf, "batfish": bf_vni.vlan}
+            device_group = (
+                dev.multicast_group
+                if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", dev.multicast_group)
+                else None
+            )
+            if device_group != bf_vni.multicast_group:
+                diff["multicast_group"] = {
+                    "device": dev.multicast_group,
+                    "batfish": bf_vni.multicast_group,
+                }
+            if diff:
+                failures[vni] = diff
+        states = {v.vni: f"{v.vni_type} {v.state}" for v in nve_vnis}
+        for vni in sorted(set(batfish) - set(device)):
+            failures[vni] = {
+                "device": states.get(vni, "not listed"),
+                "batfish": "L2 VNI",
+            }
+        return failures
+
+    @staticmethod
+    def _validate_l3_vnis(
+        nve_vnis: Sequence[NxosNveVni], vnis: Sequence[VxlanVniProperties]
+    ) -> dict[Any, Any]:
+        """Failures keyed by VNI, one for each L3 VNI the device lists as Up
+        that Batfish does not have in the device's VRF for it."""
+        failures: dict[Any, Any] = {}
+        for dev in sorted(nve_vnis, key=lambda v: v.vni):
+            if dev.vni_type != "L3" or dev.state != "Up":
+                continue
+            bf_vrfs = sorted(v.vrf for v in vnis if v.vni == dev.vni)
+            if dev.bd_or_vrf not in bf_vrfs:
+                failures[dev.vni] = {
+                    "device": f"L3 VNI of VRF {dev.bd_or_vrf}",
+                    "batfish": (
+                        f"in VRF {bf_vrfs}" if bf_vrfs else "VNI missing in Batfish"
+                    ),
+                }
+        return failures
 
     @staticmethod
     def _validate_vxlan_vni_properties(
@@ -529,9 +629,17 @@ class NxosValidator(VendorValidator):
         nxos_route: NxosMainRibRoute, next_hop: NextHop
     ) -> CostResult:
         """Computes the cost related to next hops."""
+        # A route is learned via EVPN when NX-OS marks it "(evpn)", or when
+        # it is a BGP route with a segment ID: NX-OS 10.3 prints "segid:
+        # <vni> tunnelid: <vtep> encap: VXLAN" for an EVPN Type 5 route
+        # without the "(evpn)" marker. A static route that resolves over a
+        # tunnel also has a segment ID, but its next hop is still an IP.
+        over_vxlan = nxos_route.evpn or (
+            nxos_route.segid is not None
+            and nxos_route.protocol in ("bgp", "ibgp", "ebgp")
+        )
         if isinstance(next_hop, NextHopVtep):
-            # We judge if nxos_route is learned via EVPN using the evpn field
-            if not nxos_route.evpn:
+            if not over_vxlan:
                 return [("asymmetric vtep", 10.0)]
             ret = []
             if nxos_route.segid != next_hop.vni:
@@ -539,7 +647,7 @@ class NxosValidator(VendorValidator):
             if nxos_route.tunnelid != next_hop.vtep:
                 ret.append(("vtep", 1.0))
             return ret
-        elif nxos_route.evpn:
+        elif over_vxlan:
             return [("asymmetric vtep", 10.0)]
 
         if isinstance(next_hop, NextHopDiscard):
