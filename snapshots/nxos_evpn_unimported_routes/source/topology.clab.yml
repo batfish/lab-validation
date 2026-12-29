@@ -1,0 +1,21 @@
+# NX-OS EVPN routes that no local VNI imports (batfish/batfish#10699).
+# See README.md.
+#
+#   nx1 eth1 -- nx2 eth1   10.1.12.0/30
+#   nx1 loopback0 1.1.1.1/32 (VTEP source), nx2 loopback0 2.2.2.2/32
+
+name: nxos-evpn-unimported-routes
+
+topology:
+  nodes:
+    nx1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/nx1.cfg
+    nx2:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/nx2.cfg
+
+  links:
+    - endpoints: ["nx1:eth1", "nx2:eth1"]
