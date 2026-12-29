@@ -9,6 +9,7 @@ from pybatfish.exception import BatfishException
 from lab_tests.bf_getters import (
     BatfishAnswerError,
     answer_or_validation_error,
+    get_batfish_evpn_l3_vnis,
     get_batfish_isis_interface_timers,
     get_batfish_unused_structures,
 )
@@ -16,7 +17,22 @@ from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTime
 from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
+from lab_validation.validators.batfish_models.vxlan import EvpnL3Vni
 from lab_validation.validators.vendor_validator import ValidationError
+
+
+class TestGetBatfishEvpnL3Vnis(unittest.TestCase):
+    def test_rows_of_one_node(self) -> None:
+        frame = pd.DataFrame(
+            [
+                {"Node": "leaf1", "VRF": "TENANT", "VNI": 50999},
+                {"Node": "leaf2", "VRF": "TENANT", "VNI": 50999},
+            ]
+        )
+        self.assertEqual(
+            get_batfish_evpn_l3_vnis(frame, "leaf1"),
+            [EvpnL3Vni(node="leaf1", vrf="TENANT", vni=50999)],
+        )
 
 
 class TestAnswerOrValidationError(unittest.TestCase):

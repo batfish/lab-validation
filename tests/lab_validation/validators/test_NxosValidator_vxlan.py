@@ -1,6 +1,9 @@
 from pathlib import Path
 
-from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
+from lab_validation.validators.batfish_models.vxlan import (
+    EvpnL3Vni,
+    VxlanVniProperties,
+)
 from lab_validation.validators.NxosValidator import NxosValidator
 
 
@@ -105,18 +108,10 @@ def test_l2_vni_differences(tmp_path: Path) -> None:
 
 def test_l3_vnis(tmp_path: Path) -> None:
     validator = _device(tmp_path, _SHOW_NVE_VNI)
-    assert validator.validate_vxlan_l3_vnis([_l2(10010, 10, "239.1.1.10")]) == {
+    assert validator.validate_vxlan_l3_vnis([]) == {
         50999: {"device": "L3 VNI of VRF TENANT", "batfish": "VNI missing in Batfish"}
     }
-    l3 = VxlanVniProperties(
-        node="nx1",
-        vrf="TENANT",
-        vni=50999,
-        vlan=None,
-        local_vtep_ip="1.1.1.1",
-        multicast_group=None,
-        vtep_flood_list=None,
-    )
+    l3 = EvpnL3Vni(node="nx1", vrf="TENANT", vni=50999)
     assert validator.validate_vxlan_l3_vnis([l3]) == {}
 
 
