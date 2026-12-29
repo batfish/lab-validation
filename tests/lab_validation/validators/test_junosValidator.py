@@ -2240,3 +2240,42 @@ def test_compare_evpn_ethernet_segment_routes() -> None:
     assert list(failures) == [("10.255.0.1:0", real.destination)]
     assert "type 4" in failures[("10.255.0.1:0", real.destination)]
     assert JunosValidator._compare_evpn_ethernet_segment_routes([], []) == {}
+
+
+def test_compare_unused_filters() -> None:
+    from lab_validation.parsers.junos.commands.filters import JunosAppliedFilter
+    from lab_validation.validators.batfish_models.unused_structures import (
+        UnusedStructure,
+    )
+
+    applied = [
+        JunosAppliedFilter(
+            interface="lo0.0", family="inet6", direction="filter-input", name="F6"
+        ),
+        JunosAppliedFilter(
+            interface="lo0.0", family="inet", direction="filter-input", name="F4"
+        ),
+    ]
+    structures = [
+        # Applied under inet6: Batfish is wrong to call it unused.
+        UnusedStructure(struct_type="firewall family inet6 filter", struct_name="F6"),
+        # Not applied: Batfish is right.
+        UnusedStructure(struct_type="firewall family inet6 filter", struct_name="X"),
+        # An inet filter named F6 is not the inet6 filter the device applies.
+        UnusedStructure(struct_type="firewall filter", struct_name="F6"),
+        UnusedStructure(struct_type="firewall filter", struct_name="F4"),
+    ]
+    assert JunosValidator._compare_unused_filters(applied, structures) == {
+        "F6": [
+            "Batfish: unused firewall family inet6 filter, "
+            "Junos: applied to lo0.0 family inet6 (filter-input)"
+        ],
+        "F4": [
+            "Batfish: unused firewall filter, "
+            "Junos: applied to lo0.0 family inet (filter-input)"
+        ],
+    }
+
+
+def test_validate_unused_structures_no_device_data(tmp_path: Path) -> None:
+    assert JunosValidator(tmp_path).validate_unused_structures([]) is None
