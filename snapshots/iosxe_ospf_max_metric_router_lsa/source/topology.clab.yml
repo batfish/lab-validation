@@ -1,0 +1,32 @@
+# Three Cisco IOS-XE (CSR1000v) routers running OSPF, for batfish/batfish#6070.
+#
+#   |------- area 0 -------|------- area 1 -------|
+#   r1 ---------------- r0 ---------------------- r2
+#   |  (max-metric router-lsa)                    |
+#   +---------- 188.98.128.0/22, OSPF on r1 only -+
+#
+# r1 has `max-metric router-lsa`. r0 reaches r1's stub links (Loopback0 and
+# 188.98.128.0/22, on which r1 has no OSPF neighbor) at their own cost; r1
+# reaches everything through its transit link to r0 at 65535 plus the rest.
+
+name: iosxe-ospf-max-metric-router-lsa
+
+topology:
+  nodes:
+    r0:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r0.cfg
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r0:eth1", "r1:eth1"]
+    - endpoints: ["r0:eth2", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
