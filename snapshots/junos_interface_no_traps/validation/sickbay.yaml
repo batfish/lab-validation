@@ -1,0 +1,9 @@
+entries:
+  # batfish/batfish#5686: Batfish parses Junos `no-traps` and ignores it,
+  # and interfaceProperties has no property for SNMP link up/down traps.
+  # r1 sends none for ge-0/0/0 (`no-traps` on the port) and ge-0/0/1.0
+  # (`no-traps` on the unit), and Batfish cannot report either.
+  - hostname: r1
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5686

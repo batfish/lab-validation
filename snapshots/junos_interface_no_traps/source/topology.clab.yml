@@ -1,0 +1,24 @@
+# Junos `no-traps`: which interfaces the device sends link up/down SNMP
+# traps for. See README.md and batfish/batfish#5686.
+#
+#   r1 ge-0/0/0 -- r2 ge-0/0/0   `no-traps` on r1's port
+#   r1 ge-0/0/1 -- r2 ge-0/0/1   `no-traps` on r1's unit 0
+#   r1 ge-0/0/2 -- r2 ge-0/0/2   no trap statement (control)
+
+name: junos-interface-no-traps
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "r2:eth3"]
