@@ -1,0 +1,66 @@
+{
+    "tacacsServers": [
+        {
+            "serverInfo": {
+                "hostname": "10.0.0.10",
+                "authport": 49,
+                "vrf": "TACVRF"
+            },
+            "connectionOpens": 0,
+            "connectionCloses": 0,
+            "connectionDisconnects": 0,
+            "connectionFailures": 0,
+            "connectionTimeouts": 0,
+            "messagesSent": 0,
+            "messagesReceived": 0,
+            "receiveErrors": 0,
+            "receiveTimeouts": 0,
+            "sendTimeouts": 0,
+            "dnsErrors": 0,
+            "unknownMandatoryAttrIgnored": 0,
+            "unknownMandatoryAttrFailures": 0
+        },
+        {
+            "serverInfo": {
+                "hostname": "10.0.0.11",
+                "authport": 49
+            },
+            "connectionOpens": 0,
+            "connectionCloses": 0,
+            "connectionDisconnects": 0,
+            "connectionFailures": 0,
+            "connectionTimeouts": 0,
+            "messagesSent": 0,
+            "messagesReceived": 0,
+            "receiveErrors": 0,
+            "receiveTimeouts": 0,
+            "sendTimeouts": 0,
+            "dnsErrors": 0,
+            "unknownMandatoryAttrIgnored": 0,
+            "unknownMandatoryAttrFailures": 0
+        }
+    ],
+    "groups": {
+        "TAC": {
+            "serverGroup": "TACACS+",
+            "members": [
+                {
+                    "hostname": "10.0.0.10",
+                    "authport": 49,
+                    "vrf": "TACVRF"
+                },
+                {
+                    "hostname": "10.0.0.11",
+                    "authport": 49
+                },
+                {
+                    "hostname": "10.0.0.12",
+                    "authport": 49,
+                    "vrf": "TACVRF"
+                }
+            ]
+        }
+    },
+    "srcIntf": {},
+    "lastCounterClearTime": 0.0
+}

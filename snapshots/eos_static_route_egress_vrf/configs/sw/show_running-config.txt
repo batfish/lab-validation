@@ -1,0 +1,56 @@
+! Command: show running-config
+! device: sw (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$BGo/YH.ul5we63zT$OHUEF/a55tKVTXyK6c6H6DiM8DAhM0OsCNU5Hs79cZmr.yqVJWE5wAHqSuava9A3H0cqNVxw.8Idu2pEZWviz1
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname sw
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vrf instance A
+!
+vrf instance B
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   description to r Ethernet1
+   no switchport
+   vrf A
+   ip address 10.0.1.1/24
+!
+interface Ethernet2
+   description to r Ethernet2
+   no switchport
+   vrf B
+   ip address 10.0.2.1/24
+!
+interface Ethernet3
+   description to r Ethernet3
+   no switchport
+   vrf A
+   ip address 10.0.3.1/24
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+no ip routing
+ip routing vrf A
+ip routing vrf B
+!
+ip route vrf A 0.0.0.0/0 10.0.3.254
+ip route vrf A 10.9.0.0/24 egress-vrf B 10.0.2.2
+ip route vrf B 10.9.0.0/24 10.0.2.2
+!
+end

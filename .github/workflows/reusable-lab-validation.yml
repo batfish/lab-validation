@@ -45,7 +45,7 @@ jobs:
   discover-labs:
     runs-on: ubuntu-latest
     outputs:
-      labs: ${{ steps.discover.outputs.labs }}
+      shards: ${{ steps.discover.outputs.shards }}
     steps:
       - name: Checkout lab-validation
         uses: actions/checkout@v7
@@ -57,13 +57,15 @@ jobs:
         run: |
           if [ "${{ inputs.lab_filter }}" != "" ]; then
             # Apply filter pattern
-            labs=$(ls -1 snapshots/ | grep -E "${{ inputs.lab_filter }}" | jq -R -s -c 'split("\n")[:-1]')
+            labs=$(ls -1 snapshots/ | grep -E "${{ inputs.lab_filter }}")
           else
             # Find all directories in snapshots/
-            labs=$(ls -1 snapshots/ | jq -R -s -c 'split("\n")[:-1]')
+            labs=$(ls -1 snapshots/)
           fi
-          echo "labs=$labs" >> $GITHUB_OUTPUT
-          echo "Discovered labs: $labs"
+          # At most 10 lab jobs, so one run leaves runners for other runs.
+          shards=$(echo "$labs" | bash .github/scripts/shard-labs 10)
+          echo "shards=$shards" >> $GITHUB_OUTPUT
+          echo "Lab shards: $shards"
 
   # Build Batfish JAR once and cache it (only if not using Docker)
   build-batfish:
@@ -175,15 +177,17 @@ jobs:
           path: wheels/
           retention-days: 1
 
-  # Matrix job to run each lab in parallel
+  # Matrix job to run the shards of labs in parallel. The labs of a shard run
+  # one after another against the same Batfish service.
   lab-integration-test:
+    name: lab-integration-test (shard ${{ matrix.shard.index }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [discover-labs, build-batfish, build-python-wheels]
     if: always() # Run even if build-batfish was skipped (for Docker mode)
     strategy:
       matrix:
-        lab: ${{ fromJson(needs.discover-labs.outputs.labs) }}
+        shard: ${{ fromJson(needs.discover-labs.outputs.shards) }}
       fail-fast: false # Don't cancel other jobs if one fails
 
     steps:
@@ -250,10 +254,10 @@ jobs:
 
           bash lab-validation/.github/scripts/wait-for-batfish --pid "$!"
 
-      - name: Run lab integration test - ${{ matrix.lab }}
+      - name: Run lab integration tests
         working-directory: lab-validation
         run: |
-          python -m pytest lab_tests/test_labs.py -v --tb=short --labname=${{ matrix.lab }}
+          bash .github/scripts/run-lab-shard ${{ matrix.shard.labs }}
 
       - name: Show Batfish logs on failure
         if: failure()

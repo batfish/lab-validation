@@ -6,7 +6,8 @@ The main continuous integration workflow that runs on pull requests and pushes t
 
 - Code linting with pre-commit hooks
 - Unit tests with coverage reporting
-- Lab discovery and parallel integration testing
+- Lab discovery and integration testing, with the labs split across at most 10
+  parallel jobs
 - Batfish JAR building and caching
 
 ## daily-ci.yml

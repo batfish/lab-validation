@@ -1,0 +1,24 @@
+# One FortiGate (FortiOS 8.0.3). port2 and port3 are cabled to each other so
+# that both have link. port3's edit in the startup config ends with
+# `unset allowaccess`, an `unset` line inside a `config system interface`
+# edit (batfish/batfish#10693).
+#
+#   fgt port2 (10.0.0.1/24) ---- fgt port3 (10.0.1.1/24)
+#
+# The management address is pinned because the startup config, which is
+# what Batfish parses, repeats vrnetlab's management settings for port1.
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-interface-unset
+
+topology:
+  nodes:
+    fgt:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt.cfg
+      mgmt-ipv4: 172.20.20.2
+
+  links:
+    - endpoints: ["fgt:eth1", "fgt:eth2"]
+      mtu: 1500

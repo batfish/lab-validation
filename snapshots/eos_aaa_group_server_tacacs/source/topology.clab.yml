@@ -1,0 +1,15 @@
+# One Arista cEOS node with a TACACS+ server group (batfish/batfish#8156).
+#
+# r1 defines two TACACS+ hosts, 10.0.0.10 in VRF TACVRF and 10.0.0.11 in the
+# default VRF, and the group TAC lists them with `server <ip> [vrf <vrf>]`,
+# plus 10.0.0.12 in TACVRF, which has no `tacacs-server host` line.
+# No links: the lab records how EOS reads the configuration.
+
+name: eos-aaa-group-server-tacacs
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg

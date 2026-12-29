@@ -1,0 +1,12 @@
+# Preconditions for the EOS TACACS+ server group lab (batfish/batfish#8156).
+#
+# The lab has no links and no routing sessions. The loopbacks being up shows
+# that r1 has booted and applied its startup configuration, TACVRF included.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: Loopback0
+  - type: interface_up
+    node: r1
+    interface: Loopback1
