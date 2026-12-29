@@ -1,0 +1,69 @@
+! Command: show running-config
+! device: r1 (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$rzI0rad8bzwZDpSp$rrjpVsHyVeoSbe83a0Ag6tF3cyK9F4Um0DK7aTSNU.iAKpoGUAiy2ZrHXqjh50kwwU..DPT/0Fm1CW4ekFEye1
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname r1
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vlan 10
+!
+vrf instance TESUTO
+!
+aaa authorization exec default local
+!
+interface Port-Channel1
+   no switchport
+   ip address 10.0.1.0/31
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.0.0/31
+!
+interface Ethernet2
+   channel-group 1 mode active
+!
+interface Ethernet3
+   channel-group 1 mode active
+!
+interface Ethernet4
+   switchport access vlan 10
+!
+interface Loopback0
+   ip address 1.1.1.1/32
+!
+interface Management0
+   mtu 1360
+   vrf TESUTO
+   ip address 172.20.20.21/24
+   ipv6 address 3fff:172:20:20::2/64
+!
+interface Vlan10
+   ip address 10.0.10.1/24
+!
+ip routing
+no ip routing vrf TESUTO
+!
+router bgp 65001
+   router-id 1.1.1.1
+   neighbor 10.0.0.1 remote-as 65002
+   neighbor 10.0.1.1 remote-as 65002
+   neighbor 10.0.10.2 remote-as 65002
+   network 1.1.1.1/32
+!
+management ssh
+   vrf TESUTO
+      no shutdown
+!
+end
