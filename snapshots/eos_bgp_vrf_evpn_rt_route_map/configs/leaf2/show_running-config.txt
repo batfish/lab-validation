@@ -1,0 +1,120 @@
+! Command: show running-config
+! device: leaf2 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$b4oAs23q04PeNSmU$RGpEr7Gp4Dt0LcuU3qdN2JvXw7u2y3QnwLhwl5WF5NxuYn9Ou6TervfWTjbilkNPPyZMx3SeUWblzcJvSZAwY/
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname leaf2
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vrf instance BLUE
+!
+vrf instance GREEN
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.0.1/31
+!
+interface Loopback0
+   ip address 10.255.0.2/32
+!
+interface Loopback1
+   ip address 10.254.0.2/32
+!
+interface Loopback21
+   description BLUE: leaf1 imports through an undefined import map
+   vrf BLUE
+   ip address 10.21.2.2/32
+!
+interface Loopback32
+   description GREEN: exported through an undefined export map
+   vrf GREEN
+   ip address 10.32.2.2/32
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+interface Vxlan1
+   vxlan source-interface Loopback1
+   vxlan udp-port 4789
+   vxlan vrf BLUE vni 10010
+   vxlan vrf GREEN vni 10030
+!
+ip routing
+ip routing vrf BLUE
+ip routing vrf GREEN
+!
+ip prefix-list PL-10-14
+   seq 10 permit 10.14.1.1/32
+!
+ip prefix-list PL-10-15
+   seq 10 permit 10.15.1.1/32
+!
+ip prefix-list PL-10-31
+   seq 10 permit 10.31.1.1/32
+!
+ip prefix-list PL-UNDERLAY
+   seq 10 permit 10.254.0.0/16 ge 32
+   seq 20 permit 10.255.0.0/16 ge 32
+!
+route-map RM-EVPN-IMPORT-BLUE deny 10
+   match ip address prefix-list PL-10-14
+!
+route-map RM-EVPN-IMPORT-BLUE permit 20
+   match ip address prefix-list PL-10-15
+   set local-preference 200
+   set metric 215
+!
+route-map RM-EVPN-IMPORT-BLUE permit 30
+   match ip address prefix-list PL-10-31
+   set local-preference 300
+!
+route-map RM-EVPN-IMPORT-BLUE permit 40
+!
+route-map RM-UNDERLAY permit 10
+   match ip address prefix-list PL-UNDERLAY
+!
+router bgp 65102
+   router-id 10.255.0.2
+   no bgp default ipv4-unicast
+   neighbor 10.0.0.0 remote-as 65101
+   neighbor 10.255.0.1 remote-as 65101
+   neighbor 10.255.0.1 update-source Loopback0
+   neighbor 10.255.0.1 ebgp-multihop 3
+   neighbor 10.255.0.1 send-community
+   redistribute connected route-map RM-UNDERLAY
+   !
+   address-family evpn
+      neighbor 10.255.0.1 activate
+   !
+   address-family ipv4
+      neighbor 10.0.0.0 activate
+   !
+   vrf BLUE
+      rd 10.255.0.2:10
+      route-target import evpn 10:10
+      route-target export evpn 10:10
+      route-target import evpn route-map RM-EVPN-IMPORT-BLUE
+      redistribute connected
+   !
+   vrf GREEN
+      rd 10.255.0.2:30
+      route-target import evpn 30:30
+      route-target export evpn 30:30
+      route-target export evpn route-map RM-EVPN-EXPORT-GREEN-UNDEFINED
+      redistribute connected
+!
+end

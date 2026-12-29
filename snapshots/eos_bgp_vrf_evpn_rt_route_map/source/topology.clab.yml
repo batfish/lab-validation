@@ -1,0 +1,29 @@
+# Arista cEOS lab: `route-target import|export evpn route-map` under
+# `router bgp / vrf`. Two leaves exchange EVPN Type-5 routes for two VRFs.
+# See README.md for what each prefix tests.
+#
+#   leaf1 (AS 65101)                       leaf2 (AS 65102)
+#   Lo0 10.255.0.1 (EVPN peering)          Lo0 10.255.0.2 (EVPN peering)
+#   Lo1 10.254.0.1 (VTEP)                  Lo1 10.254.0.2 (VTEP)
+#   Et1 10.0.0.0/31  -------------------   Et1 10.0.0.1/31
+#
+#   vrf BLUE  L3VNI 10010, RT 10:10        vrf BLUE  L3VNI 10010, RT 10:10
+#   vrf GREEN L3VNI 10030, RT 30:30        vrf GREEN L3VNI 10030, RT 30:30
+#
+# Built with cEOS-lab 4.37.1F (arm64); other EOS labs here use 4.36.0.1F.
+
+name: eos-bgp-vrf-evpn-rt-route-map
+
+topology:
+  nodes:
+    leaf1:
+      kind: arista_ceos
+      image: ceoslab:4.37.1F
+      startup-config: configs/leaf1.cfg
+    leaf2:
+      kind: arista_ceos
+      image: ceoslab:4.37.1F
+      startup-config: configs/leaf2.cfg
+
+  links:
+    - endpoints: ["leaf1:eth1", "leaf2:eth1"]

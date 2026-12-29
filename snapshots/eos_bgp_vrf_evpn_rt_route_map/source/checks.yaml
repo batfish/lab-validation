@@ -1,0 +1,32 @@
+checks:
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.0.0.1
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.0.0.0
+  - type: route_exists
+    node: leaf1
+    table: default
+    prefix: 10.254.0.2/32
+  - type: route_exists
+    node: leaf2
+    table: default
+    prefix: 10.254.0.1/32
+  # Type-5 routes installed across the EVPN session, one per VRF and direction
+  - type: route_exists
+    node: leaf2
+    table: BLUE
+    prefix: 10.12.1.1/32
+  - type: route_exists
+    node: leaf2
+    table: GREEN
+    prefix: 10.31.1.1/32
+  - type: route_exists
+    node: leaf1
+    table: BLUE
+    prefix: 10.21.2.2/32
+  - type: route_exists
+    node: leaf1
+    table: GREEN
+    prefix: 10.32.2.2/32
