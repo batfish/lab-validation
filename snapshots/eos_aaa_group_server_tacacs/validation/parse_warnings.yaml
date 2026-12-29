@@ -1,0 +1,14 @@
+# Config lines r1 accepted that Batfish must recognize (batfish/batfish#8156).
+#
+# EOS accepts every `server <ip> [vrf <vrf>]` line under
+# `aaa group server tacacs+ TAC` and lists each as a member of the group in
+# `show tacacs | json`. test_recognized_lines fails if Batfish reports any of
+# them as unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "server 10.0.0.10 vrf TACVRF"
+  - host: r1
+    contains: "server 10.0.0.11"
+  - host: r1
+    contains: "server 10.0.0.12 vrf TACVRF"

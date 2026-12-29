@@ -1,0 +1,10 @@
+# batfish/batfish#8156: Batfish's EOS grammar accepts only one `server` line
+# under `aaa group server tacacs+`. r1's group TAC has three; EOS accepts all
+# three and lists them as members of TAC in `show tacacs | json`, but Batfish
+# reports `server 10.0.0.11` and `server 10.0.0.12 vrf TACVRF` as unrecognized
+# syntax.
+entries:
+  - hostname: r1
+    test_name: test_recognized_lines
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8156
