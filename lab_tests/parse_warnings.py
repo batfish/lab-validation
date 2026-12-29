@@ -37,3 +37,27 @@ def validate_parse_warnings(host: str, spec: dict, details: Sequence[str]) -> No
                 f"expected {len(expected)} red flag warnings for '{host}', "
                 f"got {list(details)}; unexpected: {unexpected}"
             )
+
+
+def validate_recognized_lines(
+    host: str, spec: dict, unrecognized: Sequence[str]
+) -> None:
+    """Assert that Batfish recognizes the config lines declared in parse_warnings.yaml.
+
+    Each ``expects_recognized`` entry names a host and text that a line of its
+    configuration contains. The device accepted the line (it is in the collected
+    running config), so Batfish must not report it as unrecognized syntax.
+    *unrecognized* is the text of each line Batfish reported unrecognized for the host.
+    """
+    flagged = [
+        line
+        for entry in spec.get("expects_recognized", [])
+        if entry["host"] == host
+        for line in unrecognized
+        if entry["contains"] in line
+    ]
+    if flagged:
+        raise ValidationError(
+            f"Batfish reports unrecognized syntax for '{host}' on lines the device "
+            f"accepted: {flagged}"
+        )

@@ -26,7 +26,11 @@ from lab_tests.bf_getters import (
     get_vni_backed_ifaces,
 )
 from lab_tests.lab_getters import get_host_nos, snapshot_path
-from lab_tests.parse_warnings import validate_parse_warnings
+from lab_tests.parse_warnings import (
+    validate_parse_warnings,
+    validate_recognized_lines,
+)
+from lab_tests.tacacs import device_tacacs_servers
 from lab_validation.validators import (
     A10AcosValidator,
     AoscxValidator,
@@ -210,6 +214,7 @@ def node_properties(bf, snapshot) -> pd.DataFrame:
     """
     props = {
         "Configuration_Format",
+        "TACACS_Servers",
     }
     return (
         bf.q.nodeProperties(properties=",".join(props), question_name="nodep")
@@ -687,6 +692,81 @@ def test_parse_warnings(
         parse_warning_spec or {},
         host_redflag_details.get(hostname, []),
     )
+
+
+@pytest.fixture(scope="module")
+def host_unrecognized_lines(bf: Session, snapshot: str) -> dict[str, list[str]]:
+    """Map hostname to the text of each config line Batfish reports as unrecognized."""
+    bf.set_snapshot(snapshot)
+    issues = bf.q.initIssues().answer().frame()
+    rows = issues[
+        (issues["Type"] == "Parse warning")
+        & (issues["Details"] == "This syntax is unrecognized")
+    ]
+    result: dict[str, list[str]] = {}
+    for _, row in rows.iterrows():
+        for file_lines in row.get("Source_Lines") or []:
+            filename = (
+                file_lines.filename
+                if hasattr(file_lines, "filename")
+                else str(file_lines)
+            )
+            parts = filename.split("/")
+            if len(parts) >= 2 and parts[0] == "configs":
+                result.setdefault(parts[1], []).append(str(row["Line_Text"]))
+    return result
+
+
+def test_recognized_lines(
+    hostname: str,
+    vendor: Vendor,
+    parse_warning_spec: dict | None,
+    host_unrecognized_lines: dict[str, list[str]],
+) -> None:
+    """Assert that Batfish recognizes the lines listed in parse_warnings.yaml.
+
+    ``expects_recognized`` entries name a host and text of a config line the
+    device accepted; the test fails if Batfish reports that line unrecognized.
+    """
+    entries = [
+        e
+        for e in (parse_warning_spec or {}).get("expects_recognized", [])
+        if e["host"] == hostname
+    ]
+    if not entries:
+        pytest.skip(f"no expects_recognized entries for {hostname}")
+    validate_recognized_lines(
+        hostname,
+        parse_warning_spec or {},
+        host_unrecognized_lines.get(hostname, []),
+    )
+
+
+def test_tacacs_servers(
+    hostname: str,
+    vendor: Vendor,
+    node_properties: pd.DataFrame,
+    pytestconfig: Config,
+) -> None:
+    """Compare the device's TACACS+ servers with Batfish's TACACS_Servers.
+
+    Runs for Arista nodes whose `show tacacs | json` was collected.
+    """
+    if vendor is not Vendor.ARISTA:
+        pytest.skip(f"TACACS+ servers are not collected for {vendor}")
+    lab = pytestconfig.getoption(LAB_NAME_CONFIG_OPTION)
+    device = device_tacacs_servers(snapshot_path(lab) / "show" / hostname)
+    if device is None:
+        pytest.skip(f"show tacacs | json was not collected for {hostname}")
+    rows = node_properties[node_properties.Node == hostname.lower()]
+    if rows.empty:
+        raise ValidationError(f"Host {hostname} is not available in batfish")
+    batfish = set(rows.iloc[0].TACACS_Servers or [])
+    if device != batfish:
+        raise ValidationError(
+            f"TACACS+ servers for {hostname}: device {sorted(device)}, "
+            f"Batfish {sorted(batfish)}"
+        )
 
 
 # TODO: Re-enable when reachability verification logic is ported from Batfish
