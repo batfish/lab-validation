@@ -1,0 +1,54 @@
+! Command: show running-config
+! device: h2 (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$W/L8/A7iyOLYVeYW$LtfNMvYK2g8WFPLIByqQu78SQ3aTsauYZhq5VInBxhm1mIUHO5oEEcLF.D0twwBxoo4.0BbMv5RzJF22GDwFR0
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname h2
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   description to sw Ethernet2 (VLAN 10)
+   no switchport
+   ip address 10.0.1.3/24
+!
+interface Ethernet2
+   description to sw Ethernet3
+   no switchport
+   ip address 10.0.3.2/24
+!
+interface Loopback1
+   ip address 10.9.9.9/32
+!
+interface Loopback2
+   ip address 10.8.8.8/32
+!
+interface Management0
+   ip address 172.20.20.2/24
+   ipv6 address 3fff:172:20:20::2/64
+!
+ip routing
+!
+ip route 192.0.2.0/24 Null0
+!
+router bgp 65000
+   router-id 10.9.9.9
+   neighbor 10.0.1.2 remote-as 65000
+   neighbor 10.0.1.2 update-source Loopback1
+   neighbor 10.0.1.4 remote-as 65000
+   neighbor 10.0.1.4 update-source Loopback2
+   network 192.0.2.0/24
+!
+end

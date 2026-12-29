@@ -1,0 +1,43 @@
+# Preconditions for the EOS local-proxy-ARP lab. The h1-10.8.8.8 session
+# (h2's 10.0.1.4 neighbor) stays down on the device by design: sw routes
+# 10.8.8.8 out Ethernet3, not back out Vlan10, so it does not answer h1's
+# ARP for it. That session has no check here (see README.md).
+checks:
+  - type: interface_up
+    node: sw
+    interface: Vlan10
+    description: sw SVI with ip local-proxy-arp
+  - type: interface_up
+    node: sw
+    interface: Ethernet3
+    description: sw routed link to h2
+  - type: route_next_hops
+    node: sw
+    table: default
+    prefix: 10.9.9.9/32
+    next_hops: ["10.0.1.3"]
+    description: sw routes h2 Loopback1 back out Vlan10
+  - type: route_next_hops
+    node: sw
+    table: default
+    prefix: 10.8.8.8/32
+    next_hops: ["10.0.3.2"]
+    description: sw routes h2 Loopback2 out Ethernet3
+  - type: bgp_peer_established
+    node: h1
+    neighbor: 10.9.9.9
+    description: h1 iBGP to h2 Loopback1, through sw's local proxy ARP
+  - type: bgp_peer_established
+    node: h2
+    neighbor: 10.0.1.2
+    description: h2 iBGP to h1 from Loopback1
+  - type: route_exists
+    node: h1
+    table: default
+    prefix: 192.0.2.0/24
+    description: h1 learned h2 prefix over the 10.9.9.9 session
+  - type: route_exists
+    node: h2
+    table: default
+    prefix: 198.51.100.0/24
+    description: h2 learned h1 prefix over the 10.0.1.2 session
