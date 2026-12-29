@@ -1,0 +1,18 @@
+entries:
+  # NX-OS 10.3 gives the only user VRF, TENANT, VRF ID 4: the built-in VRF
+  # egress-loadbalance-resolution- holds ID 3 (show/<node>/show_vrf.txt). Its
+  # "rd auto" is <router-id>:4, and each Type 5 route is listed under 1.1.1.1:4
+  # or 2.2.2.2:4 (show/<node>/show_bgp_l2vpn_evpn.txt). Batfish numbers user
+  # VRFs from 3 and gives the same routes RD 1.1.1.1:3 and 2.2.2.2:3, so no
+  # route matches.
+  - hostname: nx1|nx2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10740
+  # "show nve vni" lists L3 VNI 50999 of VRF TENANT as Up. Batfish has the
+  # VNI (VRF TENANT routes resolve via "vni 50999 vtep <ip>"), but its
+  # vxlanVniProperties question reports only L2 VNIs.
+  - hostname: nx1|nx2
+    test_name: test_vxlan_l3_vnis
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10773
