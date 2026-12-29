@@ -1,0 +1,14 @@
+# Junos `from instance master` in an instance-import policy (batfish/batfish#6398).
+#
+# Single vJunos-router node, no links. Static discard routes in the master
+# instance are leaked into the RED virtual-router by an instance-import
+# policy whose term matches `from instance master`.
+
+name: instance-import-master
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
