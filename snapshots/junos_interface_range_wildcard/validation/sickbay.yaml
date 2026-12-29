@@ -1,19 +1,4 @@
 entries:
-  # batfish/batfish#4849: Batfish drops an interface-range member with '*'
-  # in it ("Use of '*' as fpc or pic or port is not currently supported")
-  # and applies none of the range's settings through it. Junos applies the
-  # range's description to every port the member matches: r1 ge-0/0/0,
-  # ge-0/0/1 and ge-0/0/3 report "from-range" (member ge-*/0/*), r2
-  # ge-0/0/1 reports "fpc-wildcard" (member ge-*/0/1). Batfish reports no
-  # description on them.
-  - hostname: r1
-    test_name: test_interface_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/4849
-  - hostname: r2
-    test_name: test_interface_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/4849
   # r1 configures ge-5/0/0 unit 0 with 10.5.0.1/24, and the device has no
   # ge-5/0/0 (show interfaces lists ge-0/0/0 to ge-0/0/11 only), so it
   # installs no route for it. Batfish installs the connected and local
