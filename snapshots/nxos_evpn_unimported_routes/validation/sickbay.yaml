@@ -1,0 +1,19 @@
+entries:
+  # Each VTEP sends the other its EVPN Type 3 (IMET) route. The route's only
+  # route target (65000:5010 from nx1, 65000:5020 from nx2) matches no VNI on
+  # the receiver, and NX-OS drops it: each node's "show bgp l2vpn evpn" lists
+  # only its own IMET route. Batfish keeps the received route in the EVPN RIB.
+  - hostname: nx1|nx2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10699
+  # NX-OS floods each VNI to no VTEP: the other VTEP has no route for it.
+  # Batfish adds the VTEP of every EVPN Type 3 route in its EVPN RIB to the
+  # flood list of every L2 VNI, whatever the route's VNI or route targets
+  # (batfish/batfish#10737).
+  # Here those are the routes NX-OS drops (batfish/batfish#10699), so dropping
+  # them would also turn this test green.
+  - hostname: nx1|nx2
+    test_name: test_vxlan_vni_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10737
