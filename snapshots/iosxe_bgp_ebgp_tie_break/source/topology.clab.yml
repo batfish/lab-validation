@@ -1,0 +1,36 @@
+# One Cisco CSR1000v (r1, AS 65001) with two FRR eBGP neighbors in
+# different ASes, e1 (AS 65002) and e2 (AS 65003). Both originate
+# 203.0.113.0/24 with the same attributes, so r1's choice between the two
+# paths is made by the eBGP tie-breakers (see README.md).
+#
+#   r1 Gi2 -- e1 eth1   10.0.1.0/30   eBGP
+#   r1 Gi3 -- e2 eth1   10.0.2.0/30   eBGP
+#
+# Links use MTU 1500, the CSR1000v interfaces' default.
+
+name: iosxe-bgp-ebgp-tie-break
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    e1:
+      kind: frr
+      startup-config: configs/e1.conf
+    e2:
+      kind: frr
+      startup-config: configs/e2.conf
+
+  links:
+    - endpoints: ["r1:eth1", "e1:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth2", "e2:eth1"]
+      mtu: 1500

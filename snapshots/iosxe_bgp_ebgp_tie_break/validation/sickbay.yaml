@@ -1,0 +1,17 @@
+entries:
+  # r1 runs `bgp bestpath compare-routerid` and has two eBGP paths for
+  # 203.0.113.0/24 that tie on every attribute, from neighbor ASes 65002 (e1,
+  # router ID 10.255.0.12) and 65003 (e2, router ID 10.255.0.3). IOS-XE
+  # selects e2, the lower router ID, next hop 10.0.2.2. Batfish selects e1,
+  # next hop 10.0.1.2: its best-path comparison returns "worse" for both
+  # paths when their AS paths differ (the multipath AS-path check, applied
+  # even with one path allowed; see also batfish/batfish#10536), so it keeps
+  # the path it merged first and never compares router IDs.
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6069
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6069
