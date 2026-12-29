@@ -389,7 +389,9 @@ class IosValidator(VendorValidator):
             return []
 
         # IOS does not provide granular(IBGP/EBGP) info. IOS will only show `bgp`, while Batfish will say IBGP.
-        if ios_protocol == "bgp" and batfish_protocol in {"ibgp", "bgp"}:
+        # IOS also shows a BGP aggregate (`aggregate-address`) as `B`, while Batfish
+        # labels it `aggregate`.
+        if ios_protocol == "bgp" and batfish_protocol in {"ibgp", "bgp", "aggregate"}:
             return []
 
         # Both IOS and Batfish model OSPF subtype. So if they disagree, return 1.
