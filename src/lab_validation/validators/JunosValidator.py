@@ -18,6 +18,10 @@ from pybatfish.datamodel.route import (
 from lab_validation.parsers.junos.commands.bgp_routes import (
     parse_show_route_protocol_bgp_display_json,
 )
+from lab_validation.parsers.junos.commands.filters import (
+    JunosAppliedFilter,
+    parse_show_interfaces_filters_json,
+)
 from lab_validation.parsers.junos.commands.interfaces import parse_show_interfaces_json
 from lab_validation.parsers.junos.commands.isis import (
     JunosIsisInterfaceLevel,
@@ -51,9 +55,16 @@ from lab_validation.validators.batfish_models.runtime_data import (
     InterfaceRuntimeData,
     NodeRuntimeData,
 )
+from lab_validation.validators.batfish_models.unused_structures import (
+    UnusedStructure,
+)
 
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
+
+# Batfish's JuniperStructureType names for firewall filters.
+_FIREWALL_FILTER = "firewall filter"
+_FIREWALL_INET6_FILTER = "firewall family inet6 filter"
 
 # A ge/xe/et port, optionally channelized.
 _PHYSICAL_PORT = re.compile(r"(?:ge|xe|et)-\d+/\d+/\d+(?::\d+)?")
@@ -68,6 +79,7 @@ class JunosValidator(VendorValidator):
         "show_spanning-tree_interface_detail_|_display_json.txt"
     )
     SHOW_ISIS_INTERFACE_FILENAME = "show_isis_interface_detail_|_display_json.txt"
+    SHOW_INTERFACES_FILTERS_FILENAME = "show_interfaces_filters_|_display_json.txt"
 
     def __init__(self, device_path: PathLike) -> None:
         self.device_path: PathLike = device_path
@@ -218,6 +230,43 @@ class JunosValidator(VendorValidator):
                     )
                 }
         return diffs
+
+    def validate_unused_structures(
+        self, structures: Sequence[UnusedStructure]
+    ) -> dict[Any, Any] | None:
+        """Fails each firewall filter Batfish reports unused that
+        `show interfaces filters` shows a logical interface applying."""
+        filters_path = path.join(
+            self.device_path, JunosValidator.SHOW_INTERFACES_FILTERS_FILENAME
+        )
+        if not path.isfile(filters_path):
+            return None
+        with open(filters_path) as fp:
+            applied = parse_show_interfaces_filters_json(fp.read())
+        return JunosValidator._compare_unused_filters(applied, structures)
+
+    @staticmethod
+    def _compare_unused_filters(
+        applied: Sequence[JunosAppliedFilter],
+        structures: Sequence[UnusedStructure],
+    ) -> dict[str, list[str]]:
+        # Batfish defines a filter under "firewall family inet6" as
+        # FIREWALL_INET6_FILTER and one of any other family as FIREWALL_FILTER.
+        by_type: dict[tuple[str, str], list[JunosAppliedFilter]] = {}
+        for f in applied:
+            struct_type = (
+                _FIREWALL_INET6_FILTER if f.family == "inet6" else _FIREWALL_FILTER
+            )
+            by_type.setdefault((struct_type, f.name), []).append(f)
+        failures: dict[str, list[str]] = {}
+        for struct in structures:
+            for f in by_type.get((struct.struct_type, struct.struct_name), []):
+                failures.setdefault(struct.struct_name, []).append(
+                    f"Batfish: unused {struct.struct_type}, "
+                    f"Junos: applied to {f.interface} family {f.family} "
+                    f"({f.direction})"
+                )
+        return failures
 
     def validate_isis_interface_timers(
         self, levels: Sequence[IsisInterfaceLevelTimers]
