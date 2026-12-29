@@ -26,3 +26,6 @@ class SrosInterface:
     if_index: int | None = None
     # Operational IP MTU (oper-ip-mtu).
     mtu: int | None = None
+    # "address/length", known only for an interface read from `show router
+    # interface`.
+    prefix: str | None = None

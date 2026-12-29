@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run the lab tests for each lab named in the arguments against the running
+# Batfish service. Every lab runs even after one fails.
+
+set -u
+
+if [[ $# -eq 0 ]]; then
+  echo "No labs to run" >&2
+  exit 2
+fi
+
+failed=()
+for lab in "$@"; do
+  echo "::group::$lab"
+  python -m pytest lab_tests/test_labs.py -v --tb=short --labname="$lab" ||
+    failed+=("$lab")
+  echo "::endgroup::"
+done
+
+# The log groups above are collapsed, so name the failures outside of them.
+for lab in "${failed[@]}"; do
+  echo "::error::Lab $lab failed"
+done
+
+[[ ${#failed[@]} -eq 0 ]]
