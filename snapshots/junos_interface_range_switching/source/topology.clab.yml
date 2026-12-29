@@ -1,0 +1,24 @@
+# Junos interface-range: whether a member port takes the range's
+# switching settings (batfish/batfish#5869). See README.md.
+#
+#   r1 ge-0/0/0 -- r2 ge-0/0/0   VLAN 10; r1 side from interface-range ACCESS_V10
+#   r1 ge-0/0/1 -- r2 ge-0/0/1   VLAN 20; r1 side from apply-groups on interface-range ACCESS_V20
+#   r1 ge-0/0/2 -- r2 ge-0/0/2   VLAN 30; configured on the port on both ends (control)
+
+name: junos-interface-range-switching
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "r2:eth3"]
