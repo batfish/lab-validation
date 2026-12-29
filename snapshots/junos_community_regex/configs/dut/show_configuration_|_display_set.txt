@@ -1,0 +1,123 @@
+set version 25.4R1.12
+set system host-name dut
+set system root-authentication encrypted-password "$6$AD.xjoLQ$cSqG4ceZoc1GMtYLqhqnScSzm0eMraTnE0pNVaqO/ghG6g6jABQG3m3AsG5wRBlYE.JXDSVejOJ34sdt1EUUw1"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$jbN/OI2t$nKU/OEN8yrqbASusrMZFKe23EWRDxHgCc6pF1.lqMrAXrEmXDtEZ6bJLCxKSB.W3gB7HILXf6HPwoMZRE0HDG/"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 description "link to sender"
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.1/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet address 2.2.2.2/32
+set policy-options policy-statement DELETE-BY-REGEX term RE-1 from route-filter 10.1.1.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-1 then community delete RE-1
+set policy-options policy-statement DELETE-BY-REGEX term RE-1 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-2 from route-filter 10.1.2.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-2 then community delete RE-2
+set policy-options policy-statement DELETE-BY-REGEX term RE-2 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-3 from route-filter 10.1.3.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-3 then community delete RE-3
+set policy-options policy-statement DELETE-BY-REGEX term RE-3 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-4 from route-filter 10.1.4.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-4 then community delete RE-4
+set policy-options policy-statement DELETE-BY-REGEX term RE-4 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-5 from route-filter 10.1.5.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-5 then community delete RE-5
+set policy-options policy-statement DELETE-BY-REGEX term RE-5 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-6 from route-filter 10.1.6.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-6 then community delete RE-6
+set policy-options policy-statement DELETE-BY-REGEX term RE-6 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-7 from route-filter 10.1.7.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-7 then community delete RE-7
+set policy-options policy-statement DELETE-BY-REGEX term RE-7 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-8 from route-filter 10.1.8.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-8 then community delete RE-8
+set policy-options policy-statement DELETE-BY-REGEX term RE-8 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-9 from route-filter 10.1.9.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-9 then community delete RE-9
+set policy-options policy-statement DELETE-BY-REGEX term RE-9 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-10 from route-filter 10.1.10.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-10 then community delete RE-10
+set policy-options policy-statement DELETE-BY-REGEX term RE-10 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-11 from route-filter 10.1.11.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-11 then community delete RE-11
+set policy-options policy-statement DELETE-BY-REGEX term RE-11 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-12 from route-filter 10.1.12.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-12 then community delete RE-12
+set policy-options policy-statement DELETE-BY-REGEX term RE-12 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-13 from route-filter 10.1.13.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-13 then community delete RE-13
+set policy-options policy-statement DELETE-BY-REGEX term RE-13 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-14 from route-filter 10.1.14.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-14 then community delete RE-14
+set policy-options policy-statement DELETE-BY-REGEX term RE-14 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-15 from route-filter 10.1.15.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-15 then community delete RE-15
+set policy-options policy-statement DELETE-BY-REGEX term RE-15 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-16 from route-filter 10.1.16.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-16 then community delete RE-16
+set policy-options policy-statement DELETE-BY-REGEX term RE-16 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-17 from route-filter 10.1.17.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-17 then community delete RE-17
+set policy-options policy-statement DELETE-BY-REGEX term RE-17 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-18 from route-filter 10.1.18.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-18 then community delete RE-18
+set policy-options policy-statement DELETE-BY-REGEX term RE-18 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-19 from route-filter 10.1.19.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-19 then community delete RE-19
+set policy-options policy-statement DELETE-BY-REGEX term RE-19 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-20 from route-filter 10.1.20.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-20 then community delete RE-20
+set policy-options policy-statement DELETE-BY-REGEX term RE-20 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-21 from route-filter 10.1.21.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-21 then community delete RE-21
+set policy-options policy-statement DELETE-BY-REGEX term RE-21 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-22 from route-filter 10.1.22.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-22 then community delete RE-22
+set policy-options policy-statement DELETE-BY-REGEX term RE-22 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-23 from route-filter 10.1.23.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-23 then community delete RE-23
+set policy-options policy-statement DELETE-BY-REGEX term RE-23 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-24 from route-filter 10.1.24.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-24 then community delete RE-24
+set policy-options policy-statement DELETE-BY-REGEX term RE-24 then accept
+set policy-options policy-statement DELETE-BY-REGEX term RE-25 from route-filter 10.1.25.0/24 exact
+set policy-options policy-statement DELETE-BY-REGEX term RE-25 then community delete RE-25
+set policy-options policy-statement DELETE-BY-REGEX term RE-25 then accept
+set policy-options policy-statement DELETE-BY-REGEX term OTHERS then accept
+set policy-options community RE-1 members "^65001:100$"
+set policy-options community RE-10 members *:10
+set policy-options community RE-11 members 65001:*0
+set policy-options community RE-12 members *:*
+set policy-options community RE-13 members "^65001:10{2}$"
+set policy-options community RE-14 members "^65001:(10){2}$"
+set policy-options community RE-15 members "65001:10{2}"
+set policy-options community RE-16 members "^65001:10{2,}$"
+set policy-options community RE-17 members "65001:1[0-9]{3}"
+set policy-options community RE-18 members 65001:10+
+set policy-options community RE-19 members 65001_100
+set policy-options community RE-2 members 65001:10.
+set policy-options community RE-20 members _100
+set policy-options community RE-21 members .*
+set policy-options community RE-22 members 65001:
+set policy-options community RE-23 members :100
+set policy-options community RE-24 members "65001:100|1:1"
+set policy-options community RE-25 members "[0-9]:100"
+set policy-options community RE-3 members 5001:10.
+set policy-options community RE-4 members 1:1.*
+set policy-options community RE-5 members "^[0-9]+:1$"
+set policy-options community RE-6 members "^65001:1001?$"
+set policy-options community RE-7 members 65001:*
+set policy-options community RE-8 members *:100
+set policy-options community RE-9 members .*:100
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 2.2.2.2
+set routing-options autonomous-system 65002
+set protocols bgp group FROM-SENDER type external
+set protocols bgp group FROM-SENDER peer-as 65001
+set protocols bgp group FROM-SENDER neighbor 10.0.12.0 import DELETE-BY-REGEX
