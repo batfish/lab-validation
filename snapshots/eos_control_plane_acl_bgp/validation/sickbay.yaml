@@ -1,0 +1,27 @@
+# batfish/batfish#10721: Batfish does not parse `system control-plane` /
+# `ip access-group CPP-BGP in` and does not apply an EOS control-plane ACL to
+# BGP. On the device CPP-BGP denies session B (10.0.0.2 <-> 10.0.0.3), which
+# stays in Connect, so neither router learns the other's Loopback1 route.
+# Batfish brings session B up and installs 11.11.11.11/32 on r2 and
+# 22.22.22.22/32 on r1.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10721
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10721
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10721
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10721
+  - hostname: r2
+    test_name: test_recognized_lines
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10721
