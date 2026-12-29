@@ -1,0 +1,23 @@
+# Cisco IOS-XE (CSR1000v) EIGRP adjacency over a GRE tunnel, for
+# batfish/batfish#4090. See README.md.
+#
+#   r1 Gi2 -- r2 Gi2   10.0.12.0/24   underlay, not in EIGRP
+#   r1 Tunnel1 -- r2 Tunnel1   10.1.1.0/24   GRE over Gi2, EIGRP AS 1
+#
+#   r1 Loopback0 10.255.0.1/32   r2 Loopback0 10.255.0.2/32   (EIGRP AS 1)
+
+name: iosxe-eigrp-gre-tunnel
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
