@@ -22,6 +22,8 @@ class AristaIpRoute:
     preference: int | None = attr.ib(converter=optional_int_converter)
     next_hop_int: str | None
     metric: int | None = attr.ib(converter=optional_int_converter)
+    # The VRF of an inter-VRF route's next hop
+    egress_vrf: str | None = None
 
 
 @attr.s(frozen=True, auto_attribs=True, kw_only=True)

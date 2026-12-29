@@ -9,6 +9,7 @@ from pybatfish.datamodel import (
     NextHopDiscard,
     NextHopInterface,
     NextHopIp,
+    NextHopVrf,
     NextHopVtep,
 )
 
@@ -307,6 +308,11 @@ class AristaValidator(VendorValidator):
             ):
                 cost.append(("nhip", 1.0))
             return cost
+
+        if isinstance(next_hop, NextHopVrf):
+            if arista_route.egress_vrf != next_hop.vrf:
+                return [("next_hop_vrf", 5.0)]
+            return []
 
         raise ValueError("Unsupported next hop " + repr(next_hop))
 
