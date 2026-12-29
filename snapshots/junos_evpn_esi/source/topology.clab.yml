@@ -1,0 +1,43 @@
+# EVPN multihoming lab: an Ethernet segment identifier (ESI) on ae interfaces
+#
+# Topology:
+#
+#   pe1 (AS 65000) ---[ge-0/0/0 <-> ge-0/0/0]--- pe2 (AS 65000)
+#     lo0 10.255.0.1/32   core link 10.0.12.0/31   lo0 10.255.0.2/32
+#     |  ge-0/0/1 in ae0                            |  ge-0/0/1 in ae0
+#     |  esi 00:11:22:33:44:55:66:77:88:99          |  same ESI, all-active
+#     |                                             |
+#     +--- ge-0/0/0 ----- ce1 ae0 ----- ge-0/0/1 ---+
+#                    (one LACP bundle to both PEs)
+#
+# pe1 and pe2 run iBGP with family evpn signaling, MPLS and LDP over the core
+# link, and an EVPN instance (instance-type evpn) for VLAN 100 on ae0.100.
+# Both PEs put ae0 in the same Ethernet segment, so each advertises EVPN
+# Ethernet A-D (type 1) and Ethernet segment (type 4) routes for it.
+#
+# Interface mapping: containerlab ethN+1 = Junos ge-0/0/N
+
+name: evpn-esi
+
+topology:
+  nodes:
+    pe1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/pe1.cfg
+    pe2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/pe2.cfg
+    ce1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/ce1.cfg
+
+  links:
+    # pe1 ge-0/0/0 (eth1) <-> pe2 ge-0/0/0 (eth1): core link
+    - endpoints: ["pe1:eth1", "pe2:eth1"]
+    # pe1 ge-0/0/1 (eth2) <-> ce1 ge-0/0/0 (eth1): ae0 member on both ends
+    - endpoints: ["pe1:eth2", "ce1:eth1"]
+    # pe2 ge-0/0/1 (eth2) <-> ce1 ge-0/0/1 (eth2): ae0 member on both ends
+    - endpoints: ["pe2:eth2", "ce1:eth2"]

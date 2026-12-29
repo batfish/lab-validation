@@ -1,0 +1,35 @@
+# Preconditions for the EVPN ESI lab (batfish/batfish#6303).
+# Run after the nodes boot, before collection:
+#   lab_builder validate topology.clab.yml --checks checks.yaml
+
+checks:
+  # The LACP bundle that forms the Ethernet segment must be up on all ends.
+  - type: interface_up
+    node: pe1
+    interface: ae0
+    description: "pe1 ae0 (ESI 00:11:22:33:44:55:66:77:88:99) up"
+  - type: interface_up
+    node: pe2
+    interface: ae0
+    description: "pe2 ae0 (ESI 00:11:22:33:44:55:66:77:88:99) up"
+  - type: interface_up
+    node: ce1
+    interface: ae0
+    description: "ce1 ae0 bundled to both PEs"
+
+  # The iBGP EVPN session between the PEs.
+  - type: bgp_peer_established
+    node: pe1
+    neighbor: 10.255.0.2
+    description: "pe1 <-> pe2 EVPN session"
+  - type: bgp_peer_established
+    node: pe2
+    neighbor: 10.255.0.1
+    description: "pe2 <-> pe1 EVPN session"
+
+  # The type 1 and type 4 routes the lab is about (each PE receives the
+  # other's for ESI 00:11:22:33:44:55:66:77:88:99) are not checked here:
+  # route_exists runs `show route table <table> <prefix> exact`, and Junos
+  # does not accept an EVPN NLRI as <prefix>. They are in bgp.evpn.0 within
+  # seconds of the session above coming up, and test_evpn_rib_routes reads
+  # them from the collected `show route | display json`.
