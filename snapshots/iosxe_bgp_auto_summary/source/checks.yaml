@@ -1,0 +1,39 @@
+# Preconditions for iosxe_bgp_auto_summary.
+#
+# The routes the devices must not originate cannot be checked: there is no
+# check type for an absent route. The collected show ip bgp all and show ip
+# route record them (see README.md): 172.16.1.0/24 and 198.51.100.0/24 are
+# in neither router's BGP table.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 link to r1 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 192.0.2.1
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 192.0.2.0
+    description: r2 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 203.0.113.0/24
+    description: r1 learned r2's exact-match network 203.0.113.0/24
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.0.2.0/24
+    description: r2 learned 192.0.2.0/24, which r1 originates under auto-summary from its connected 192.0.2.0/31
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.0.0/8
+    description: r2 learned 10.0.0.0/8, which r1 originates under auto-summary from its connected 10.1.1.1/32

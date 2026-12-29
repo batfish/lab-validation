@@ -1,0 +1,28 @@
+# Two-router Cisco IOS-XE (CSR1000v) lab for BGP `auto-summary` with
+# classful `network` statements (batfish/batfish#6072).
+#
+# Topology:
+#   r1 ---[Gi2]-------------[Gi2]--- r2
+#   192.0.2.0/31          192.0.2.1/31
+#   AS 65001                AS 65002
+#   auto-summary            no auto-summary
+#
+# r1 originates classful networks of which only a subnet is in its RIB.
+# r2 originates one exact-match network and one classful network of which
+# only a subnet is in its RIB, without auto-summary.
+
+name: iosxe-bgp-auto-summary
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

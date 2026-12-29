@@ -1,0 +1,20 @@
+# batfish/batfish#6072: r1 has `auto-summary` under BGP and the classful
+# statements `network 192.0.2.0` and `network 10.0.0.0`, with only the
+# subnets 192.0.2.0/31 and 10.1.1.1/32 in its routing table. The device
+# originates 192.0.2.0/24 and 10.0.0.0/8 and r2 installs both. Batfish
+# ignores `auto-summary` and originates a network statement only on an
+# exact match, so it has neither route in r1's or r2's BGP RIB nor in r2's
+# main RIB.
+entries:
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6072
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6072
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6072
