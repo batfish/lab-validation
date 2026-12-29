@@ -1,0 +1,9 @@
+entries:
+  # NX-OS runs Ethernet1/1 (spanning-tree port type edge) and Ethernet1/2
+  # (port type edge trunk) as edge ports; Batfish ignores spanning-tree
+  # interface configuration on NX-OS and reports Spanning_Tree_Portfast
+  # false for both.
+  - hostname: sw1
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5632

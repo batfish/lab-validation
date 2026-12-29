@@ -1,0 +1,41 @@
+# Spanning-tree port types on Cisco NX-OS (batfish/batfish#5632).
+#
+# sw1 (Cisco NX-OS (N9Kv)) is the switch under test. Each of its four
+# switchports has a different `spanning-tree port type`. h1 (FRR) is a
+# host on the other end of each link: it sends no BPDUs, so the ports
+# keep the type they are configured with.
+#
+#   sw1 Ethernet1/1 (access, port type edge)       --- h1 eth1
+#   sw1 Ethernet1/2 (trunk,  port type edge trunk) --- h1 eth2
+#   sw1 Ethernet1/3 (access, port type network)    --- h1 eth3
+#   sw1 Ethernet1/4 (access, port type normal)     --- h1 eth4
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: nxos-stp-port-type
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - staticd
+
+  nodes:
+    sw1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/sw1.cfg
+    h1:
+      kind: frr
+      startup-config: configs/h1.conf
+
+  links:
+    - endpoints: ["sw1:eth1", "h1:eth1"]
+      mtu: 1500
+    - endpoints: ["sw1:eth2", "h1:eth2"]
+      mtu: 1500
+    - endpoints: ["sw1:eth3", "h1:eth3"]
+      mtu: 1500
+    - endpoints: ["sw1:eth4", "h1:eth4"]
+      mtu: 1500
