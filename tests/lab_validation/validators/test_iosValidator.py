@@ -468,6 +468,9 @@ def test_compute_protocol_cost() -> None:
     result = IosValidator.compute_protocol_cost("bgp", "ibgp")
     assert result == []
 
+    result = IosValidator.compute_protocol_cost("bgp", "aggregate")
+    assert result == []
+
     result = IosValidator.compute_protocol_cost("ospf", "ospfE1")
     assert result == [("protocol", 1.0)]
 
