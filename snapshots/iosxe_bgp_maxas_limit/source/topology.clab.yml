@@ -1,0 +1,25 @@
+# Two-router Cisco IOS-XE (CSR1000v) lab for `bgp maxas-limit`.
+#
+# Topology:
+#   r1 ---[Gi2]---[Gi2]--- r2
+#   10.0.12.1/24   10.0.12.2/24
+#   AS 65001       AS 65002, bgp maxas-limit 2
+#
+# r1 advertises three prefixes whose AS paths, as r2 receives them, have
+# one, two and three AS numbers. r2 discards the one with three.
+
+name: iosxe-bgp-maxas-limit
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
