@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Split the lab names on stdin, one per line, into at most $1 shards of nearly
+# equal size. Prints a JSON array for use as a job matrix.
+
+set -eu -o pipefail
+
+jq -R -s -c --argjson count "$1" '
+  split("\n") | map(select(. != "")) | to_entries as $labs
+  | [range($count) as $i
+     | {index: $i, labs: [$labs[] | select(.key % $count == $i) | .value] | join(" ")}
+     | select(.labs != "")]
+'
