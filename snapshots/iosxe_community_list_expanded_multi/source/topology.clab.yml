@@ -1,0 +1,25 @@
+# Two-router Cisco IOS-XE (CSR1000v) lab for batfish/batfish#1993:
+# an expanded community-list line with two space-separated communities,
+# "ip community-list expanded CL1 permit 1:1 2:2".
+#
+#   r1 ---[GigabitEthernet2]---[GigabitEthernet2]--- r2
+#   AS 65001  10.0.12.1/24              10.0.12.2/24  AS 65002
+#
+# r1 advertises five prefixes with different communities. r2's inbound
+# route-map sets local-preference 200 on the routes that match CL1.
+
+name: iosxe-community-list-expanded-multi
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
