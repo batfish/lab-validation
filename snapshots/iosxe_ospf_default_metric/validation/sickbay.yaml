@@ -1,0 +1,9 @@
+entries:
+  # batfish/batfish#6336: r2 has `default-metric 100` under `router ospf 1`.
+  # IOS-XE gives the redistributed static route 198.51.100.0/24 metric 100,
+  # but the redistributed connected network 192.0.2.0/24 keeps the default
+  # metric 20. Batfish gives both metric 100, so r1's 192.0.2.0/24 differs.
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6336

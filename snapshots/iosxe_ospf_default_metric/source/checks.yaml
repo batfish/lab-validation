@@ -1,0 +1,33 @@
+# Preconditions for the OSPF default-metric lab of batfish/batfish#6336.
+# The link is up and r1 has r2's Loopback0 (the adjacency is full) and both
+# of r2's redistributed networks.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 GigabitEthernet2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 GigabitEthernet2 up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.0.0.2/32
+    description: r1 has r2's Loopback0, intra-area
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.0.2.0/24
+    description: r1 has r2's redistributed connected network, external
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 198.51.100.0/24
+    description: r1 has r2's redistributed static route, external
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.0.1/32
+    description: r2 has r1's Loopback0, intra-area

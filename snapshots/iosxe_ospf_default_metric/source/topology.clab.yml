@@ -1,0 +1,23 @@
+# Two Cisco IOS-XE (CSR1000v) routers running OSPF, for batfish/batfish#6336:
+# `default-metric` under `router ospf` and the metric of redistributed routes.
+#
+#   r1 Gi2 ---- 10.12.0.0/30, area 0 ---- Gi2 r2
+#
+# r2 has `default-metric 100` and redistributes a connected network and a
+# static route into OSPF; r1 learns both as external type 2 routes.
+
+name: iosxe-ospf-default-metric
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
