@@ -80,7 +80,7 @@ are re-advertised in reverse order.
 
 On Batfish's master of December 2026, these three tests are expected
 failures on dut (batfish/batfish#2972). Batfish differs from the device on
-eight routes:
+seven routes:
 
 | Route         | dut             | Batfish         |
 | ------------- | --------------- | --------------- |
@@ -90,12 +90,9 @@ eight routes:
 | 10.6.2.0/24   | rejected        | LP 100, MED 999 |
 | 10.7.1.0/24   | LP 170          | rejected        |
 | 10.8.1.128/25 | LP 100, MED 999 | LP 180          |
-| 10.10.1.0/24  | rejected        | LP 100, MED 999 |
-| 10.10.2.0/24  | LP 200          | rejected        |
+| 10.10.2.0/24  | LP 200          | LP 200, MED 999 |
 
 Batfish applies a filter's action before, and apart from, the term's other
 conditions and its longest-match lookup. After a filter's modifier it does
 not run the term's `then`. It reports `prefix-list-filter` actions as
-unrecognized syntax. When two terms of one policy have filters with actions,
-both terms test the last one's filter (batfish/batfish#10738, which
-accounts for 10.10.1.0/24 and 10.10.2.0/24).
+unrecognized syntax.
