@@ -1,0 +1,27 @@
+# Arista cEOS control-plane ACL applied to BGP (batfish/batfish#10721).
+#
+#   r1 (AS 65001)                                   r2 (AS 65002)
+#   Loopback0 1.1.1.1/32                            Loopback0 2.2.2.2/32
+#   Loopback1 11.11.11.11/32                        Loopback1 22.22.22.22/32
+#   Ethernet1 10.0.0.0/31 ---- session A ----------- Ethernet1 10.0.0.1/31
+#   Ethernet2 10.0.0.2/31 ---- session B ----------- Ethernet2 10.0.0.3/31
+#
+# r2's control-plane ACL denies BGP to and from 10.0.0.2, so session B
+# stays down by design. Loopback0 routes go over A, Loopback1 routes over B.
+
+name: eos-control-plane-acl-bgp
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]

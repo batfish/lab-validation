@@ -1,0 +1,71 @@
+! Command: show running-config
+! device: r2 (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$/rbi.f/jr3R0VsXM$Rgsetz9lm6X2Q11FpLU5jemGDeHwwBRe8trLcLf3Ns9qtGvL.8rbq8uxFvDKeiW2fxXQ4PLyyMGh2q0HZi4aP.
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname r2
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.0.1/31
+!
+interface Ethernet2
+   no switchport
+   ip address 10.0.0.3/31
+!
+interface Loopback0
+   ip address 2.2.2.2/32
+!
+interface Loopback1
+   ip address 22.22.22.22/32
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+ip access-list CPP-BGP
+   10 deny tcp host 10.0.0.2 any eq bgp
+   20 deny tcp host 10.0.0.2 eq bgp any
+   30 permit ip any any
+!
+ip routing
+!
+ip prefix-list LO0
+   seq 10 permit 2.2.2.2/32
+!
+ip prefix-list LO1
+   seq 10 permit 22.22.22.22/32
+!
+system control-plane
+   ip access-group CPP-BGP in
+!
+route-map TO-A permit 10
+   match ip address prefix-list LO0
+!
+route-map TO-B permit 10
+   match ip address prefix-list LO1
+!
+router bgp 65002
+   router-id 2.2.2.2
+   neighbor 10.0.0.0 remote-as 65001
+   neighbor 10.0.0.0 route-map TO-A out
+   neighbor 10.0.0.2 remote-as 65001
+   neighbor 10.0.0.2 route-map TO-B out
+   network 2.2.2.2/32
+   network 22.22.22.22/32
+!
+end

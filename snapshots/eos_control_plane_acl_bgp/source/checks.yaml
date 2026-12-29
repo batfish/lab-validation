@@ -1,0 +1,32 @@
+# Preconditions for the EOS control-plane ACL lab (batfish/batfish#10721).
+#
+# Session A (10.0.0.0/31) is permitted by r2's control-plane ACL CPP-BGP and
+# carries the Loopback0 routes. Session B (10.0.0.2/31) is denied by CPP-BGP
+# and stays down by design, so it has no check, and the Loopback1 routes it
+# would carry are absent on the device.
+
+checks:
+  - type: interface_up
+    node: r2
+    interface: Ethernet1
+  - type: interface_up
+    node: r2
+    interface: Ethernet2
+  - type: interface_up
+    node: r1
+    interface: Ethernet2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.0
+    description: session A, permitted by CPP-BGP line 30
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 1.1.1.1/32
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 2.2.2.2/32

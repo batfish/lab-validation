@@ -1,0 +1,13 @@
+# Config lines r2 accepted that Batfish must recognize (batfish/batfish#10721).
+#
+# EOS accepts `system control-plane` / `ip access-group CPP-BGP in` and
+# enforces CPP-BGP on traffic to the router: `show ip access-lists CPP-BGP`
+# reports it "Active on Ingress: control-plane(default VRF)", and session B
+# stays down. test_recognized_lines fails if Batfish reports either line as
+# unrecognized syntax.
+
+expects_recognized:
+  - host: r2
+    contains: "system control-plane"
+  - host: r2
+    contains: "ip access-group CPP-BGP in"
