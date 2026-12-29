@@ -28,6 +28,7 @@ _protocols = {
     "i": "isis",
     "L1": "isisL1",
     "L2": "isisL2",
+    "R": "rip",
 }
 
 _IPv4_PATTERN = re.compile(r"\d+\.\d+\.\d+\.\d+")
