@@ -1,8 +1,0 @@
-entries:
-  # batfish#7001: Batfish does not convert the static-route `as-path path`
-  # option. Junos advertises 123.7.12.0/22 to ce with the configured path
-  # after pe's AS (100 3333 111 1222); Batfish sends it with 100 alone.
-  - hostname: ce
-    test_name: test_bgp_rib_routes
-    skip:
-      reason: "https://github.com/batfish/batfish/issues/7001"

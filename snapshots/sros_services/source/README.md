@@ -96,6 +96,5 @@ is not sickbay'd.
     surplus legs there would globally weaken the cost matcher and could mask a
     real "right path + wrong extra legs" miscomputation.
   - **Service overlay** (pe1/pe3): these PEs run the routed VPRN/IES services, so
-    their RIBs carry bgp-vpn (MPLS L3VPN) routes (batfish/batfish#9991) and IES
-    interface + SR-ISIS-tunnel static routes (batfish/batfish#9996) that the VI
-    model does not reproduce.
+    their VPRN RIBs carry bgp-vpn (MPLS L3VPN) routes that the VI model does not
+    reproduce (batfish/batfish#9991). They also show the IGP ECMP gap.
