@@ -343,6 +343,41 @@ class TestFrrConcatenatedConfig:
         host_nos = json.loads((snapshot / "show" / "host_nos.txt").read_text())
         assert host_nos == {"r0": "frr"}
 
+    def test_build_snapshot_wraps_startup_config(self, tmp_path: Path) -> None:
+        node = NodeInfo(name="r0", kind="frr", profile=FRR, management_ip="1.2.3.8")
+        lab = tmp_path / "lab"
+        (lab / "configs").mkdir(parents=True)
+        startup = (
+            "frr version 10.7.1\n"
+            "ip route 192.0.2.1/32 Null0\n"
+            "ip route 192.0.2.1/32 Null0 250\n"
+            "interface eth1\n"
+            " ip address 10.0.12.0/31\n"
+        )
+        (lab / "configs" / "r0.conf").write_text(startup)
+        topology = lab / "topology.clab.yml"
+        topology.write_text(
+            "name: t\ntopology:\n  nodes:\n    r0:\n      kind: frr\n"
+            "      startup-config: configs/r0.conf\n"
+        )
+        (lab / "checks.yaml").write_text("configs_from_startup: true\nchecks: []\n")
+        collected = tmp_path / "collected"
+        node_dir = collected / "r0"
+        node_dir.mkdir(parents=True)
+        running = command_to_filename(FRR.config_command)
+        (node_dir / running).write_text(FRR_RUNNING_CONFIG)
+
+        snapshot = build_snapshot(
+            "lab", [node], collected, tmp_path / "snapshots", topology_file=topology
+        )
+
+        configs = snapshot / "configs" / "r0"
+        assert [p.name for p in configs.iterdir()] == ["r0.cfg"]
+        assert (configs / "r0.cfg").read_text() == frr_concatenated_config(
+            "r0", startup
+        )
+        assert [p.name for p in (snapshot / "show" / "r0").iterdir()] == [running]
+
     def test_eth_maps_to_itself(self) -> None:
         node = NodeInfo(name="r0", kind="frr", profile=FRR, management_ip="1.2.3.8")
         assert _eth_to_vendor_interface("eth2", node) == "eth2"
