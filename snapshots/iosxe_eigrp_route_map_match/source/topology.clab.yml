@@ -1,0 +1,32 @@
+# Three-router Cisco IOS-XE (CSR1000v) lab: EIGRP inbound route-map with
+# `match metric`, `match metric external` and `match source-protocol`
+# (batfish/batfish#2070).
+#
+# Topology:
+#   dev0 ---[Gi2]------[Gi2]--- dev1 ---[Gi3]------[Gi2]--- dev2
+#        10.0.1.0/31                 10.0.12.0/24
+#   <-- eBGP 65000 / 45000 -->   <-------- EIGRP AS 100 -------->
+#
+# dev1 redistributes its BGP and static routes into EIGRP 100. dev2 filters
+# what it learns with `distribute-list route-map EIGRP_IN in`.
+
+name: iosxe-eigrp-route-map-match
+
+topology:
+  nodes:
+    dev0:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev0.cfg
+    dev1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev1.cfg
+    dev2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dev2.cfg
+
+  links:
+    - endpoints: ["dev0:eth1", "dev1:eth1"]
+    - endpoints: ["dev1:eth2", "dev2:eth1"]
