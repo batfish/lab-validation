@@ -1,0 +1,27 @@
+set version 25.4R1.12
+set system host-name r1
+set system root-authentication encrypted-password "$6$W7fqmvfq$2aCliR18Mjmb8cW87UVAaXhLRsQGHCRmQ1IA00nxsw8hkmdmG8LoJxkGXVYkXDhMtPtvGKrHrqCWtpz8U9BFR1"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$Fcq/Aauy$yMWlPHkf1gjCemeGejAxXxWCBh9r27X/V3xQ1tm/GDO75MpJP8jBz2Jt3z9K7wAQRv4Qh6pKXGqh.nTbAfVMk/"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.0/31
+set interfaces ge-0/0/0 unit 0 family iso
+set interfaces ge-0/0/1 unit 0 family inet address 10.0.21.1/24
+set interfaces ge-0/0/1 unit 0 family iso
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet address 10.255.0.1/32
+set interfaces lo0 unit 0 family iso address 49.0001.0102.5500.0001.00
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 10.255.0.1
+set protocols isis interface ge-0/0/0.0 level 2 metric 10
+set protocols isis interface ge-0/0/0.0 point-to-point
+set protocols isis interface ge-0/0/1.0 level 2 metric 20
+set protocols isis interface ge-0/0/1.0 level 2 priority 100
+set protocols isis interface lo0.0 passive
+set protocols isis level 1 disable

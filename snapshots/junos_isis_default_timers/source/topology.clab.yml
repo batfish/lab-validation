@@ -1,0 +1,28 @@
+# IS-IS hello-interval and hold-time defaults on Junos (vJunos-router).
+#
+#        ge-0/0/0 (eth1), point-to-point, 10.0.12.0/31
+#   r1 ------------------------------------------------ r2
+#      ------------------------------------------------
+#        ge-0/0/1 (eth2), broadcast LAN, 10.0.21.0/24
+#
+#   r1 lo0 10.255.0.1/32  ge-0/0/0 10.0.12.0/31  ge-0/0/1 10.0.21.1/24
+#   r2 lo0 10.255.0.2/32  ge-0/0/0 10.0.12.1/31  ge-0/0/1 10.0.21.2/24
+#
+# Level 2 only. r1 has level 2 priority 100 on ge-0/0/1, so it is the DIS.
+
+name: junos-isis-default-timers
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
