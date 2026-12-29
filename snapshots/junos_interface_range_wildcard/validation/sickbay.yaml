@@ -1,9 +1,0 @@
-entries:
-  # r1 configures ge-5/0/0 unit 0 with 10.5.0.1/24, and the device has no
-  # ge-5/0/0 (show interfaces lists ge-0/0/0 to ge-0/0/11 only), so it
-  # installs no route for it. Batfish installs the connected and local
-  # routes on ge-5/0/0.0.
-  - hostname: r1
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10732

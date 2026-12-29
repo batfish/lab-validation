@@ -24,7 +24,6 @@ r1:
     interface-range ALL   member "ge-*/0/*"   description from-range, mtu 2000
     interface-range NONE  member "xe-*/0/*"   description no-such-type
     ge-0/0/2              description own
-    ge-5/0/0              unit 0 family inet address 10.5.0.1/24 (no hardware)
 
 r2:
 
@@ -52,10 +51,6 @@ Every line commits, with no warning.
   description), and `show interfaces descriptions` lists them all.
   `show interfaces` lists only the twelve real ports, every one of them
   with the range's description and MTU, linked or not.
-- `ge-5/0/0`, configured with no hardware behind it, inherits the range
-  too (`display inheritance`); it is not in `show interfaces`, and the
-  device installs no route for its address, 10.5.0.1/24. Batfish
-  installs the connected and local routes (batfish/batfish#10732).
 - An interface's own `description` wins over the range's (`ge-0/0/2`);
   the range's `mtu` still applies to it.
 - `*` stays within the member's type: `fxp0` and the other non-`ge`
