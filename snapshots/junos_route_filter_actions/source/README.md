@@ -78,9 +78,8 @@ are re-advertised in reverse order.
 `validation/parse_warnings.yaml` asks Batfish to recognize dut's
 `prefix-list-filter PL6 orlonger reject` line.
 
-On Batfish's master of December 2026, these three tests are expected
-failures on dut (batfish/batfish#2972). Batfish differs from the device on
-seven routes:
+Batfish's master of December 2026, before the fix for
+batfish/batfish#2972, differed from the device on seven routes:
 
 | Route         | dut             | Batfish         |
 | ------------- | --------------- | --------------- |
@@ -92,7 +91,7 @@ seven routes:
 | 10.8.1.128/25 | LP 100, MED 999 | LP 180          |
 | 10.10.2.0/24  | LP 200          | LP 200, MED 999 |
 
-Batfish applies a filter's action before, and apart from, the term's other
-conditions and its longest-match lookup. After a filter's modifier it does
-not run the term's `then`. It reports `prefix-list-filter` actions as
+Batfish applied a filter's action before, and apart from, the term's other
+conditions and its longest-match lookup. After a filter's modifier it did
+not run the term's `then`. It reported `prefix-list-filter` actions as
 unrecognized syntax.
