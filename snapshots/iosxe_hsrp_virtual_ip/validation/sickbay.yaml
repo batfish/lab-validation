@@ -1,0 +1,22 @@
+# lan's only BGP neighbor is the HSRP virtual IP 10.0.1.254. On IOS-XE the
+# session comes up on br1, the HSRP active router, with br1's local
+# address 10.0.1.254 (show/br1/show_ip_bgp_all_neighbor.txt), and each
+# router learns the other's loopback.
+#
+# Batfish puts 10.0.1.254 on br1 in its IP owners (bgpSessionCompatibility
+# matches lan's peer to br1, and a TCP/179 flow from lan to 10.0.1.254 is
+# accepted on br1), but it gives br1's neighbor 10.0.1.1 the local IP
+# 10.0.1.2, the interface address on that subnet, and refuses an incoming
+# connection whose destination is not that local IP. So the session is
+# NOT_ESTABLISHED and neither loopback is learned (batfish/batfish#10741).
+# The lab is for batfish/batfish#4593: on IP ownership itself Batfish
+# matches the device.
+entries:
+  - hostname: lan|br1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10741
+  - hostname: lan|br1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10741
