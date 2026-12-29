@@ -1,0 +1,38 @@
+# One Cisco ASAv between two FRR routers.
+#
+#   r1 eth1 -- asa1 eth1 (GigabitEthernet0/0, nameif outside)  203.0.113.0/24
+#   asa1 eth2 (GigabitEthernet0/1, nameif inside) -- r2 eth1   10.1.2.0/24
+#
+# asa1 has three static object NATs of r2's addresses 10.1.2.21-23 to
+# 203.0.113.5-7, the third with port translation (`service tcp bgp bgp`).
+# r1 opens one eBGP session to each mapped address; r2 is passive. The
+# README says which sessions come up.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: asa-object-nat-static
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    asa1:
+      kind: cisco_asav
+      image: vrnetlab/cisco_asav:952-204
+      startup-config: configs/asa1.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["r1:eth1", "asa1:eth1"]
+      mtu: 1500
+    - endpoints: ["asa1:eth2", "r2:eth1"]
+      mtu: 1500
