@@ -8,6 +8,7 @@ from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
 from pybatfish.datamodel.route import NextHop, NextHopVtep
 
 from lab_validation.parsers.junos.commands.interfaces import _to_bandwidth
+from lab_validation.parsers.junos.commands.isis import JunosIsisInterfaceLevel
 from lab_validation.parsers.junos.models.interfaces import (
     JunosInterface,
     JunosInterfaceState,
@@ -20,6 +21,7 @@ from lab_validation.parsers.junos.models.routes import (
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
 from lab_validation.validators.batfish_models.routes import (
     BgpRibRoute,
     EvpnRibRoute,
@@ -243,6 +245,17 @@ def test_protocol_cost() -> None:
         == []
     )
     assert _compute_protocol_cost(junos_ospf3, bf_static) == [("protocol", math.inf)]
+
+    # IS-IS matches Batfish's IS-IS route types, at either level
+    junos_isis = attr.evolve(junos_static, protocol="IS-IS")
+    for bf_protocol in ("isisL1", "isisL2", "isisEL1", "isisEL2"):
+        assert (
+            _compute_protocol_cost(
+                junos_isis, attr.evolve(bf_static, protocol=bf_protocol)
+            )
+            == []
+        )
+    assert _compute_protocol_cost(junos_isis, bf_static) == [("protocol", math.inf)]
 
     # Direct and connected work
     junos_direct = attr.evolve(junos_static, protocol="Direct")
@@ -2111,3 +2124,59 @@ def test_compare_interfaces_description_unit_ignored() -> None:
     )
     bf_iface = attr.evolve(bf_iface, name="ge-0/0/4.0")
     assert JunosValidator._compare_interfaces(real_iface, bf_iface) == {}
+
+
+def _isis_level(
+    name: str, hello: float | None, hold: int | None, dis: bool | None
+) -> JunosIsisInterfaceLevel:
+    return JunosIsisInterfaceLevel(
+        interface=name,
+        level=2,
+        passive=hello is None,
+        hello_interval=hello,
+        hold_time=hold,
+        dis=dis,
+    )
+
+
+def _bf_isis_level(
+    name: str, hello: int | None, hold: int | None
+) -> IsisInterfaceLevelTimers:
+    return IsisInterfaceLevelTimers(
+        node="r1",
+        interface=name,
+        level=2,
+        hello_interval=hello,
+        hold_time=hold,
+        mode="ACTIVE",
+    )
+
+
+def test_compare_isis_interface_timers() -> None:
+    real = {
+        ("ge-0/0/0.0", 2): _isis_level("ge-0/0/0.0", 9.0, 27, None),
+        ("ge-0/0/1.0", 2): _isis_level("ge-0/0/1.0", 3.0, 9, True),
+        ("ge-0/0/2.0", 2): _isis_level("ge-0/0/2.0", 9.0, 27, False),
+        ("ge-0/0/3.0", 2): _isis_level("ge-0/0/3.0", 9.0, 27, None),
+        ("lo0.0", 2): _isis_level("lo0.0", None, None, None),
+    }
+    batfish = [
+        _bf_isis_level("ge-0/0/0.0", 9, 27),
+        _bf_isis_level("ge-0/0/1.0", None, None),
+        _bf_isis_level("ge-0/0/2.0", 9, 9),
+        _bf_isis_level("lo0.0", None, None),
+    ]
+    assert JunosValidator._compare_isis_interface_timers(real, batfish) == {
+        "ge-0/0/1.0 level 2": {
+            "hello_interval": "Batfish: None; JUNOS: 3 (DIS)",
+            "hold_time": "Batfish: None; JUNOS: 9 (DIS)",
+        },
+        "ge-0/0/2.0 level 2": {"hold_time": "Batfish: 9; JUNOS: 27 (non-DIS)"},
+        "ge-0/0/3.0 level 2": {
+            "isis": "Batfish: no IS-IS level 2; JUNOS: no DIS reported"
+        },
+    }
+
+
+def test_validate_isis_interface_timers_without_device_data(tmp_path) -> None:
+    assert JunosValidator(tmp_path).validate_isis_interface_timers([]) is None
