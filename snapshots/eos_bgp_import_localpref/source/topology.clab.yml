@@ -1,0 +1,23 @@
+# EOS `neighbor <addr> import-localpref <value>`. r1 sends two prefixes to r2
+# over two parallel eBGP sessions; on r2 only the session over Ethernet2 has
+# import-localpref. See README.md.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   eBGP, r1 AS 65001, r2 AS 65002, plain
+#   r1 eth2 -- r2 eth2   10.0.13.0/31   eBGP, r2 sets import-localpref 200
+
+name: eos-bgp-import-localpref
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
