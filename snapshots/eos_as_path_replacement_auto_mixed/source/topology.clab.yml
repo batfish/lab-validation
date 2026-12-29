@@ -1,0 +1,27 @@
+# EOS `set as-path match all replacement` with `auto` mixed with AS
+# numbers. r1 is the router under test; a1 and b1 are cEOS peers.
+# See README.md.
+#
+#   r1 eth1 -- a1 eth1   10.0.1.0/31   eBGP, a1 AS 65001
+#   r1 eth2 -- b1 eth1   10.0.2.0/31   eBGP, b1 AS 65002
+
+name: eos-as-path-replacement-auto-mixed
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    a1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/a1.cfg
+    b1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/b1.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "a1:eth1"]
+    - endpoints: ["r1:eth2", "b1:eth1"]
