@@ -1,0 +1,50 @@
+! Command: show running-config
+! device: sw (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$8yvJmTM0SttCtT7F$hT9gq/eEWibpTsIdWoFTPPAqnBXJ3e/uxMN5ThB9shd9dMBrugRb3ogkb6yRXjVw9711Fm6yfxUolNpLFaeVt0
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname sw
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vlan 10
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   description to h1 eth1
+   switchport access vlan 10
+!
+interface Ethernet2
+   description to h2 Ethernet1
+   switchport access vlan 10
+!
+interface Ethernet3
+   description to h2 Ethernet2
+   no switchport
+   ip address 10.0.3.1/24
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+interface Vlan10
+   ip local-proxy-arp
+   ip address 10.0.1.1/24
+!
+ip routing
+!
+ip route 10.8.8.8/32 10.0.3.2
+ip route 10.9.9.9/32 10.0.1.3
+!
+end
