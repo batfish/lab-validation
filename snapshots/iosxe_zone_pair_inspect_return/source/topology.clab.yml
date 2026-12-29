@@ -1,0 +1,34 @@
+# Three Cisco IOS-XE (CSR1000v) routers in a line. fw runs a zone-based
+# firewall: GigabitEthernet2 is in zone INSIDE, GigabitEthernet3 in zone
+# OUTSIDE, and the only zone-pair is INSIDE -> OUTSIDE, which inspects TCP.
+#
+# Topology:
+#   r1 ---[Gi2]---[Gi2]--- fw ---[Gi3]---[Gi2]--- r2
+#   AS 65001    10.0.1.0/24    10.0.2.0/24    AS 65002
+#   Loopback1 192.168.1.1/24              Loopback1 192.168.2.1/24
+#
+# r1 and r2 peer eBGP multihop on their link addresses, through fw, which
+# runs no routing protocol. Only a connection that r1 opens can pass fw;
+# the device lets r2's replies back in as return traffic of the inspected
+# session, with no zone-pair OUTSIDE -> INSIDE.
+
+name: iosxe-zone-pair-inspect-return
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    fw:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/fw.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "fw:eth1"]
+    - endpoints: ["fw:eth2", "r2:eth1"]
