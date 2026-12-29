@@ -1,0 +1,57 @@
+# Preconditions for the FortiOS policy schedule lab (batfish/batfish#10678).
+#
+# The policy_lookup checks run the FortiGate's own policy lookup
+# (diagnose firewall iprope lookup) for each packet in
+# validation/filter_matches.json and require the policy recorded there, so a
+# collection only succeeds when the device still decides as the lab says.
+# Policy 0 is the implicit deny.
+
+checks:
+  - type: interface_up
+    node: fgt
+    interface: port2
+    description: fgt link to h2 up
+  - type: interface_up
+    node: fgt
+    interface: port3
+    description: fgt link to h3 up
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.0.2.0/24
+    description: h2 subnet connected
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.0.3.0/24
+    description: h3 subnet connected
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 10.0.2.2
+    source_port: 40000
+    destination: 10.0.3.2
+    destination_port: 80
+    policy: 0
+    description: policy 1 (schedule ended-window, ended 2025) is skipped; tcp/80 hits the implicit deny
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 10.0.2.2
+    source_port: 40000
+    destination: 10.0.3.2
+    destination_port: 8080
+    policy: 2
+    description: policy 2 (schedule open-window, runs to 2037) accepts tcp/8080
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 10.0.2.2
+    source_port: 40000
+    destination: 10.0.3.2
+    destination_port: 443
+    policy: 3
+    description: policy 3 (schedule always) accepts tcp/443

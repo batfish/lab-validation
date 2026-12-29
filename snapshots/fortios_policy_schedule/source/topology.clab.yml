@@ -1,0 +1,36 @@
+# One FortiGate (FortiOS 8.0.3) between two FRR hosts. Three firewall
+# policies from port2 to port3 each accept one TCP port and differ in their
+# schedule: a one-time schedule that ended in 2025, a one-time schedule
+# that runs to 2037, and the predefined "always".
+#
+#   h2 eth1 -- fgt port2   10.0.2.0/24
+#   fgt port3 -- h3 eth1   10.0.3.0/24
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-policy-schedule
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - staticd
+
+  nodes:
+    fgt:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt.cfg
+    h2:
+      kind: frr
+      startup-config: configs/h2.conf
+    h3:
+      kind: frr
+      startup-config: configs/h3.conf
+
+  links:
+    - endpoints: ["fgt:eth1", "h2:eth1"]
+      mtu: 1500
+    - endpoints: ["fgt:eth2", "h3:eth1"]
+      mtu: 1500
