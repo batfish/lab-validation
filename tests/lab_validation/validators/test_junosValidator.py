@@ -2116,7 +2116,6 @@ def test_compare_interfaces_description_unit_ignored() -> None:
 
 def _aggregator_routes(
     device_aggregator: tuple[int, str] | None,
-    batfish_aggregator: str | None,
 ) -> tuple[list[JunosBgpRoute], list[BgpRibRoute]]:
     real = JunosBgpRoute(
         vrf="default",
@@ -2145,28 +2144,25 @@ def _aggregator_routes(
         origin_protocol="bgp",
         origin_type="igp",
         tag=0,
-        aggregator=batfish_aggregator,
     )
     return [real], [bf]
 
 
 def test_compare_bgp_aggregators_no_device_aggregator() -> None:
-    real, bf = _aggregator_routes(None, None)
+    real, bf = _aggregator_routes(None)
     assert _compare_bgp_aggregators(real, bf) is None
 
 
-def test_compare_bgp_aggregators_equal() -> None:
-    real, bf = _aggregator_routes((65500, "10.0.0.1"), "65500 10.0.0.1")
-    assert _compare_bgp_aggregators(real, bf) == {}
-
-
-def test_compare_bgp_aggregators_batfish_has_none() -> None:
-    real, bf = _aggregator_routes((65500, "10.0.0.1"), None)
+def test_compare_bgp_aggregators_not_reported() -> None:
+    real, bf = _aggregator_routes((65500, "10.0.0.1"))
     assert _compare_bgp_aggregators(real, bf) == {
-        "default 10.0.0.0/8": {"device": (65500, "10.0.0.1"), "batfish": [None]}
+        "default 10.0.0.0/8": {
+            "device": (65500, "10.0.0.1"),
+            "batfish": "AGGREGATOR not reported",
+        }
     }
 
 
 def test_compare_bgp_aggregators_route_missing_from_batfish() -> None:
-    real, _ = _aggregator_routes((65500, "10.0.0.1"), None)
+    real, _ = _aggregator_routes((65500, "10.0.0.1"))
     assert _compare_bgp_aggregators(real, []) == {}

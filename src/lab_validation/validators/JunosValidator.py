@@ -115,9 +115,9 @@ class JunosValidator(VendorValidator):
     def validate_bgp_rib_aggregators(
         self, batfish_routes: Sequence[BgpRibRoute]
     ) -> dict[Any, Any] | None:
-        # Only active device routes that carry an AGGREGATOR are compared. A
-        # route Batfish lacks altogether is test_bgp_rib_routes' failure, not
-        # this test's.
+        # Batfish's bgpRib answer has no AGGREGATOR, so each active device route
+        # that carries one is a difference. A route Batfish lacks altogether is
+        # test_bgp_rib_routes' failure, not this test's.
         return _compare_bgp_aggregators(self._parse_bgp_routes(), batfish_routes)
 
     def validate_evpn_rib_routes(
@@ -560,20 +560,15 @@ def _compare_bgp_aggregators(
     real_routes = [r for r in real_routes if r.is_active and r.aggregator is not None]
     if not real_routes:
         return None
-    batfish_aggregators: dict[tuple[str, str], set[tuple[int, str] | None]] = {}
-    for bf in batfish_routes:
-        batfish_aggregators.setdefault((bf.vrf, bf.network), set()).add(bf.aggregator)
-    failures: dict[Any, Any] = {}
-    for real in real_routes:
-        key = (real.vrf, real.network)
-        if key not in batfish_aggregators:
-            continue
-        if real.aggregator not in batfish_aggregators[key]:
-            failures[f"{real.vrf} {real.network}"] = {
-                "device": real.aggregator,
-                "batfish": sorted(batfish_aggregators[key], key=str),
-            }
-    return failures
+    batfish_prefixes = {(bf.vrf, bf.network) for bf in batfish_routes}
+    return {
+        f"{real.vrf} {real.network}": {
+            "device": real.aggregator,
+            "batfish": "AGGREGATOR not reported",
+        }
+        for real in real_routes
+        if (real.vrf, real.network) in batfish_prefixes
+    }
 
 
 def _snapshot_has_communities(real_routes: Sequence[JunosBgpRoute]) -> bool:

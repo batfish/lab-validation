@@ -54,8 +54,8 @@ class VendorValidator(ABC):
     def validate_bgp_rib_aggregators(
         self, bgp_routes: Sequence[BgpRibRoute]
     ) -> dict[Any, Any] | None:
-        """Compares the BGP AGGREGATOR attribute of each BGP route the device
-        has with that of Batfish's route for the same prefix.
+        """Returns the device's BGP routes that carry an AGGREGATOR attribute
+        and that Batfish also has. Batfish does not report the attribute.
 
         Returns None when the vendor's validator does not implement the
         comparison or no device route carries the attribute; the test skips.
