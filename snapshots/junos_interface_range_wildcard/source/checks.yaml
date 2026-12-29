@@ -1,0 +1,36 @@
+# No routing session runs in this lab. The four links must be up on both
+# ends, so that every ge- port the ranges name that carries a link is in
+# the collected show interfaces as up.
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0.0
+    description: "link 0 to the other router"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/1.0
+    description: "link 1 to the other router"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/2.0
+    description: "link 2 to the other router"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/3.0
+    description: "link 3 to the other router"
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/0.0
+    description: "link 0 to the other router"
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/1.0
+    description: "link 1 to the other router"
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/2.0
+    description: "link 2 to the other router"
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/3.0
+    description: "link 3 to the other router"
