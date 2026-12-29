@@ -444,6 +444,41 @@ def test_bgp_rib_routes(
         raise ValidationError from e
 
 
+def test_bgp_rib_aggregators(
+    snapshot: str,
+    hostname: str,
+    vendor: Vendor,
+    bgp_rib_routes: pd.DataFrame,
+    validators: dict[str, VendorValidator | None],
+    pytestconfig: Config,
+):
+    """Compare the BGP AGGREGATOR attribute of the device's BGP routes.
+
+    Runs for labs in which a config sets an aggregate's `as-path aggregator`.
+    """
+    lab = pytestconfig.getoption(LAB_NAME_CONFIG_OPTION)
+    if not any(
+        " as-path aggregator " in config.read_text()
+        for config in (snapshot_path(lab) / "configs").rglob("*")
+        if config.is_file()
+    ):
+        pytest.skip("No config sets an AGGREGATOR")
+    validator = validators[hostname]
+    if validator is None:
+        pytest.skip(f"Vendor {vendor} has no validator")
+        return
+
+    batfish_routes = get_batfish_bgp_routes(bgp_rib_routes, hostname.lower())
+
+    result = validator.validate_bgp_rib_aggregators(batfish_routes)
+    if result is None:
+        pytest.skip(f"No device routes with an AGGREGATOR for {hostname}")
+    try:
+        assert result == {}
+    except AssertionError as e:
+        raise ValidationError from e
+
+
 def test_evpn_rib_routes(
     snapshot: str,
     hostname: str,

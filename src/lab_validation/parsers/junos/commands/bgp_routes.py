@@ -118,6 +118,7 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
                         origin_type=origin_type,
                         communities=communities,
                         is_ibgp=is_ibgp,
+                        aggregator=_get_aggregator(as_path_str),
                     )
                 )
                 continue
@@ -144,6 +145,7 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
                         origin_type=origin_type,
                         communities=communities,
                         is_ibgp=is_ibgp,
+                        aggregator=_get_aggregator(as_path_str),
                     )
                 )
     return bgp_routes
@@ -191,6 +193,19 @@ def _get_as_path(as_path_str: str) -> tuple[Sequence[int | tuple[int, ...]], str
             in_confed = False
     assert not in_confed, as_path_str
     return (tuple(as_path), origin_type)
+
+
+def _get_aggregator(as_path_str: str) -> tuple[int, str] | None:
+    """Extract the AGGREGATOR attribute that follows the AS path, if any.
+
+    Junos prints it on its own line after the AS path, e.g.
+    "AS path: 65001 I\nAggregator: 65001 1.1.1.1".
+    """
+    for line in as_path_str.split("\n")[1:]:
+        if line.startswith("Aggregator:"):
+            asn, router_id = line[len("Aggregator:") :].split()
+            return (int(asn), router_id)
+    return None
 
 
 def convert_active(active_tag: str | None) -> bool:

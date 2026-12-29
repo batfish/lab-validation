@@ -51,6 +51,17 @@ class VendorValidator(ABC):
     ) -> dict[Any, Any]:
         raise ValidationError("Not implemented")
 
+    def validate_bgp_rib_aggregators(
+        self, bgp_routes: Sequence[BgpRibRoute]
+    ) -> dict[Any, Any] | None:
+        """Compares the BGP AGGREGATOR attribute of each BGP route the device
+        has with that of Batfish's route for the same prefix.
+
+        Returns None when the vendor's validator does not implement the
+        comparison or no device route carries the attribute; the test skips.
+        """
+        return None
+
     def validate_evpn_rib_routes(
         self, evpn_routes: Sequence[EvpnRibRoute]
     ) -> dict[Any, Any]:
