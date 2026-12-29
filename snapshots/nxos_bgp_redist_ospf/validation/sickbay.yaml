@@ -1,0 +1,17 @@
+entries:
+  # batfish/batfish#6397: r2 has `redistribute ospf 1 route-map ALL` under
+  # `router bgp 65002`, where ALL is a single empty permit clause. The N9Kv
+  # redistributes every OSPF route it has into BGP: the intra-area
+  # 10.255.0.1/32, the inter-area 10.255.4.4/32 and 10.0.14.0/31, the type-1
+  # external 10.100.1.0/24 and the type-2 external 10.100.2.0/24, and sends
+  # all five to bgp3. Batfish computes the same five OSPF routes on r2 but
+  # its export policy matches only intra-area OSPF routes, so r2's and
+  # bgp3's BGP RIBs and bgp3's main RIB have only 10.255.0.1/32.
+  - hostname: r2|bgp3
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6397
+  - hostname: bgp3
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6397
