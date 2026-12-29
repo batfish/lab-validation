@@ -9,6 +9,7 @@ from pybatfish.exception import BatfishException
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
 from lab_validation.validators.batfish_models.routes import (
     BgpRibRoute,
     EvpnRibRoute,
@@ -246,3 +247,38 @@ def get_batfish_undefined_references(
             )
         )
     return refs
+
+
+def get_batfish_isis_interface_timers(
+    vi_model: Any, hostname: str
+) -> list[IsisInterfaceLevelTimers]:
+    """The IS-IS levels of each interface of one node in Batfish's viModel
+    answer, with the hello interval and hold time Batfish has for them."""
+    nodes: dict[str, Any] = {}
+    for element in vi_model.get("answerElements", []):
+        nodes.update(element.get("nodes") or {})
+    config = next(
+        (c for name, c in nodes.items() if name.lower() == hostname.lower()), None
+    )
+    if config is None:
+        return []
+    levels = []
+    for name, iface in (config.get("interfaces") or {}).items():
+        isis = iface.get("isis")
+        if not isis:
+            continue
+        for level, key in ((1, "level1"), (2, "level2")):
+            settings = isis.get(key)
+            if settings is None:
+                continue
+            levels.append(
+                IsisInterfaceLevelTimers(
+                    node=hostname.lower(),
+                    interface=name,
+                    level=level,
+                    hello_interval=settings.get("helloInterval"),
+                    hold_time=settings.get("holdTime"),
+                    mode=settings.get("mode"),
+                )
+            )
+    return levels
