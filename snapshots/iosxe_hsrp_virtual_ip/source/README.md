@@ -57,12 +57,9 @@ from subnets.
 
 ## Results against Batfish
 
-On IP ownership Batfish matches the device. It elects br1 for the
-virtual IP: `bgpSessionCompatibility` matches lan's neighbor 10.0.1.254
-to br1, and a TCP/179 flow from lan to 10.0.1.254 is accepted on br1.
-But Batfish gives br1's neighbor 10.0.1.1 the local IP 10.0.1.2, the
-interface address on that subnet, and refuses an incoming session whose
-destination is not that local IP. So the session is not established, and
-`test_main_rib_routes` and `test_bgp_rib_routes` fail on lan and br1
-(see `validation/sickbay.yaml` and batfish/batfish#10741). All other
-tests pass.
+Batfish matches the device. It elects br1 for the virtual IP, lan's
+session to 10.0.1.254 is established on br1 with that local address, and
+br2's session stays down (batfish/batfish#10741).
+
+`bgpSessionCompatibility` reports `NO_LOCAL_IP` for br1 and br2, whose
+local address depends on the address the neighbor dials.
