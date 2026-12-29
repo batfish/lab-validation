@@ -1,0 +1,10 @@
+entries:
+  # Batfish keeps the IS-IS hello interval and hold time of a Junos
+  # interface only when they are configured, and has neither one here.
+  # Junos uses a 9-second hello and a 27-second hold time on
+  # point-to-point interfaces and on a LAN interface that is not the DIS,
+  # and 3 and 9 seconds on the DIS's LAN interface.
+  - hostname: r1|r2
+    test_name: test_isis_interface_timers
+    skip:
+      reason: https://github.com/batfish/batfish/issues/1606

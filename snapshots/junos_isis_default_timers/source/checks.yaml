@@ -1,0 +1,29 @@
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/1
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/0
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/1
+  # IS-IS metrics are set so that each router reaches the other's
+  # loopback over a different link. Junos uses a link in SPF only when
+  # both ends report the adjacency, so these two routes show that the
+  # point-to-point adjacency and the LAN adjacency are both up.
+  - type: route_next_hops
+    description: r1 reaches r2's loopback over the point-to-point adjacency
+    node: r1
+    table: inet.0
+    prefix: 10.255.0.2/32
+    next_hops: [10.0.12.1]
+  - type: route_next_hops
+    description: r2 reaches r1's loopback over the LAN adjacency
+    node: r2
+    table: inet.0
+    prefix: 10.255.0.1/32
+    next_hops: [10.0.21.1]
