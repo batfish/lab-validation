@@ -18,6 +18,9 @@ from lab_validation.validators.batfish_models.routes import (
 from lab_validation.validators.batfish_models.undefined_references import (
     UndefinedReference,
 )
+from lab_validation.validators.batfish_models.unused_structures import (
+    UnusedStructure,
+)
 from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
 from lab_validation.validators.vendor_validator import ValidationError
 
@@ -247,6 +250,30 @@ def get_batfish_undefined_references(
             )
         )
     return refs
+
+
+def get_batfish_unused_structures(
+    unused_structures: pd.DataFrame, hostname: str
+) -> list[UnusedStructure]:
+    """Rows of Batfish's unusedStructures answer for one node's config.
+
+    The answer names the file in Source_Lines, not the node; a lab's config
+    files are configs/<hostname>/<file>.
+    """
+    structs = []
+    for _, row in unused_structures.iterrows():
+        source = row["Source_Lines"]
+        filename = source.filename if hasattr(source, "filename") else str(source)
+        parts = str(filename).split("/")
+        if len(parts) < 2 or parts[0] != "configs" or parts[1].lower() != hostname:
+            continue
+        structs.append(
+            UnusedStructure(
+                struct_type=row["Structure_Type"],
+                struct_name=row["Structure_Name"],
+            )
+        )
+    return structs
 
 
 def get_batfish_isis_interface_timers(

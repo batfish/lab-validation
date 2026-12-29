@@ -11,6 +11,9 @@ from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRib
 from lab_validation.validators.batfish_models.undefined_references import (
     UndefinedReference,
 )
+from lab_validation.validators.batfish_models.unused_structures import (
+    UnusedStructure,
+)
 from lab_validation.validators.IosValidator import IosValidator
 
 
@@ -506,3 +509,33 @@ def test_undefined_references_device_defined_acl(tmp_path) -> None:
 
 def test_undefined_references_no_device_data(tmp_path) -> None:
     assert IosValidator(tmp_path).validate_undefined_references([]) is None
+
+
+def test_unused_structures_local_policy_route_map(tmp_path) -> None:
+    (tmp_path / "show_ip_local_policy.txt").write_text(
+        "Local policy routing is enabled, using route map PBR-LOCAL\n"
+        "route-map PBR-LOCAL, permit, sequence 15\n"
+    )
+    structs = [
+        UnusedStructure(struct_type="route-map", struct_name="PBR-LOCAL"),
+        UnusedStructure(struct_type="route-map", struct_name="UNUSED-RM"),
+        UnusedStructure(
+            struct_type="extended ipv4 access-list", struct_name="PBR-LOCAL"
+        ),
+    ]
+    result = IosValidator(tmp_path).validate_unused_structures(structs)
+    assert result is not None
+    assert list(result) == ["PBR-LOCAL"]
+    assert len(result["PBR-LOCAL"]) == 1
+
+
+def test_unused_structures_local_policy_disabled(tmp_path) -> None:
+    (tmp_path / "show_ip_local_policy.txt").write_text(
+        "Local policy routing is disabled\n"
+    )
+    structs = [UnusedStructure(struct_type="route-map", struct_name="UNUSED-RM")]
+    assert IosValidator(tmp_path).validate_unused_structures(structs) == {}
+
+
+def test_unused_structures_no_device_data(tmp_path) -> None:
+    assert IosValidator(tmp_path).validate_unused_structures([]) is None

@@ -315,6 +315,10 @@ CISCO_CSR1000V = VendorProfile(
         # software defines without a line in the running configuration;
         # IosValidator checks Batfish's undefined references against it.
         "show ip access-lists",
+        # Names the route-map "ip local policy route-map" applies to traffic
+        # the router originates; IosValidator checks Batfish's unused
+        # structures against it.
+        "show ip local policy",
     ],
     # IosValidator reads show_ip_route_vrf_<name>.txt for each VRF listed in
     # show_vrf.txt. "show vrf" has no JSON form on IOS-XE 17.3. The header

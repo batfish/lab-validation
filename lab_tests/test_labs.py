@@ -24,6 +24,7 @@ from lab_tests.bf_getters import (
     get_batfish_isis_interface_timers,
     get_batfish_main_rib_routes,
     get_batfish_undefined_references,
+    get_batfish_unused_structures,
     get_batfish_vxlan_vnis,
     get_vni_backed_ifaces,
 )
@@ -540,6 +541,36 @@ def test_undefined_references(
     result = validator.validate_undefined_references(refs)
     if result is None:
         pytest.skip(f"No device data on defined structures for {hostname}")
+        return
+    try:
+        assert result == {}
+    except AssertionError as e:
+        raise ValidationError from e
+
+
+@pytest.fixture(scope="module")
+def unused_structures(bf: Session, snapshot: str) -> pd.DataFrame:
+    """Batfish's structures that nothing in their node's config references."""
+    frame: pd.DataFrame = bf.q.unusedStructures().answer(snapshot=snapshot).frame()
+    return frame
+
+
+def test_unused_structures(
+    hostname: str,
+    vendor: Vendor,
+    unused_structures: pd.DataFrame,
+    validators: dict[str, VendorValidator | None],
+) -> None:
+    """Each structure Batfish reports unused is one the device does not use."""
+    validator = validators[hostname]
+    if validator is None:
+        pytest.skip(f"Vendor {vendor} has no validator")
+        return
+
+    structs = get_batfish_unused_structures(unused_structures, hostname.lower())
+    result = validator.validate_unused_structures(structs)
+    if result is None:
+        pytest.skip(f"No device data on structures in use for {hostname}")
         return
     try:
         assert result == {}

@@ -21,6 +21,9 @@ from lab_validation.validators.batfish_models.runtime_data import NodeRuntimeDat
 from lab_validation.validators.batfish_models.undefined_references import (
     UndefinedReference,
 )
+from lab_validation.validators.batfish_models.unused_structures import (
+    UnusedStructure,
+)
 from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
 
 
@@ -94,6 +97,18 @@ class VendorValidator(ABC):
         per reference to a structure the device reports having, or None when
         the vendor's validator does not implement the comparison or the lab
         has no device data for it; the test skips.
+        """
+        return None
+
+    def validate_unused_structures(
+        self, structures: Sequence[UnusedStructure]
+    ) -> dict[Any, Any] | None:
+        """Checks that each structure Batfish says is unused is one the device
+        does not use either.
+
+        Returns a failure per structure the device reports using, or None
+        when the vendor's validator does not implement the comparison or the
+        lab has no device data for it; the test skips.
         """
         return None
 

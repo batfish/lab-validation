@@ -16,6 +16,9 @@ from lab_validation.parsers.ios.commands.access_lists import (
     parse_show_ip_access_lists,
 )
 from lab_validation.parsers.ios.commands.interfaces import parse_show_interfaces
+from lab_validation.parsers.ios.commands.local_policy import (
+    parse_show_ip_local_policy,
+)
 from lab_validation.parsers.ios.commands.route import parse_show_ip_route
 from lab_validation.parsers.ios.commands.show_bgp_all import parse_show_bgp_all
 from lab_validation.parsers.ios.commands.vrf import parse_show_vrf
@@ -28,6 +31,9 @@ from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRib
 from lab_validation.validators.batfish_models.runtime_data import NodeRuntimeData
 from lab_validation.validators.batfish_models.undefined_references import (
     UndefinedReference,
+)
+from lab_validation.validators.batfish_models.unused_structures import (
+    UnusedStructure,
 )
 
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
@@ -74,6 +80,24 @@ class IosValidator(VendorValidator):
                 failures.setdefault(ref.ref_name, []).append(
                     f"Batfish: undefined {ref.struct_type} ({ref.context}), "
                     "IOS: listed by show ip access-lists"
+                )
+        return failures
+
+    def validate_unused_structures(
+        self, structures: Sequence[UnusedStructure]
+    ) -> dict[Any, Any] | None:
+        """Fails each route-map Batfish reports unused that "show ip local
+        policy" says local policy routing uses."""
+        path = self.device_path / "show_ip_local_policy.txt"
+        if not path.exists():
+            return None
+        local_policy = parse_show_ip_local_policy(path.read_text())
+        failures: dict[Any, Any] = {}
+        for struct in structures:
+            if struct.struct_type == "route-map" and struct.struct_name == local_policy:
+                failures.setdefault(struct.struct_name, []).append(
+                    "Batfish: unused route-map, "
+                    "IOS: show ip local policy uses it for local policy routing"
                 )
         return failures
 

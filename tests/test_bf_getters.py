@@ -1,15 +1,21 @@
 import unittest
 from unittest.mock import MagicMock
 
+import pandas as pd
 import requests
+from pybatfish.datamodel import FileLines
 from pybatfish.exception import BatfishException
 
 from lab_tests.bf_getters import (
     BatfishAnswerError,
     answer_or_validation_error,
     get_batfish_isis_interface_timers,
+    get_batfish_unused_structures,
 )
 from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
+from lab_validation.validators.batfish_models.unused_structures import (
+    UnusedStructure,
+)
 from lab_validation.validators.vendor_validator import ValidationError
 
 
@@ -84,6 +90,30 @@ def test_get_batfish_isis_interface_timers() -> None:
         ),
     ]
     assert get_batfish_isis_interface_timers(vi_model, "r3") == []
+
+
+def test_get_batfish_unused_structures() -> None:
+    frame = pd.DataFrame(
+        [
+            {
+                "Structure_Type": "route-map",
+                "Structure_Name": "UNUSED-RM",
+                "Source_Lines": FileLines(
+                    filename="configs/r1/show_running-config.txt", lines=[3]
+                ),
+            },
+            {
+                "Structure_Type": "route-map",
+                "Structure_Name": "OTHER",
+                "Source_Lines": FileLines(
+                    filename="configs/r2/show_running-config.txt", lines=[3]
+                ),
+            },
+        ]
+    )
+    assert get_batfish_unused_structures(frame, "r1") == [
+        UnusedStructure(struct_type="route-map", struct_name="UNUSED-RM")
+    ]
 
 
 if __name__ == "__main__":
