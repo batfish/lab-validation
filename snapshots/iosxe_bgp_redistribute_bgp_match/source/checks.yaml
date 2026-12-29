@@ -1,0 +1,45 @@
+# Preconditions for iosxe_bgp_redistribute_bgp_match.
+#
+# The routes r1 redistributes into BGP must have reached r2. Routes that r1
+# does not redistribute (192.168.2.0/24, 192.168.3.0/24 and 10.0.12.0/24)
+# cannot be checked: there is no check type for an absent route. 192.168.3.0/24
+# is in both C_DENY and C_PERMIT and is denied by RM_CONNECTED clause 10. The
+# collected show ip bgp all on r1 and r2 records them (see README.md).
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 link to r1 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 eBGP to r2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.20.0/24
+    description: r1 learned r2's subnet
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.1.0/24
+    description: r2 learned static 10.1.1.0/24, redistributed through RM_STATIC (match community only)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.2.0/24
+    description: r2 learned static 10.1.2.0/24, redistributed through RM_STATIC (match community only)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 learned connected 192.168.1.0/24, redistributed through RM_CONNECTED clause 20 (prefix-list and match as-path)

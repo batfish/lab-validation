@@ -1,0 +1,25 @@
+# r1 redistributes its statics into BGP through RM_STATIC, whose only clause
+# is `permit 10 / match community CL_ANY`, and its connected routes through
+# RM_CONNECTED, whose clauses pair a prefix-list with `match as-path 10`.
+# IOS-XE does not evaluate `match community` or `match as-path` on
+# redistribution, so it redistributes 10.1.1.0/24, 10.1.2.0/24 and
+# 192.168.1.0/24, and r2 learns all three; deny clause 10 matches
+# 192.168.3.0/24 on its prefix-list alone, so that route is not
+# redistributed. Batfish evaluates both conditions against the
+# redistributed route, which has no community and an empty AS path, so no
+# clause matches (192.168.3.0/24 reaches the implicit deny, and Batfish
+# also leaves it out): r1's BGP RIB lacks the three routes, and so do
+# r2's BGP RIB and main RIB.
+entries:
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6333
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6333
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6333
