@@ -416,6 +416,10 @@ CISCO_ASAV = VendorProfile(
         # hit counts, and the connection table: what the ASA permitted.
         "show access-list",
         "show conn",
+        # The AAA servers the ASA has, per server group, with each group's
+        # protocol: what test_tacacs_servers compares with Batfish's
+        # TACACS_Servers.
+        "show aaa-server",
     ],
     config_command="show running-config",
     boot_timeout_seconds=900,
