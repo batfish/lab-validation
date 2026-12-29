@@ -8,24 +8,21 @@
 #   10.6.2.0/24    dut: rejected (prefix-list-filter reject)     Batfish: MED 999 (line unrecognized)
 #   10.7.1.0/24    dut: LP 170 (longer prefix-list-filter wins)  Batfish: rejected
 #   10.8.1.128/25  dut: MED 999 (longest match is `exact`)       Batfish: LP 180
-#   10.10.1.0/24   dut: rejected (term A's filter)               Batfish: MED 999
-#   10.10.2.0/24   dut: LP 200 (term B's filter)                 Batfish: rejected
+#   10.10.2.0/24   dut: LP 200 (term B's then runs)              Batfish: LP 200, MED 999
 #
 # Batfish applies a filter's action before, and apart from, the term's
 # other conditions and longest-match lookup; it does not run the term's then
-# after a filter's modifier; it does not parse prefix-list-filter actions;
-# and in a policy with two terms that have filter actions, both terms test
-# the last term's filter. That last one, which gives the 10.10.1.0/24 and
-# 10.10.2.0/24 results, is batfish/batfish#10738.
+# after a filter's modifier; and it does not parse prefix-list-filter
+# actions.
 entries:
   - hostname: dut
     test_name: test_main_rib_routes
     skip:
-      reason: "https://github.com/batfish/batfish/issues/2972 https://github.com/batfish/batfish/issues/10738"
+      reason: "Junos filter actions are not evaluated as on the device: https://github.com/batfish/batfish/issues/2972"
   - hostname: dut
     test_name: test_bgp_rib_routes
     skip:
-      reason: "https://github.com/batfish/batfish/issues/2972 https://github.com/batfish/batfish/issues/10738"
+      reason: "Junos filter actions are not evaluated as on the device: https://github.com/batfish/batfish/issues/2972"
   - hostname: dut
     test_name: test_recognized_lines
     skip:
