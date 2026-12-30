@@ -5,6 +5,7 @@ import enum
 from .A10AcosValidator import A10AcosValidator
 from .AoscxValidator import AoscxValidator
 from .AristaValidator import AristaValidator
+from .AsaValidator import AsaValidator
 from .CheckpointGaiaValidator import CheckpointGaiaValidator
 from .CumulusFrrValidator import CumulusFrrValidator
 from .FortiosValidator import FortiosValidator
@@ -48,6 +49,7 @@ __all__ = [
     "A10AcosValidator",
     "AoscxValidator",
     "AristaValidator",
+    "AsaValidator",
     "CheckpointGaiaValidator",
     "CumulusFrrValidator",
     "FortiosValidator",
