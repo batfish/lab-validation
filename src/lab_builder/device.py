@@ -88,31 +88,90 @@ def _connect_once(node: NodeInfo, timeout: int, encoding: str) -> ConnectHandler
 WRAP = r"[ \r\n\x08]*"
 
 
-def run_command(node: NodeInfo, command: str, timeout: int = 60) -> str:
+# The end of a command's output when it asks to confirm, such as
+# "[confirm]", "Reset ALL OSPF processes? [no]:", "[yes,no] (no)", or "(y/n)".
+QUESTION = re.compile(
+    r"(?:\[confirm\]"
+    r"|\[(?:yes|no)\]:"
+    r"|[\[(](?:yes[/,]no|y/n)[\])][ \t]*\??(?:[ \t]*[\[(](?:y|n|yes|no)[\])])?"
+    r")[ \t]*[?:]?[ \t]*\Z",
+    re.IGNORECASE,
+)
+
+
+class ConfirmationRequired(Exception):
+    """A command asked to confirm and was not to be answered.
+
+    ``output`` is what the command printed, ending with the question.
+    """
+
+    def __init__(self, command: str, output: str) -> None:
+        super().__init__(f"{command!r} asks to confirm")
+        self.output = output
+
+
+def _confirmation(question: str) -> str:
+    """What answers *question*, a match of QUESTION, with yes."""
+    lowered = question.lower()
+    if "y/n" in lowered:
+        return "y"
+    if "[confirm]" in lowered:
+        return ""  # Return
+    return "yes"
+
+
+def run_command(
+    node: NodeInfo, command: str, timeout: int = 60, confirm: bool = False
+) -> str:
     """Run a single command on a node and return the output.
+
+    A command that asks to confirm is answered only if *confirm* is set.
+    Otherwise the session is closed and ConfirmationRequired raised.
 
     netmiko recognizes a command's echo only when it is unbroken, and a
     terminal breaks a long one: FortiOS wraps at 80 columns.
     """
     echo = WRAP.join(re.escape(c) for c in "".join(command.split()))
     conn = connect(node)
+    hung_up = False
     try:
         prompt = re.escape(conn.find_prompt())
+        end = rf"(?:{prompt}|(?i:{QUESTION.pattern}))"
         output: str = conn.send_command(
             command,
             # A prompt ends the output only after the echo, so that one left
             # from before the command does not.
-            expect_string=rf"{echo}[^\n]*\n[\s\S]*?{prompt}",
+            expect_string=rf"{echo}[^\n]*\n[\s\S]*?{end}",
             read_timeout=timeout,
             cmd_verify=False,
             strip_command=False,
+            strip_prompt=False,
         )
+        # The expect_string matched, so the echo is there.
+        echo_line = re.search(rf"{echo}[^\n]*\n?", output)
+        assert echo_line is not None
+        output = output[echo_line.end() :]
+        while question := QUESTION.search(output):
+            if not confirm:
+                # Close without disconnect(), whose Return and "exit" answer
+                # a "[confirm]".
+                conn.paramiko_cleanup()
+                hung_up = True
+                raise ConfirmationRequired(command, output.replace("\x08", ""))
+            answered: str = conn.send_command(
+                _confirmation(question.group()),
+                expect_string=rf"\n[\s\S]*?{end}",
+                read_timeout=timeout,
+                cmd_verify=False,
+                strip_command=False,
+                strip_prompt=False,
+            )
+            output += answered
+        stripped: str = conn.strip_prompt(output)
     finally:
-        conn.disconnect()
-    # The expect_string matched, so the echo is there.
-    echo_line = re.search(rf"{echo}[^\n]*\n?", output)
-    assert echo_line is not None
-    return output[echo_line.end() :].replace("\x08", "")
+        if not hung_up:
+            conn.disconnect()
+    return stripped.replace("\x08", "")
 
 
 # Seconds to wait for a FortiGate to accept logins again after a command
@@ -120,24 +179,35 @@ def run_command(node: NodeInfo, command: str, timeout: int = 60) -> str:
 FORTIOS_RELOGIN_TIMEOUT = 300
 
 
+# Vendors whose configuration changes wait for a commit.
+COMMIT_VENDORS = frozenset({"junos", "iosxr", "sros"})
+
+
 def push_config(node: NodeInfo, config_lines: list[str]) -> str:
     """Push configuration lines to a node.
 
-    Junos lines are set format and are committed. FortiOS lines are CLI
-    config, applied as they are sent. Returns the device output.
+    On Junos (set format), IOS XR, and SR OS the lines are committed, and
+    the answer to the commit is returned. On FortiOS they are CLI config,
+    applied as they are sent. Elsewhere they are entered in configuration
+    mode, a shell run as root on FRR and SONiC, and the whole session is
+    returned, with the device's answer to each line.
     """
     if node.profile.name == "fortios":
         return _push_fortios_config(node, config_lines)
+    lines = [line.strip() for line in config_lines]
+    lines = [line for line in lines if line and not line.startswith("#")]
     conn = connect(node)
     try:
-        conn.config_mode()
-        for line in config_lines:
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#"):
-                continue
-            conn.send_command_timing(stripped)
-        output: str = conn.send_command_timing("commit")
-        conn.exit_config_mode()
+        output: str
+        if node.profile.name in COMMIT_VENDORS:
+            conn.config_mode()
+            for line in lines:
+                conn.send_command_timing(line)
+            output = conn.send_command_timing("commit")
+            conn.exit_config_mode()
+        else:
+            # A line such as NX-OS "feature bgp" takes a while.
+            output = conn.send_config_set(lines, read_timeout=60)
         return output
     finally:
         conn.disconnect()

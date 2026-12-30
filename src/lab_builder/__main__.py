@@ -12,7 +12,12 @@ from lab_builder.collector import (
     collect_node,
     load_extra_commands,
 )
-from lab_builder.device import push_config as device_push_config, wait_for_ssh
+from lab_builder.device import (
+    ConfirmationRequired,
+    push_config as device_push_config,
+    run_command,
+    wait_for_ssh,
+)
 from lab_builder.health import wait_for_convergence
 from lab_builder.models import HealthStatus, NodeInfo
 from lab_builder.snapshot import build_snapshot
@@ -108,32 +113,46 @@ def cmd_collect(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def _find_node(nodes: list[NodeInfo], name: str) -> NodeInfo:
+    """The node called *name*, exiting if there is none."""
+    for node in nodes:
+        if node.name == name:
+            return node
+    names = [n.name for n in nodes]
+    print(f"Error: node '{name}' not found. Available: {names}")
+    sys.exit(1)
+
+
 def cmd_recollect(args: argparse.Namespace) -> None:
     nodes = clab.inspect(args.topology)
     output_dir = Path(args.output_dir)
-    matches = [n for n in nodes if n.name == args.node]
-    if not matches:
-        names = [n.name for n in nodes]
-        print(f"Error: node '{args.node}' not found. Available: {names}")
-        sys.exit(1)
+    node = _find_node(nodes, args.node)
     extra = _extra_commands(args.topology, nodes).get(args.node, [])
-    if collect_node(matches[0], output_dir, extra).errors:
+    if collect_node(node, output_dir, extra).errors:
         sys.exit(1)
 
 
 def cmd_push_config(args: argparse.Namespace) -> None:
     nodes = clab.inspect(args.topology)
-    matches = [n for n in nodes if n.name == args.node]
-    if not matches:
-        names = [n.name for n in nodes]
-        print(f"Error: node '{args.node}' not found. Available: {names}")
-        sys.exit(1)
+    node = _find_node(nodes, args.node)
 
     config_path = Path(args.config_file)
     config_lines = config_path.read_text().strip().splitlines()
     print(f"Pushing {len(config_lines)} config lines to {args.node}...")
-    output = device_push_config(matches[0], config_lines)
+    output = device_push_config(node, config_lines)
     print(output)
+
+
+def cmd_run(args: argparse.Namespace) -> None:
+    node = _find_node(clab.inspect(args.topology), args.node)
+    for command in args.commands:
+        print(f"{node.name}: {command}")
+        try:
+            print(run_command(node, command, confirm=args.yes))
+        except ConfirmationRequired as e:
+            print(e.output)
+            print(f"Error: {command!r} asks to confirm, and --yes answers it.")
+            sys.exit(1)
 
 
 def cmd_validate(args: argparse.Namespace) -> None:
@@ -223,8 +242,16 @@ def main() -> None:
     p = sub.add_parser("push-config", help="Push config to a node")
     p.add_argument("topology", help="Path to .clab.yml file")
     p.add_argument("node", help="Node name")
-    p.add_argument("config_file", help="File with set-format config lines")
+    p.add_argument("config_file", help="File with config lines")
     p.set_defaults(func=cmd_push_config)
+
+    # run
+    p = sub.add_parser("run", help="Run show or clear commands on a node")
+    p.add_argument("topology", help="Path to .clab.yml file")
+    p.add_argument("node", help="Node name")
+    p.add_argument("commands", nargs="+", metavar="command", help="One command, quoted")
+    p.add_argument("--yes", action="store_true", help="Confirm a command that asks to")
+    p.set_defaults(func=cmd_run)
 
     # build-snapshot
     p = sub.add_parser("build-snapshot", help="Package collected data as snapshot")
