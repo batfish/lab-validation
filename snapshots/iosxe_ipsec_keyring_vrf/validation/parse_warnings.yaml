@@ -1,0 +1,31 @@
+# Red flags and config lines for the keyring-in-another-VRF lab
+# (batfish/batfish#8104).
+#
+# On both routers the ISAKMP profile IKE-Sales (`vrf Sales`) uses the
+# keyring Keyring-Sales, which is defined in another VRF
+# (`crypto keyring Keyring-Sales vrf Internet`). IOS-XE finds the keyring:
+# `show crypto isakmp profile` lists it for IKE-Sales, and the Tunnel0
+# IKE and IPsec SAs come up (fvrf Internet, ivrf Sales), as the eBGP
+# session in vrf Sales over Tunnel0 shows. Neither router's configuration
+# warrants a red flag, so `strict` rejects any, among them "Cannot find
+# keyring Keyring-Sales for ISAKMP profile IKE-Sales".
+#
+# test_recognized_lines fails if Batfish reports any line below, all of
+# which the device accepted and prints in its running config, as
+# unrecognized syntax.
+
+strict: true
+
+expects_recognized:
+  - host: r1
+    contains: "crypto keyring Keyring-Sales vrf Internet"
+  - host: r1
+    contains: "match identity address 10.0.12.2 255.255.255.255 Internet"
+  - host: r1
+    contains: "tunnel vrf Internet"
+  - host: r2
+    contains: "crypto keyring Keyring-Sales vrf Internet"
+  - host: r2
+    contains: "match identity address 10.0.12.1 255.255.255.255 Internet"
+  - host: r2
+    contains: "tunnel vrf Internet"

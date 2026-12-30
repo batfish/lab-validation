@@ -1,0 +1,31 @@
+# Two Cisco IOS-XE (CSR1000v) routers joined by three route-based IKEv1
+# IPsec tunnels (tunnel protection ipsec profile with an ISAKMP profile).
+#
+#   r1 Gi2 10.0.12.1/30 (vrf Internet) ---- 10.0.12.2/30 Gi2 r2
+#      Tunnel0 192.168.0.1/30 (vrf Sales) <==IPsec==> 192.168.0.2/30 Tunnel0
+#   r1 Gi3 10.0.21.1/30 (global) ---------- 10.0.21.2/30 Gi3 r2
+#      Tunnel1 192.168.1.1/30 (global) <==IPsec==> 192.168.1.2/30 Tunnel1
+#   r1 Gi4 10.0.13.1/30 (vrf Internet) ---- 10.0.13.2/30 Gi4 r2
+#      Tunnel2 192.168.2.1/30 (vrf Sales) <==IPsec==> 192.168.2.2/30 Tunnel2
+#
+# Tunnel0's ISAKMP profile is in vrf Sales and uses a keyring in vrf
+# Internet. Tunnel2 is the same with a keyring and profile that list
+# several peers. Tunnel1's profile and keyring have no VRF.
+
+name: iosxe-ipsec-keyring-vrf
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "r2:eth3"]

@@ -1,0 +1,377 @@
+Building configuration...
+
+Current configuration : 9825 bytes
+!
+! Last configuration change at 03:16:18 UTC Wed Dec 30 2026
+!
+version 17.3
+service timestamps debug datetime msec
+service timestamps log datetime msec
+! Call-home is enabled by Smart-Licensing.
+service call-home
+platform qfp utilization monitor load 80
+platform punt-keepalive disable-kernel-core
+platform console serial
+!
+hostname r2
+!
+boot-start-marker
+boot-end-marker
+!
+!
+vrf definition Internet
+ !
+ address-family ipv4
+ exit-address-family
+!
+vrf definition Sales
+ rd 65002:1
+ !
+ address-family ipv4
+ exit-address-family
+!
+vrf definition clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ !
+ address-family ipv4
+ exit-address-family
+ !
+ address-family ipv6
+ exit-address-family
+!
+!
+no aaa new-model
+!
+!
+!
+!
+!
+!
+!
+ip domain name example.com
+!
+!
+!
+login on-success log
+ipv6 unicast-routing
+!
+!
+!
+!
+!
+!
+!
+subscriber templating
+! 
+! 
+! 
+! 
+!
+!
+multilink bundle-name authenticated
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+crypto pki trustpoint TP-self-signed-1541413099
+ enrollment selfsigned
+ subject-name cn=IOS-Self-Signed-Certificate-1541413099
+ revocation-check none
+ rsakeypair TP-self-signed-1541413099
+!
+crypto pki trustpoint SLA-TrustPoint
+ enrollment pkcs12
+ revocation-check crl
+!
+!
+crypto pki certificate chain TP-self-signed-1541413099
+ certificate self-signed 01
+  30820330 30820218 A0030201 02020101 300D0609 2A864886 F70D0101 05050030 
+  31312F30 2D060355 04031326 494F532D 53656C66 2D536967 6E65642D 43657274 
+  69666963 6174652D 31353431 34313330 3939301E 170D3236 31323330 30333136 
+  33325A17 0D333631 32323930 33313633 325A3031 312F302D 06035504 03132649 
+  4F532D53 656C662D 5369676E 65642D43 65727469 66696361 74652D31 35343134 
+  31333039 39308201 22300D06 092A8648 86F70D01 01010500 0382010F 00308201 
+  0A028201 01009AA4 8C822B37 1994114E E6B700BA B61F3A8E 32B8CD8F 37F13D6D 
+  A9CB2223 2D54EB7B 28D2FAE6 048E0457 44AAE6C3 6857CEDC E11FB015 E4879603 
+  2565EC19 F6AE2599 49A1F57B 2E8AF068 03C3C86D 90F11046 6478516A 153AEB87 
+  89667850 CD32AC02 5B02ADE7 92BB0579 2BB266B9 AFB938C1 EFF9406C 0837E898 
+  0F37274D A2D3E027 30278489 2565985A 50EC6286 0B6531A0 75DAC044 0534CE86 
+  6640C226 85B9DA06 B9A1536D D5435A4F DC365EF1 CC57F1B3 A0BC1C68 6EBB71D0 
+  9ABD0DA7 486D39A7 5AC511ED C32B59A1 49691175 869A3ED4 5F023556 9BDA3F7F 
+  14188503 C04B9490 643F8D83 DEB5B7D3 D0BE6E95 E85EC872 16E59989 7BA16D58 
+  227E517B 0BD70203 010001A3 53305130 0F060355 1D130101 FF040530 030101FF 
+  301F0603 551D2304 18301680 14C5EB3C 458F69AB 1991B93C B29537F7 CAA4082A 
+  AF301D06 03551D0E 04160414 C5EB3C45 8F69AB19 91B93CB2 9537F7CA A4082AAF 
+  300D0609 2A864886 F70D0101 05050003 82010100 351FB9FB 5EB2FC16 535784AF 
+  1142A5FD 16B621AB 70CE84E1 9E011841 85B1143C BCC83E98 A4FC5A03 7B8CB1DC 
+  E9E3E82B 8BF667A8 04D63226 A3017034 FC5C4868 F366F691 F5F262DC 57803E97 
+  203AEF8D 99CC1AAE 580C505C FF5F0053 E8188A0D E586A1E8 617B1DC0 E147345E 
+  CAE418F5 0D91F6A5 DC499888 6A00A7E8 AE8B2567 CB79F761 53393D3F 0032AA17 
+  02BD9BCF E946F2C4 C97A2BE1 BF55733F DF355595 3EDADAB0 0B3DB47A B908E1F9 
+  7088BE48 0B49EF5A C189E585 A0BC9C3D 5043CAA2 87C5ADA2 9540DE2B E89F0F53 
+  E7CCCB3A E0732EAD F0D0CB8C B63AE371 555AF592 390E7BD0 7392E779 24302B5B 
+  3E608298 99A80361 4F42CB5A 3A173CE0 E6F20A3F
+  	quit
+crypto pki certificate chain SLA-TrustPoint
+ certificate ca 01
+  30820321 30820209 A0030201 02020101 300D0609 2A864886 F70D0101 0B050030 
+  32310E30 0C060355 040A1305 43697363 6F312030 1E060355 04031317 43697363 
+  6F204C69 63656E73 696E6720 526F6F74 20434130 1E170D31 33303533 30313934 
+  3834375A 170D3338 30353330 31393438 34375A30 32310E30 0C060355 040A1305 
+  43697363 6F312030 1E060355 04031317 43697363 6F204C69 63656E73 696E6720 
+  526F6F74 20434130 82012230 0D06092A 864886F7 0D010101 05000382 010F0030 
+  82010A02 82010100 A6BCBD96 131E05F7 145EA72C 2CD686E6 17222EA1 F1EFF64D 
+  CBB4C798 212AA147 C655D8D7 9471380D 8711441E 1AAF071A 9CAE6388 8A38E520 
+  1C394D78 462EF239 C659F715 B98C0A59 5BBB5CBD 0CFEBEA3 700A8BF7 D8F256EE 
+  4AA4E80D DB6FD1C9 60B1FD18 FFC69C96 6FA68957 A2617DE7 104FDC5F EA2956AC 
+  7390A3EB 2B5436AD C847A2C5 DAB553EB 69A9A535 58E9F3E3 C0BD23CF 58BD7188 
+  68E69491 20F320E7 948E71D7 AE3BCC84 F10684C7 4BC8E00F 539BA42B 42C68BB7 
+  C7479096 B4CB2D62 EA2F505D C7B062A4 6811D95B E8250FC4 5D5D5FB8 8F27D191 
+  C55F0D76 61F9A4CD 3D992327 A8BB03BD 4E6D7069 7CBADF8B DF5F4368 95135E44 
+  DFC7C6CF 04DD7FD1 02030100 01A34230 40300E06 03551D0F 0101FF04 04030201 
+  06300F06 03551D13 0101FF04 05300301 01FF301D 0603551D 0E041604 1449DC85 
+  4B3D31E5 1B3E6A17 606AF333 3D3B4C73 E8300D06 092A8648 86F70D01 010B0500 
+  03820101 00507F24 D3932A66 86025D9F E838AE5C 6D4DF6B0 49631C78 240DA905 
+  604EDCDE FF4FED2B 77FC460E CD636FDB DD44681E 3A5673AB 9093D3B1 6C9E3D8B 
+  D98987BF E40CBD9E 1AECA0C2 2189BB5C 8FA85686 CD98B646 5575B146 8DFC66A8 
+  467A3DF4 4D565700 6ADF0F0D CF835015 3C04FF7C 21E878AC 11BA9CD2 55A9232C 
+  7CA7B7E6 C1AF74F6 152E99B7 B1FCF9BB E973DE7F 5BDDEB86 C71E3B49 1765308B 
+  5FB0DA06 B92AFE7F 494E8A9E 07B85737 F3A58BE1 1A48A229 C37C1E69 39F08678 
+  80DDCD16 D6BACECA EEBC7CF9 8428787B 35202CDC 60E4616A B623CDBD 230E3AFB 
+  418616A9 4093E049 4D10AB75 27E86F73 932E35B5 8862FDAE 0275156F 719BB2F0 
+  D697DF7F 28
+  	quit
+!
+license udi pid CSR1000V sn 90HHDINOPJ7
+diagnostic bootup level minimal
+memory free low-watermark processor 71464
+!
+!
+spanning-tree extend system-id
+!
+username admin privilege 15 password 0 admin
+!
+redundancy
+!
+!
+!
+!
+!
+!
+!
+! 
+crypto keyring Keyring-Sales vrf Internet 
+  pre-shared-key address 10.0.12.1 key lab-key-sales
+crypto keyring Keyring-Multi vrf Internet 
+  pre-shared-key address 10.0.13.1 key lab-key-multi
+  pre-shared-key address 203.0.113.21 key lab-key-r2-other1
+  pre-shared-key address 203.0.113.22 key lab-key-r2-other2
+crypto keyring Keyring-Global  
+  pre-shared-key address 10.0.21.1 key lab-key-global
+!
+!
+!
+!
+!
+!
+!
+crypto isakmp policy 10
+ encryption aes 256
+ authentication pre-share
+ group 14
+crypto isakmp profile IKE-Sales
+   vrf Sales
+   keyring Keyring-Sales
+   match identity address 10.0.12.1 255.255.255.255 Internet
+crypto isakmp profile IKE-Multi
+   vrf Sales
+   keyring Keyring-Multi
+   match identity address 10.0.13.1 255.255.255.255 Internet
+   match identity address 203.0.113.21 255.255.255.255 Internet
+   match identity address 203.0.113.22 255.255.255.255 Internet
+crypto isakmp profile IKE-Global
+   keyring Keyring-Global
+   match identity address 10.0.21.1 255.255.255.255 
+!
+!
+crypto ipsec transform-set TS esp-aes 256 esp-sha-hmac 
+ mode tunnel
+!
+crypto ipsec profile IPSEC-Global
+ set transform-set TS 
+ set pfs group14
+ set isakmp-profile IKE-Global
+!
+crypto ipsec profile IPSEC-Multi
+ set transform-set TS 
+ set pfs group14
+ set isakmp-profile IKE-Multi
+!
+crypto ipsec profile IPSEC-Sales
+ set transform-set TS 
+ set pfs group14
+ set isakmp-profile IKE-Sales
+!
+!
+!
+!
+!
+!
+! 
+! 
+!
+!
+interface Loopback0
+ ip address 10.255.0.2 255.255.255.255
+!
+interface Loopback1
+ vrf forwarding Sales
+ ip address 10.255.1.2 255.255.255.255
+!
+interface Loopback2
+ vrf forwarding Sales
+ ip address 10.255.2.2 255.255.255.255
+!
+interface Tunnel0
+ vrf forwarding Sales
+ ip address 192.168.0.2 255.255.255.252
+ tunnel source GigabitEthernet2
+ tunnel mode ipsec ipv4
+ tunnel destination 10.0.12.1
+ tunnel vrf Internet
+ tunnel protection ipsec profile IPSEC-Sales
+!
+interface Tunnel1
+ ip address 192.168.1.2 255.255.255.252
+ tunnel source GigabitEthernet3
+ tunnel mode ipsec ipv4
+ tunnel destination 10.0.21.1
+ tunnel protection ipsec profile IPSEC-Global
+!
+interface Tunnel2
+ vrf forwarding Sales
+ ip address 192.168.2.2 255.255.255.252
+ tunnel source GigabitEthernet4
+ tunnel mode ipsec ipv4
+ tunnel destination 10.0.13.1
+ tunnel vrf Internet
+ tunnel protection ipsec profile IPSEC-Multi
+!
+interface GigabitEthernet1
+ description Containerlab management interface
+ vrf forwarding clab-mgmt
+ ip address 10.0.0.15 255.255.255.0
+ negotiation auto
+ ipv6 address 2001:DB8::2/64
+ no mop enabled
+ no mop sysid
+!
+interface GigabitEthernet2
+ vrf forwarding Internet
+ ip address 10.0.12.2 255.255.255.252
+ negotiation auto
+ no mop enabled
+ no mop sysid
+!
+interface GigabitEthernet3
+ ip address 10.0.21.2 255.255.255.252
+ negotiation auto
+ no mop enabled
+ no mop sysid
+!
+interface GigabitEthernet4
+ vrf forwarding Internet
+ ip address 10.0.13.2 255.255.255.252
+ negotiation auto
+ no mop enabled
+ no mop sysid
+!
+router bgp 65002
+ bgp router-id 10.255.0.2
+ bgp log-neighbor-changes
+ neighbor 192.168.1.1 remote-as 65001
+ !
+ address-family ipv4
+  network 10.255.0.2 mask 255.255.255.255
+  neighbor 192.168.1.1 activate
+ exit-address-family
+ !
+ address-family ipv4 vrf Sales
+  network 10.255.1.2 mask 255.255.255.255
+  network 10.255.2.2 mask 255.255.255.255
+  neighbor 192.168.0.1 remote-as 65001
+  neighbor 192.168.0.1 activate
+  neighbor 192.168.0.1 prefix-list LO1 out
+  neighbor 192.168.2.1 remote-as 65001
+  neighbor 192.168.2.1 activate
+  neighbor 192.168.2.1 prefix-list LO2 out
+ exit-address-family
+!
+ip forward-protocol nd
+no ip http server
+ip http secure-server
+!
+ip route vrf clab-mgmt 0.0.0.0 0.0.0.0 10.0.0.2
+!
+!
+!
+ip prefix-list LO1 seq 5 permit 10.255.1.2/32
+!
+ip prefix-list LO2 seq 5 permit 10.255.2.2/32
+ipv6 route vrf clab-mgmt ::/0 2001:DB8::1
+!
+!
+!
+!
+!
+control-plane
+!
+!
+!
+!
+!
+!
+line con 0
+ logging synchronous
+ stopbits 1
+line vty 0
+ logging synchronous
+ login local
+ transport input all
+line vty 1
+ logging synchronous
+ login local
+ length 0
+ transport input all
+line vty 2 4
+ logging synchronous
+ login local
+ transport input all
+!
+call-home
+ ! If contact email address in call-home is configured as sch-smart-licensing@cisco.com
+ ! the email address configured in Cisco Smart License Portal will be used as contact email address to send SCH notifications.
+ contact-email-addr sch-smart-licensing@cisco.com
+ profile "CiscoTAC-1"
+  active
+  destination transport-method http
+!
+!
+!
+!
+!
+netconf-yang
+restconf
+end

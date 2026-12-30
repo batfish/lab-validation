@@ -1,0 +1,87 @@
+# Preconditions for the IOS-XE keyring-in-another-VRF lab. Each eBGP
+# session runs on the addresses of an IPsec tunnel interface, so it is
+# Established only while that tunnel's IPsec SA is up: Tunnel0 (vrf Sales,
+# keyring in vrf Internet), Tunnel1 (no VRF) and Tunnel2 (as Tunnel0, with
+# a keyring and ISAKMP profile that list several peers). Each peer
+# loopback is advertised only over its own tunnel. No session in the lab
+# stays down by design.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 front-door link (vrf Internet) for Tunnel0 up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet3
+    description: r1 global link for Tunnel1 up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet4
+    description: r1 front-door link (vrf Internet) for Tunnel2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 front-door link (vrf Internet) for Tunnel0 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet3
+    description: r2 global link for Tunnel1 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet4
+    description: r2 front-door link (vrf Internet) for Tunnel2 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 192.168.0.2
+    description: r1 eBGP in vrf Sales to r2 over Tunnel0 (keyring in vrf Internet)
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 192.168.1.2
+    description: r1 eBGP in the global table to r2 over Tunnel1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 192.168.2.2
+    description: r1 eBGP in vrf Sales to r2 over Tunnel2 (several-peer keyring in vrf Internet)
+  - type: route_exists
+    node: r1
+    table: Sales
+    prefix: 10.255.1.2/32
+    description: r1 learned r2 Loopback1 in vrf Sales over Tunnel0
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    description: r1 learned r2 Loopback0 over Tunnel1
+  - type: route_exists
+    node: r1
+    table: Sales
+    prefix: 10.255.2.2/32
+    description: r1 learned r2 Loopback2 in vrf Sales over Tunnel2
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 192.168.0.1
+    description: r2 eBGP in vrf Sales to r1 over Tunnel0 (keyring in vrf Internet)
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 192.168.1.1
+    description: r2 eBGP in the global table to r1 over Tunnel1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 192.168.2.1
+    description: r2 eBGP in vrf Sales to r1 over Tunnel2 (several-peer keyring in vrf Internet)
+  - type: route_exists
+    node: r2
+    table: Sales
+    prefix: 10.255.1.1/32
+    description: r2 learned r1 Loopback1 in vrf Sales over Tunnel0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 learned r1 Loopback0 over Tunnel1
+  - type: route_exists
+    node: r2
+    table: Sales
+    prefix: 10.255.2.1/32
+    description: r2 learned r1 Loopback2 in vrf Sales over Tunnel2
