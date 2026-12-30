@@ -1,0 +1,19 @@
+name: junos_description_non_ascii
+
+topology:
+  nodes:
+    unquoted:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/unquoted.cfg
+    unquotednosemi:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/unquotednosemi.cfg
+  links:
+    - endpoints: ["unquoted:eth1", "unquoted:eth2"]
+    - endpoints: ["unquoted:eth3", "unquoted:eth4"]
+    - endpoints: ["unquoted:eth5", "unquoted:eth6"]
+    - endpoints: ["unquoted:eth7", "unquoted:eth8"]
+    - endpoints: ["unquoted:eth9", "unquoted:eth10"]
+    - endpoints: ["unquotednosemi:eth1", "unquotednosemi:eth2"]

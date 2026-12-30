@@ -1,0 +1,69 @@
+# Preconditions for the Junos non-ASCII description lab (batfish/batfish#3636).
+#
+# Each case interface's `description` has a non-ASCII character outside
+# quotes. What Junos made of it is what the lab records: the checks only
+# wait until the connected route of each unit Junos kept is installed.
+#
+# On unquotednosemi, ge-0/0/1 has no unit: its description has no `;`, and
+# Junos skipped `unit 0` while recovering from the syntax error. Its missing
+# 10.1.0.2/31 is recorded, not checked; the check waits for the port to be up.
+
+# Batfish is given the startup configs: the running config Junos prints no
+# longer holds the non-ASCII characters it rejected.
+configs_from_startup: true
+
+checks:
+  - type: route_exists
+    node: unquoted
+    table: inet.0
+    prefix: 10.1.0.0/31
+    description: unquoted ge-0/0/0.0 (description control, quoted)
+  - type: route_exists
+    node: unquoted
+    table: inet.0
+    prefix: 10.1.0.2/31
+    description: unquoted ge-0/0/1.0 (description café-uplink)
+  - type: route_exists
+    node: unquoted
+    table: inet.0
+    prefix: 10.1.0.4/31
+    description: unquoted ge-0/0/2.0 (description écran)
+  - type: route_exists
+    node: unquoted
+    table: inet.0
+    prefix: 10.1.0.6/31
+    description: unquoted ge-0/0/3.0 (description dc1—spine (em dash))
+  - type: route_exists
+    node: unquoted
+    table: inet.0
+    prefix: 10.1.0.8/31
+    description: unquoted ge-0/0/4.0 (description ‘dc1’ (curly single quotes))
+  - type: route_exists
+    node: unquoted
+    table: inet.0
+    prefix: 10.1.0.10/31
+    description: unquoted ge-0/0/5.0 (description €uro)
+  - type: route_exists
+    node: unquoted
+    table: inet.0
+    prefix: 10.1.0.12/31
+    description: unquoted ge-0/0/6.0 (description 東京)
+  - type: route_exists
+    node: unquoted
+    table: inet.0
+    prefix: 10.1.0.14/31
+    description: unquoted ge-0/0/7.0 (description dc1“spine)
+  - type: route_exists
+    node: unquoted
+    table: inet.0
+    prefix: 10.1.0.16/31
+    description: unquoted ge-0/0/8.0 (description quoted non-ASCII control)
+  - type: route_exists
+    node: unquotednosemi
+    table: inet.0
+    prefix: 10.1.0.0/31
+    description: unquotednosemi ge-0/0/0.0 (description control, quoted)
+  - type: interface_up
+    node: unquotednosemi
+    interface: ge-0/0/1
+    description: unquotednosemi case interface ge-0/0/1 (café-uplink with no ;; its unit is not configured)
