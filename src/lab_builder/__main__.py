@@ -10,6 +10,7 @@ from lab_builder import containerlab as clab
 from lab_builder.collector import collect_all, collect_node
 from lab_builder.device import push_config as device_push_config, wait_for_ssh
 from lab_builder.health import wait_for_convergence
+from lab_builder.models import HealthStatus
 from lab_builder.snapshot import build_snapshot
 from lab_builder.validate import load_checks, run_checks
 
@@ -53,9 +54,30 @@ def cmd_inspect(args: argparse.Namespace) -> None:
         print(f"  {n.name}: {n.kind} @ {n.management_ip}")
 
 
+def wait_for_containers(topology: str | Path, nodes: list) -> list[HealthStatus]:
+    """Wait for each node's container to be healthy. Return the failures.
+
+    A vrnetlab node accepts SSH while it is still on its bootstrap config,
+    where it has no routing protocol that could fail to converge.
+    """
+    failures = []
+    for node in nodes:
+        print(f"Waiting for {node.name}'s container to be healthy...")
+        try:
+            clab.wait_for_healthy(
+                topology, node.name, node.profile.boot_timeout_seconds
+            )
+        except RuntimeError as e:
+            print(f"  {e}")
+            failures.append(HealthStatus(node=node.name, details=str(e)))
+    return failures
+
+
 def cmd_health_check(args: argparse.Namespace) -> None:
     nodes = clab.inspect(args.topology)
-    statuses = wait_for_convergence(nodes, timeout=args.timeout)
+    statuses = wait_for_containers(args.topology, nodes) or wait_for_convergence(
+        nodes, timeout=args.timeout
+    )
     all_ok = all(s.healthy for s in statuses)
     for s in statuses:
         marker = "OK" if s.healthy else "FAIL"
@@ -156,7 +178,9 @@ def main() -> None:
     p.set_defaults(func=cmd_inspect)
 
     # health-check
-    p = sub.add_parser("health-check", help="Wait for convergence")
+    p = sub.add_parser(
+        "health-check", help="Wait for healthy containers and convergence"
+    )
     p.add_argument("topology", help="Path to .clab.yml file")
     p.add_argument("--timeout", type=int, default=600, help="Timeout in seconds")
     p.set_defaults(func=cmd_health_check)
