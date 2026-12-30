@@ -279,6 +279,12 @@ To assert what should not happen, use `route_absent` (`node`, `table`,
 fails unless the device answers that it has no such route, and the second
 fails if the peer is not configured.
 
+To assert which BGP path a device holds, use `bgp_route_attributes`
+(`node`, `table`, `prefix`, and any of `as_path`, `local_preference`,
+`med`, `communities`, `origin`) on `junos`, `frr`, `arista`, or `iosxe`
+nodes. It compares the best BGP path for the prefix; `communities` lists
+all of its standard communities.
+
 If no `checks.yaml` exists, manually verify the lab state by connecting to
 each node and checking:
 
