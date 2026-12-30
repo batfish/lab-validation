@@ -1,0 +1,36 @@
+entries:
+  # On nosemi, the `description` lines of ge-0/0/4 and ge-0/0/5 and the
+  # `mtu 9000` line of ge-0/0/6 have no trailing `;` and are followed by
+  # `unit 0 { ... }` on the next line. Junos ends each statement at the end
+  # of the line: it loads the file with no error, and keeps unit 0 and its
+  # address on all three interfaces. Batfish reads on past the newline:
+  # `unit 0 family inet address ...` becomes part of the description of
+  # ge-0/0/4 and ge-0/0/5, and the whole `mtu 9000 unit 0 ...` line is
+  # unrecognized, so ge-0/0/6 is not configured at all. ge-0/0/4.0,
+  # ge-0/0/5.0 and ge-0/0/6.0 and their connected and local routes are
+  # missing in Batfish.
+  - hostname: nosemi
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636
+  - hostname: nosemi
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636
+  # The description lines of curly (ge-0/0/1), curlynosemi (ge-0/0/2) and
+  # mixedquote (ge-0/0/3) use curly quotes. Junos reports a syntax error
+  # and stores the single byte 0xe2 as the description. Batfish keeps the
+  # curly-quoted text and gives no warning; on curlynosemi and mixedquote
+  # the description also takes in the `unit 0` lines that follow.
+  - hostname: curly
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636
+  - hostname: curlynosemi
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636
+  - hostname: mixedquote
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636

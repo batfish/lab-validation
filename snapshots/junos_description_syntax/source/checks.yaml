@@ -1,0 +1,69 @@
+# Preconditions for the Junos description-syntax lab (batfish/batfish#3636).
+#
+# Each node boots from a startup config with one malformed `description`
+# form. What Junos made of it is what the lab records: the checks only
+# wait until each node's interfaces are up and the connected routes of the
+# units Junos kept are installed.
+#
+# curlynosemi and mixedquote have no unit on their case interface
+# (ge-0/0/2 and ge-0/0/3): Junos skipped `unit 0` while recovering from the
+# curly quote's syntax error. Their missing 10.0.0.4/31 and 10.0.0.6/31 are
+# recorded, not checked.
+
+# Batfish is given the startup configs: the running config Junos prints is
+# normalized and no longer holds the curly quotes or the missing `;`.
+configs_from_startup: true
+
+checks:
+  # nosemi: no `;` after the description (or mtu) line; Junos kept unit 0.
+  - type: route_exists
+    node: nosemi
+    table: inet.0
+    prefix: 10.0.0.0/31
+    description: nosemi control interface ge-0/0/0.0
+  - type: route_exists
+    node: nosemi
+    table: inet.0
+    prefix: 10.0.0.8/31
+    description: nosemi ge-0/0/4.0 (quoted description without ;)
+  - type: route_exists
+    node: nosemi
+    table: inet.0
+    prefix: 10.0.0.10/31
+    description: nosemi ge-0/0/5.0 (unquoted description without ;)
+  - type: route_exists
+    node: nosemi
+    table: inet.0
+    prefix: 10.0.0.12/31
+    description: nosemi ge-0/0/6.0 (mtu without ;)
+  # curly: curly quotes with a `;`; Junos kept unit 0.
+  - type: route_exists
+    node: curly
+    table: inet.0
+    prefix: 10.0.0.0/31
+    description: curly control interface ge-0/0/0.0
+  - type: route_exists
+    node: curly
+    table: inet.0
+    prefix: 10.0.0.2/31
+    description: curly ge-0/0/1.0 (curly-quoted description with ;)
+  # curlynosemi: curly quotes, no `;`.
+  - type: route_exists
+    node: curlynosemi
+    table: inet.0
+    prefix: 10.0.0.0/31
+    description: curlynosemi control interface ge-0/0/0.0
+  - type: interface_up
+    node: curlynosemi
+    interface: ge-0/0/2
+    description: curlynosemi case interface ge-0/0/2 (its unit is not configured)
+  # mixedquote: opening curly quote, closing straight quote, no `;`.
+  - type: route_exists
+    node: mixedquote
+    table: inet.0
+    prefix: 10.0.0.0/31
+    description: mixedquote control interface ge-0/0/0.0
+  - type: interface_up
+    node: mixedquote
+    interface: ge-0/0/3
+    description: mixedquote case interface ge-0/0/3 (its unit is not configured)

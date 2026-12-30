@@ -1,0 +1,22 @@
+set version 25.4R1.12
+set system host-name nosemi
+set system root-authentication encrypted-password "$6$4j9J.w8V$/h6zKkN6fmX8Z/hjh4fCiINMXT8160BT9.R0GyP26pMjJeFPUtOsKk.OP4nauYX0naNg6cedEnpmK4k1UOJ.40"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$IwOtMZDH$k/iZ2Hk9s5ZmbjsbGuK8twxvW6TB2YB/8r8xjl/WegeTuuYirV5kXwy8/9UR2utMHYESE7duOR0I8hh2IX2AH1"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 description "dc1 mgmt network"
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.0.1/31
+set interfaces ge-0/0/4 description "dc1 peer spine03"
+set interfaces ge-0/0/4 unit 0 family inet address 10.0.0.9/31
+set interfaces ge-0/0/5 description dc1-spine04
+set interfaces ge-0/0/5 unit 0 family inet address 10.0.0.11/31
+set interfaces ge-0/0/6 mtu 9000
+set interfaces ge-0/0/6 unit 0 family inet address 10.0.0.13/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
