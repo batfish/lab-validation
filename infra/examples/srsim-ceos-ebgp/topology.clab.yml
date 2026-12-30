@@ -1,10 +1,5 @@
 # Two-router eBGP lab: Nokia SR-SIM (SR OS) + Arista cEOS.
 #
-# This is step one of adding Nokia SR OS support to Batfish. Batfish cannot
-# yet model SR OS, so this lab is NOT validated against Batfish. Its purpose
-# is to capture SR OS "source of truth" operational data (configs + show
-# outputs) as the future validation target.
-#
 # Topology:
 #   r1 (SR-SIM, AS 65001) ---[1/1/c1/1]---[Ethernet1]--- r2 (cEOS, AS 65002)
 #     system/Loopback: 1.1.1.1/32                         Loopback0: 2.2.2.2/32

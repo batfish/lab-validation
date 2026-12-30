@@ -15,15 +15,13 @@ via eBGP.
 
 ## Why this lab exists
 
-This is **step one of adding Nokia SR OS support to Batfish**. Batfish cannot
-yet parse or model SR OS configurations (no SR OS grammar or vendor model
-exists in `batfish/batfish`). So this lab is **not** validated against Batfish.
-Its purpose is to capture SR OS operational data — the running config and show
-command outputs — that will serve as the "source of truth" validation target
-once an SR OS parser and vendor model are built.
+This was the first SR OS lab, captured before Batfish could parse SR OS.
+Batfish now models SR OS, and the lab is validated against it as
+`snapshots/sros_ceos_ebgp/`. This directory is the example of how to build
+an SR OS lab.
 
-Pairing SR-SIM with cEOS (already supported and Batfish-modeled) keeps the
-non-SR-OS side of the lab a known-good reference.
+Pairing SR-SIM with cEOS keeps the non-SR-OS side of the lab a known-good
+reference.
 
 ## Prerequisites
 
@@ -66,18 +64,14 @@ python -m lab_builder build-snapshot topology.clab.yml \
 
 `collected-snapshot/` holds the source-of-truth data captured from this lab:
 the SR OS running config (`configs/r1/`), cEOS config (`configs/r2/`), per-node
-show outputs (`show/`), and the generated `batfish/layer1_topology.json`. It is
-kept here rather than under top-level `snapshots/` because that directory is
-auto-discovered by the lab-validation CI, which would try to validate the
-`sros` host against Batfish — and there is no SR OS model yet. When SR OS
-modeling lands, this data becomes the validation target and can move into
-`snapshots/`.
+show outputs (`show/`), and the generated `batfish/layer1_topology.json`. CI
+validates this lab against Batfish from `snapshots/sros_ceos_ebgp/`.
 
 SR OS operational state is captured as **JSON** via `info json /state …` (the
 `json` modifier precedes the path), keyed by the `nokia-state` YANG modules —
 the SR OS analog of Junos `show | display json`. So `show/r1/info_json_state_*`
-are JSON and a future `SrosValidator` can deserialize them directly rather than
-parse text. (`show` commands cannot pipe to json on SR OS; JSON is an `info`
+are JSON and `SrosValidator` deserializes them directly rather than parsing
+text. (`show` commands cannot pipe to json on SR OS; JSON is an `info`
 feature. A few plain-text `show router …` outputs are kept for human reading.)
 
 ## Verified behavior (SR OS 26.3.R1, containerlab 0.76.0)
@@ -108,6 +102,3 @@ security` subtree replaces those defaults. The config therefore carries the
   full materialized security block (admin user + SSH cipher/MAC lists); without
   it, SSH collection fails to negotiate ciphers or authenticate. The admin
   password is the public SR-SIM default.
-
-No Batfish validation: there is no SR OS model yet. The captured data is
-groundwork for that future work.
