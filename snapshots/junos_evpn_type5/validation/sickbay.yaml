@@ -17,10 +17,3 @@ entries:
     test_name: test_evpn_rib_routes
     skip:
       reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/lab-validation/issues/657
-  # batfish/batfish#3437: the fabric links set `mtu 9192` on the port, and
-  # Junos gives family inet on the unit a protocol MTU of 9178 (the port's
-  # media MTU less the 14-byte Ethernet header). Batfish gives the unit 9192.
-  - hostname: "node1-1|node1-2|node2-1|node2-2|router1"
-    test_name: test_interface_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/3437
