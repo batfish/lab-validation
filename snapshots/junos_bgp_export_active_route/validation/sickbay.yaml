@@ -1,0 +1,11 @@
+# batfish/batfish#7611: r1 has 192.0.2.0/26 as an active static route and an
+# inactive BGP route from s1, and its export policy to s2 accepts both. The
+# group to s2 sets advertise-inactive. The device sends s2 one route, the
+# active static one (AS path 64500). Batfish exports the static route and
+# also the inactive BGP route (advertise-inactive), and s2 ends up with the
+# BGP one (AS path 64500 64501).
+entries:
+  - hostname: s2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "Junos sends one route per prefix, the active route, even with advertise-inactive; Batfish also exports the inactive BGP route. https://github.com/batfish/batfish/issues/7611"

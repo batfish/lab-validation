@@ -1,0 +1,37 @@
+# junos BGP export of the active route. r1 runs the vendor NOS; s1-s3 run
+# FRR. See README.md.
+#
+#   r1 eth1 -- s1 eth1   10.0.1.0/31   s1 sends 192.0.2.0/26, .64/26, .128/26
+#   r1 eth2 -- s2 eth1   10.0.2.0/31   group ADV-INACTIVE (advertise-inactive)
+#   r1 eth3 -- s3 eth1   10.0.3.0/31   group PLAIN
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: junos-bgp-export-active-route
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    s1:
+      kind: frr
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      startup-config: configs/s1.conf
+    s2:
+      kind: frr
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      startup-config: configs/s2.conf
+    s3:
+      kind: frr
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      startup-config: configs/s3.conf
+
+  links:
+    - endpoints: ["r1:eth1", "s1:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth2", "s2:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth3", "s3:eth1"]
+      mtu: 1500
