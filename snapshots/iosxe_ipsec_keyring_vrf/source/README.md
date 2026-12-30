@@ -72,24 +72,14 @@ design.
 
 Batfish finds each keyring for its ISAKMP profile, the keyrings in vrf
 Internet included, and reports no "Cannot find keyring" red flag
-(`validation/parse_warnings.yaml` is `strict`). It brings up Tunnel0 and
-Tunnel1, their eBGP sessions and the Loopback1 and Loopback0 routes, as
-the device does.
+(`validation/parse_warnings.yaml` is `strict`). It brings up all three
+tunnels, their eBGP sessions and the loopback routes, as the device does.
 
-Batfish keeps only the last `pre-shared-key` of a keyring and the last
-`match identity` of an ISAKMP profile (batfish/batfish#10784). For
-Tunnel2 it compares r1's key for 203.0.113.12 with r2's key for
-203.0.113.22, reports the tunnel as `IKE_PHASE1_KEY_MISMATCH`, has no
-eBGP session on 192.168.2.N, and lacks the peer's Loopback2 route in vrf
-Sales on both routers.
-
-Batfish also reports `tunnel vrf Internet` as unrecognized syntax
+Batfish reports `tunnel vrf Internet` as unrecognized syntax
 (batfish/batfish#10785).
 
 Sickbayed:
 
-- r1, r2 main RIB and BGP RIB: the peer's Loopback2 route over Tunnel2
-  (batfish/batfish#10784).
 - r1, r2 recognized lines: `tunnel vrf Internet`
   (batfish/batfish#10785).
 
