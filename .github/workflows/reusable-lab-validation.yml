@@ -2,7 +2,9 @@ name: Lab Validation (reusable)
 
 # NOTE: This reusable workflow is kept in sync with the lab validation job
 # in ci.yml. Changes to lab validation logic should be applied to both files
-# to maintain consistency.
+# to maintain consistency. One difference is intended: ci.yml skips the labs
+# that a pull request to this repository does not change, and this workflow does
+# not, because it tests Batfish for its callers.
 
 on:
   workflow_call:
