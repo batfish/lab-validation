@@ -1,0 +1,10 @@
+# Config lines csr1 accepted that Batfish must recognize (batfish/batfish#7137).
+#
+# IOS-XE accepts `ip nat inside source route-map NAT_RM pool NAT_POOL
+# reversible`, keeps it in its running config and translates by it (see
+# README.md). test_recognized_lines fails if Batfish reports the line as
+# unrecognized syntax.
+
+expects_recognized:
+  - host: csr1
+    contains: "ip nat inside source route-map NAT_RM pool NAT_POOL reversible"

@@ -1,0 +1,35 @@
+# Preconditions for iosxe_nat_route_map_reversible (batfish/batfish#7137).
+#
+# Session 1 (r2 10.1.2.10 -> r1 203.0.113.1) comes up only if csr1
+# translates its source to 198.51.100.100: r1 listens on 198.51.100.0/24
+# and has no route to 10.1.2.0/24. Session 2 (r2 10.2.2.2 -> r1
+# 203.0.113.11) stays down by design: NAT_RM does not match 10.2.2.2, so
+# csr1 forwards it untranslated and r1 cannot answer. It has no check.
+
+checks:
+  - type: interface_up
+    node: csr1
+    interface: GigabitEthernet2
+    description: csr1 outside link to r1 up
+  - type: interface_up
+    node: csr1
+    interface: GigabitEthernet3
+    description: csr1 inside link to r2 up
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 203.0.113.1
+    description: session 1 up from r2
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 198.51.100.100
+    description: r1 sees session 1 from the translated address
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.20.1.0/24
+    description: r1 learned r2's prefix over session 1
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.0.2.1/32
+    description: r2 learned r1's prefix over session 1
