@@ -1,0 +1,41 @@
+# Preconditions for iosxe_eigrp_redistribute_no_metric.
+#
+# There is no check type for an EIGRP adjacency. r1 learning r2's
+# Loopback0 (an internal EIGRP route) stands for it. The four routes on r2
+# are the ones r1 redistributes with no metric configured; IOS-XE
+# advertises all four, so the lab is collected once they have reached r2.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 GigabitEthernet2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 GigabitEthernet2 up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    description: r1 learned r2's Loopback0 by EIGRP (the adjacency is up)
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    description: r2 has r1's Loopback0, redistributed connected with no metric
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.1.0/24
+    description: r2 has r1's Loopback1 subnet, redistributed connected with no metric
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.0.2.0/24
+    description: r2 has r1's static to Null0, redistributed with no metric
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 198.51.100.0/24
+    description: r2 has r1's static to a next hop, redistributed with no metric
