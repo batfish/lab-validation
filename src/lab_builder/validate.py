@@ -18,9 +18,11 @@ import yaml
 
 from lab_builder.device import run_command
 from lab_builder.health import (
+    ARISTA_BGP_NEIGHBOR_COMMAND,
     FORTIOS_BGP_SUMMARY_COMMAND,
     FRR_BGP_SUMMARY_COMMAND,
     IOSXE_BGP_NEIGHBOR_COMMAND,
+    arista_bgp_neighbor_states,
     fortios_bgp_neighbor_states,
     iosxe_bgp_neighbor_states,
 )
@@ -531,36 +533,23 @@ def _arista_check_route_next_hops(
 
 
 def _arista_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
-    """Check that a specific BGP peer is in Established state on Arista EOS."""
+    """Check that a BGP peer is Established in every VRF that has it on EOS."""
+    check = "bgp_peer_established"
     try:
-        output = run_command(node, "show ip bgp summary | json")
-        data = json.loads(output)
+        output = run_command(node, ARISTA_BGP_NEIGHBOR_COMMAND)
+        states = arista_bgp_neighbor_states(output).get(neighbor)
     except Exception as e:
-        return CheckResult(
-            "bgp_peer_established", node.name, False, f"command failed: {e}"
-        )
+        return CheckResult(check, node.name, False, f"command failed: {e}")
 
-    for vrf_info in data.get("vrfs", {}).values():
-        peers = vrf_info.get("peers", {})
-        if neighbor in peers:
-            state = peers[neighbor].get("peerState", "")
-            if state == "Established":
-                return CheckResult(
-                    "bgp_peer_established",
-                    node.name,
-                    True,
-                    f"{neighbor}: Established",
-                )
-            return CheckResult(
-                "bgp_peer_established",
-                node.name,
-                False,
-                f"{neighbor}: {state}",
-                negative=bool(state),
-            )
-
+    if not states:
+        return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
+    passed = all(s == "Established" for s in states)
     return CheckResult(
-        "bgp_peer_established", node.name, False, f"{neighbor}: peer not found"
+        check,
+        node.name,
+        passed,
+        f"{neighbor}: {', '.join(states)}",
+        negative="Established" not in states,
     )
 
 

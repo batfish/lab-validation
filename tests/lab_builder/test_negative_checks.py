@@ -160,7 +160,11 @@ def _bgp_outputs(kind: str, state: str) -> str:
             {"bgp-information": [{"bgp-peer": [junos_peer]}]}
         ),
         "arista_ceos": json.dumps(
-            {"vrfs": {"default": {"peers": {_PEER: {"peerState": state}}}}}
+            {
+                "vrfs": {
+                    "default": {"peerList": [{"peerAddress": _PEER, "state": state}]}
+                }
+            }
         ),
         "frr": json.dumps(
             {"default": {"ipv4Unicast": {"peers": {_PEER: {"state": state}}}}}

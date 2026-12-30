@@ -298,6 +298,9 @@ ssh lab \
 This runs topology-specific checks (interface state, route existence, BGP
 peer status) and exits non-zero if any check fails. See the `checks.yaml`
 format in `snapshots/junos_evpn_type5/source/checks.yaml` for an example.
+On EOS, the BGP peer checks and `health-check` read
+`show bgp neighbors vrf all | json`, which lists the peers of every VRF
+and address family, IPv6 peers among them.
 
 To assert an EIGRP adjacency, use `eigrp_neighbor_up` (`node`,
 `neighbor`, and optionally `vrf`) on `iosxe` or `nx` nodes. It passes when

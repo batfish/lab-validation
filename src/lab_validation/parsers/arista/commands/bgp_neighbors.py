@@ -1,4 +1,4 @@
-"""Parser for Arista "show ip bgp neighbors vrf all | json"."""
+"""Parser for Arista "show [ip] bgp neighbors vrf all | json"."""
 
 import json
 
