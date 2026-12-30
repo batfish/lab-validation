@@ -1,0 +1,24 @@
+# Two cEOS switches that form one MLAG domain. See README.md.
+#
+#   r1 Ethernet1 --- r2 Ethernet1   (Port-Channel10, the MLAG peer link)
+#   r1 Ethernet2 --- r2 Ethernet2   (Port-Channel10, the MLAG peer link)
+#
+# The MLAG peering runs over Vlan4094 on the peer link, and so does one
+# iBGP session that carries each switch's Loopback0 to the other.
+
+name: ceos-mlag-reload-delay-mode
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]

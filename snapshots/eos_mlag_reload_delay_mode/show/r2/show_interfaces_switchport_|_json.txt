@@ -1,0 +1,99 @@
+{
+    "switchports": {
+        "Ethernet1": {
+            "enabled": true,
+            "switchportInfo": {
+                "mode": "access",
+                "phoneTrunk": false,
+                "macLearning": true,
+                "tpid": "0x8100",
+                "tpidStatus": true,
+                "priorityTaggedTxStatus": false,
+                "dot1qVlanTagRequired": false,
+                "dot1qVlanTagRequiredStatus": false,
+                "dot1qVlanTagDisallowed": false,
+                "isolated": false,
+                "accessVlanId": 1,
+                "accessVlanName": "default",
+                "trunkingNativeVlanId": 1,
+                "trunkingNativeVlanName": "default",
+                "trunkAllowedVlans": "ALL",
+                "taggedEgressOnlyVlans": "",
+                "untaggedEgressOnlyVlans": "",
+                "dynamicAllowedVlans": {},
+                "dynamicBlockedVlans": {},
+                "staticTrunkGroups": [],
+                "dynamicTrunkGroups": [],
+                "sourceportFilterMode": "enabled",
+                "vlanForwardingMode": "allowedVlansOnly",
+                "phoneVlan": 0,
+                "phoneTrunkUntagged": false,
+                "mbvaEnabled": false
+            }
+        },
+        "Ethernet2": {
+            "enabled": true,
+            "switchportInfo": {
+                "mode": "access",
+                "phoneTrunk": false,
+                "macLearning": true,
+                "tpid": "0x8100",
+                "tpidStatus": true,
+                "priorityTaggedTxStatus": false,
+                "dot1qVlanTagRequired": false,
+                "dot1qVlanTagRequiredStatus": false,
+                "dot1qVlanTagDisallowed": false,
+                "isolated": false,
+                "accessVlanId": 1,
+                "accessVlanName": "default",
+                "trunkingNativeVlanId": 1,
+                "trunkingNativeVlanName": "default",
+                "trunkAllowedVlans": "ALL",
+                "taggedEgressOnlyVlans": "",
+                "untaggedEgressOnlyVlans": "",
+                "dynamicAllowedVlans": {},
+                "dynamicBlockedVlans": {},
+                "staticTrunkGroups": [],
+                "dynamicTrunkGroups": [],
+                "sourceportFilterMode": "enabled",
+                "vlanForwardingMode": "allowedVlansOnly",
+                "phoneVlan": 0,
+                "phoneTrunkUntagged": false,
+                "mbvaEnabled": false
+            }
+        },
+        "Port-Channel10": {
+            "enabled": true,
+            "switchportInfo": {
+                "mode": "trunk",
+                "phoneTrunk": false,
+                "macLearning": true,
+                "tpid": "0x8100",
+                "tpidStatus": true,
+                "priorityTaggedTxStatus": false,
+                "dot1qVlanTagRequired": false,
+                "dot1qVlanTagRequiredStatus": false,
+                "dot1qVlanTagDisallowed": false,
+                "isolated": false,
+                "accessVlanId": 1,
+                "accessVlanName": "default",
+                "trunkingNativeVlanId": 1,
+                "trunkingNativeVlanName": "default",
+                "trunkAllowedVlans": "ALL",
+                "taggedEgressOnlyVlans": "",
+                "untaggedEgressOnlyVlans": "",
+                "dynamicAllowedVlans": {},
+                "dynamicBlockedVlans": {},
+                "staticTrunkGroups": [
+                    "mlagpeer"
+                ],
+                "dynamicTrunkGroups": [],
+                "sourceportFilterMode": "enabled",
+                "vlanForwardingMode": "allowedVlansOnly",
+                "phoneVlan": 0,
+                "phoneTrunkUntagged": false,
+                "mbvaEnabled": false
+            }
+        }
+    }
+}
