@@ -10,7 +10,7 @@ import ipaddress
 import json
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
@@ -827,11 +827,6 @@ def _check_commit_accepts(node: NodeInfo, config_lines: list[str]) -> CheckResul
 
 
 # ---------------------------------------------------------------------------
-# Dispatch
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
 # Nokia SR OS checks
 #
 # Text-based parsing of standard SR OS show commands. Conservative and
@@ -1450,6 +1445,257 @@ def _asa_check_packet_tracer(node: NodeInfo, spec: dict[str, Any]) -> CheckResul
     return CheckResult(check, node.name, True, f"{command}: {action}")
 
 
+# ---------------------------------------------------------------------------
+# BGP route attributes
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class BgpAttributes:
+    """Attributes of a BGP path, as the device prints them.
+
+    An attribute the device does not print is None. as_path is "" for an
+    empty path, and communities holds standard communities only.
+    """
+
+    as_path: str
+    local_preference: int | None
+    med: int | None
+    communities: list[str]
+    origin: str | None
+
+
+_BGP_ORIGIN_CODES = {"I": "igp", "E": "egp", "?": "incomplete"}
+
+
+def _optional_int(value: Any) -> int | None:
+    return None if value is None else int(value)
+
+
+def _junos_bgp_best_path(
+    node: NodeInfo, table: str, prefix: str
+) -> BgpAttributes | None:
+    output = run_command(
+        node, f"show route table {table} {prefix} exact detail | display json"
+    )
+    # Junos lists a prefix's BGP paths best first, whether or not BGP is the
+    # active protocol.
+    entry = next(
+        (
+            entry
+            for t in json.loads(output)["route-information"][0].get("route-table", [])
+            if t["table-name"][0]["data"] == table
+            for rt in t.get("rt", [])
+            for entry in rt["rt-entry"]
+            if entry["protocol-name"][0]["data"] == "BGP"
+        ),
+        None,
+    )
+    if entry is None:
+        return None
+    attrs = entry["bgp-path-attributes"][0]
+    # "64500 64501 I": the path, then the origin code.
+    *asns, code = attrs["attr-as-path-effective"][0]["attr-value"][0]["data"].split()
+    local_preference = entry.get("local-preference")
+    med = entry.get("metric")
+    # Extended communities are under their own key.
+    communities = entry.get("communities", [{}])[0].get("community", [])
+    return BgpAttributes(
+        as_path=" ".join(asns),
+        local_preference=_optional_int(
+            local_preference[0]["data"] if local_preference else None
+        ),
+        med=_optional_int(med[0]["data"] if med else None),
+        communities=[
+            c["data"] for c in communities if not c["data"].startswith("large:")
+        ],
+        origin=_BGP_ORIGIN_CODES[code],
+    )
+
+
+def _frr_bgp_best_path(node: NodeInfo, table: str, prefix: str) -> BgpAttributes | None:
+    family = "ipv6" if ":" in prefix else "ipv4"
+    output = run_command(
+        node, f"vtysh -c 'show bgp vrf {table} {family} unicast {prefix} json'"
+    )
+    # FRR prints no "paths" for a missing prefix or VRF.
+    path = next(
+        (
+            p
+            for p in json.loads(output).get("paths", [])
+            if p.get("bestpath", {}).get("overall")
+        ),
+        None,
+    )
+    if path is None:
+        return None
+    as_path = path["aspath"]["string"]
+    community = path.get("community")
+    return BgpAttributes(
+        as_path="" if as_path == "Local" else as_path,
+        local_preference=path.get("locPrf"),
+        med=path.get("metric"),
+        # "list" spells well-known communities differently ("noExport").
+        communities=community["string"].split() if community else [],
+        origin=path["origin"].lower(),
+    )
+
+
+def _arista_bgp_best_path(
+    node: NodeInfo, table: str, prefix: str
+) -> BgpAttributes | None:
+    family = "ipv6" if ":" in prefix else "ipv4"
+    # Only the detail form has communities.
+    output = run_command(
+        node, f"show bgp {family} unicast {prefix} detail vrf {table} | json"
+    )
+    entries = json.loads(output)["vrfs"].get(table, {}).get("bgpRouteEntries", {})
+    path = next(
+        (
+            p
+            for p in entries.get(prefix, {}).get("bgpRoutePaths", [])
+            if p["routeType"]["active"]
+        ),
+        None,
+    )
+    if path is None:
+        return None
+    # The path may end in the origin code, as in "65001 i".
+    asns = path["asPathEntry"]["asPath"].split()
+    if asns and asns[-1] in ("i", "e", "?"):
+        asns.pop()
+    return BgpAttributes(
+        as_path=" ".join(asns),
+        local_preference=path.get("localPreference"),
+        med=path.get("med"),
+        communities=path["routeDetail"]["communityList"],
+        origin=path["routeDetail"]["origin"].lower(),
+    )
+
+
+def parse_iosxe_bgp_best_path(output: str) -> BgpAttributes | None:
+    """Return the best path in IOS-XE `show ip bgp <prefix>` output.
+
+    A path is its AS path, indented two spaces, then its next hop, indented
+    four, then its attributes. Returns None if no path is marked best.
+    """
+    lines = output.splitlines()
+    starts = [
+        i
+        for i in range(len(lines) - 1)
+        if re.match(r"  \S", lines[i]) and re.match(r"    \S.* from ", lines[i + 1])
+    ]
+    for start, end in zip(starts, starts[1:] + [len(lines)]):
+        block = lines[start:end]
+        origin_line = next(x.strip() for x in block if x.startswith("      Origin "))
+        attrs = origin_line.split(", ")
+        if "best" not in attrs:
+            continue
+        values = dict(a.split(" ", 1) for a in attrs if " " in a)
+        communities: list[str] = []
+        in_community = False
+        for line in block:
+            if line.startswith("      Community: "):
+                communities = line.split()[1:]
+                in_community = True
+            elif in_community and line.startswith("        "):
+                communities += line.split()
+            else:
+                in_community = False
+        # "65001, (received & used)": annotations follow the first ", ".
+        as_path = block[0].strip().split(", ")[0]
+        return BgpAttributes(
+            as_path="" if as_path == "Local" else as_path,
+            local_preference=_optional_int(values.get("localpref")),
+            med=_optional_int(values.get("metric")),
+            communities=communities,
+            origin=values["Origin"].lower(),
+        )
+    return None
+
+
+def _iosxe_bgp_best_path(
+    node: NodeInfo, table: str, prefix: str
+) -> BgpAttributes | None:
+    ipv6 = ":" in prefix
+    if table != "default":
+        family = "vpnv6" if ipv6 else "vpnv4"
+        command = f"show bgp {family} unicast vrf {table} {prefix}"
+        if not ipv6:
+            command = f"show ip bgp vpnv4 vrf {table} {prefix}"
+    elif ipv6:
+        command = f"show bgp ipv6 unicast {prefix}"
+    else:
+        command = f"show ip bgp {prefix}"
+    return parse_iosxe_bgp_best_path(run_command(node, command))
+
+
+_BGP_BEST_PATH_FUNCTIONS = {
+    "junos": _junos_bgp_best_path,
+    "frr": _frr_bgp_best_path,
+    "arista": _arista_bgp_best_path,
+    "iosxe": _iosxe_bgp_best_path,
+}
+
+
+def check_bgp_route_attributes(node: NodeInfo, spec: dict[str, Any]) -> CheckResult:
+    """Check the attributes of the best BGP path for a prefix.
+
+    Spec keys: table (as for route_next_hops), prefix, and at least one of
+    as_path (space-separated ASNs as the device prints them, "" for an empty
+    path), local_preference, med, communities (the path's standard
+    communities, all of them, in any order), and origin (igp, egp, or
+    incomplete).
+    """
+    check = "bgp_route_attributes"
+    best_path = _BGP_BEST_PATH_FUNCTIONS.get(node.profile.name)
+    if best_path is None:
+        return CheckResult(
+            check,
+            node.name,
+            False,
+            f"{check} is not implemented for {node.profile.name}",
+        )
+    attributes = {f.name for f in fields(BgpAttributes)}
+    expected = {
+        k: v
+        for k, v in spec.items()
+        if k not in ("type", "node", "description", "table", "prefix")
+    }
+    unknown = sorted(expected.keys() - attributes)
+    if unknown or not expected:
+        problem = f"unknown keys {unknown}" if unknown else "no attribute to check"
+        return CheckResult(check, node.name, False, problem)
+
+    prefix = spec["prefix"]
+    try:
+        path = best_path(node, spec["table"], prefix)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+    if path is None:
+        return CheckResult(check, node.name, False, f"{prefix}: no best BGP path")
+
+    actual = asdict(path)
+    actual["communities"] = sorted(path.communities)
+    if "as_path" in expected:
+        # YAML reads a one-ASN path as an int.
+        expected["as_path"] = str(expected["as_path"])
+    if "communities" in expected:
+        expected["communities"] = sorted(expected["communities"])
+    detail = (
+        f"{prefix}: as_path '{path.as_path}', "
+        f"local_preference {path.local_preference}, med {path.med}, "
+        f"communities {actual['communities']}, origin {path.origin}"
+    )
+    passed = all(actual[k] == v for k, v in expected.items())
+    return CheckResult(check, node.name, passed, detail)
+
+
+# ---------------------------------------------------------------------------
+# Dispatch
+# ---------------------------------------------------------------------------
+
+
 def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     if node.profile.name == "aoscx":
         return _aoscx_check_interface_up(node, interface)
@@ -1564,6 +1810,7 @@ CHECK_FUNCTIONS = {
     "bgp_peer_not_established": lambda node, spec: check_bgp_peer_not_established(
         node, spec["neighbor"]
     ),
+    "bgp_route_attributes": check_bgp_route_attributes,
     "route_next_hops": lambda node, spec: check_route_next_hops(
         node, spec["table"], spec["prefix"], spec["next_hops"], spec.get("metric")
     ),
