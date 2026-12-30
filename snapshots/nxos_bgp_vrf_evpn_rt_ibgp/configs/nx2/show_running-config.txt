@@ -1,0 +1,251 @@
+
+!Command: show running-config
+!Running configuration last done at: Wed Dec 30 05:00:50 2026
+!Time: Wed Dec 30 05:01:26 2026
+
+version 10.3(9) Bios:version  
+hostname nx2
+vdc nx2 id 1
+  limit-resource vlan minimum 16 maximum 4094
+  limit-resource vrf minimum 2 maximum 4096
+  limit-resource port-channel minimum 0 maximum 511
+  limit-resource m4route-mem minimum 58 maximum 58
+  limit-resource m6route-mem minimum 8 maximum 8
+
+feature telnet
+feature nxapi
+feature scp-server
+nv overlay evpn
+feature bgp
+feature netconf
+feature grpc
+feature interface-vlan
+feature vn-segment-vlan-based
+feature nv overlay
+
+no password strength-check
+username admin password 5 $5$PKHKLK$rRqaZ4db7t/DJJJQjjtNem4uEI2jReGN3tpSkKTqKF9  role network-admin
+ssh key rsa 2048 
+ip domain-lookup
+copp profile strict
+snmp-server user admin network-admin auth md5 0163D78366AA4E1EC2AFC7B5F043FB63C5B2 priv aes-128 042ADD891C810B53F1FC9B9AEF5CF577B39A localizedV2key
+rmon event 1 log trap public description FATAL(1) owner PMON@FATAL
+rmon event 2 log trap public description CRITICAL(2) owner PMON@CRITICAL
+rmon event 3 log trap public description ERROR(3) owner PMON@ERROR
+rmon event 4 log trap public description WARNING(4) owner PMON@WARNING
+rmon event 5 log trap public description INFORMATION(5) owner PMON@INFO
+
+vlan 1,100,200
+vlan 100
+  vn-segment 15001
+vlan 200
+  vn-segment 15002
+
+route-map ALL permit 10
+vrf context BLUE
+  vni 15002
+  rd 192.168.255.2:2
+  address-family ipv4 unicast
+    route-target export 2:2 evpn
+vrf context RED
+  vni 15001
+  rd 192.168.255.2:1
+  address-family ipv4 unicast
+    route-target import 1:1 evpn
+    route-target export 1:1 evpn
+vrf context management
+  ip route 0.0.0.0/0 10.0.0.2
+  ipv6 route 0::/0 2001:db8::1
+
+
+interface Vlan1
+
+interface Vlan100
+  no shutdown
+  vrf member RED
+  ip forward
+
+interface Vlan200
+  no shutdown
+  vrf member BLUE
+  ip forward
+
+interface nve1
+  no shutdown
+  host-reachability protocol bgp
+  source-interface loopback0
+  member vni 15001 associate-vrf
+  member vni 15002 associate-vrf
+
+interface Ethernet1/1
+  no switchport
+  vrf member RED
+  ip address 10.1.12.1/31
+  no shutdown
+
+interface Ethernet1/2
+  no switchport
+  vrf member BLUE
+  ip address 10.2.12.1/31
+  no shutdown
+
+interface Ethernet1/3
+
+interface Ethernet1/4
+
+interface Ethernet1/5
+
+interface Ethernet1/6
+
+interface Ethernet1/7
+
+interface Ethernet1/8
+
+interface Ethernet1/9
+
+interface Ethernet1/10
+
+interface Ethernet1/11
+
+interface Ethernet1/12
+
+interface Ethernet1/13
+
+interface Ethernet1/14
+
+interface Ethernet1/15
+
+interface Ethernet1/16
+
+interface Ethernet1/17
+
+interface Ethernet1/18
+
+interface Ethernet1/19
+
+interface Ethernet1/20
+
+interface Ethernet1/21
+
+interface Ethernet1/22
+
+interface Ethernet1/23
+
+interface Ethernet1/24
+
+interface Ethernet1/25
+
+interface Ethernet1/26
+
+interface Ethernet1/27
+
+interface Ethernet1/28
+
+interface Ethernet1/29
+
+interface Ethernet1/30
+
+interface Ethernet1/31
+
+interface Ethernet1/32
+
+interface Ethernet1/33
+
+interface Ethernet1/34
+
+interface Ethernet1/35
+
+interface Ethernet1/36
+
+interface Ethernet1/37
+
+interface Ethernet1/38
+
+interface Ethernet1/39
+
+interface Ethernet1/40
+
+interface Ethernet1/41
+
+interface Ethernet1/42
+
+interface Ethernet1/43
+
+interface Ethernet1/44
+
+interface Ethernet1/45
+
+interface Ethernet1/46
+
+interface Ethernet1/47
+
+interface Ethernet1/48
+
+interface Ethernet1/49
+
+interface Ethernet1/50
+
+interface Ethernet1/51
+
+interface Ethernet1/52
+
+interface Ethernet1/53
+
+interface Ethernet1/54
+
+interface Ethernet1/55
+
+interface Ethernet1/56
+
+interface Ethernet1/57
+
+interface Ethernet1/58
+
+interface Ethernet1/59
+
+interface Ethernet1/60
+
+interface Ethernet1/61
+
+interface Ethernet1/62
+
+interface Ethernet1/63
+
+interface Ethernet1/64
+
+interface mgmt0
+  vrf member management
+  ip address 10.0.0.15/24
+  ipv6 address 2001:db8::2/64
+
+interface loopback0
+  ip address 192.168.255.2/32
+
+interface loopback1
+  vrf member RED
+  ip address 10.9.0.2/32
+
+interface loopback2
+  vrf member BLUE
+  ip address 10.9.1.2/32
+icam monitor scale
+
+line console
+line vty
+router bgp 65102
+  router-id 192.168.255.2
+  vrf BLUE
+    address-family ipv4 unicast
+      redistribute direct route-map ALL
+    neighbor 10.2.12.0
+      remote-as 65102
+      address-family ipv4 unicast
+  vrf RED
+    address-family ipv4 unicast
+      redistribute direct route-map ALL
+    neighbor 10.1.12.0
+      remote-as 65102
+      address-family ipv4 unicast
+
+
+
