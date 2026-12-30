@@ -1,0 +1,18 @@
+# validate has no IOS XR checks, so the four OSPF adjacencies are checked
+# from the FRR side: each FRR router learns the other's loopback only
+# through xr, with one next hop per link to xr. If xr took 10.0.0.4
+# (frr2's router ID) as its own, frr2 would form no adjacency with xr and
+# neither route would exist.
+checks:
+  - type: route_next_hops
+    node: frr1
+    table: default
+    prefix: 192.0.2.2/32
+    next_hops: [10.0.0.2, 10.0.0.6]
+    description: frr1 learns frr2's loopback over both links to xr (area 1)
+  - type: route_next_hops
+    node: frr2
+    table: default
+    prefix: 192.0.2.1/32
+    next_hops: [10.0.0.0, 10.0.0.4]
+    description: frr2 learns frr1's loopback over both links to xr (area 0)

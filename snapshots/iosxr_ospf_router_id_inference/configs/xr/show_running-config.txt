@@ -1,0 +1,73 @@
+
+Building configuration...
+!! IOS XR Configuration 6.0.1
+!! Last configuration change at Wed Dec 30 03:46:13 2026 by admin
+!
+hostname xr
+username clab
+ group root-system
+ group cisco-support
+ secret 5 $1$KXop$/2nuNi7Fw9xs7GVj0RbnK0
+!
+vrf clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ address-family ipv4 unicast
+ !
+ address-family ipv6 unicast
+ !
+!
+interface MgmtEth0/0/CPU0/0
+ description Containerlab management interface
+ vrf clab-mgmt
+ ipv4 address 10.0.0.15 255.255.255.0
+ ipv6 address 2001:db8::2/64
+!
+interface GigabitEthernet0/0/0/0
+ ipv4 address 10.0.0.2 255.255.255.254
+!
+interface GigabitEthernet0/0/0/1
+ ipv4 address 10.0.0.4 255.255.255.254
+!
+interface GigabitEthernet0/0/0/2
+ ipv4 address 10.0.0.0 255.255.255.254
+!
+interface GigabitEthernet0/0/0/3
+ ipv4 address 10.0.0.6 255.255.255.254
+!
+router static
+ vrf clab-mgmt
+  address-family ipv4 unicast
+   0.0.0.0/0 10.0.0.2
+  !
+  address-family ipv6 unicast
+   ::/0 2001:db8::1
+  !
+ !
+!
+router ospf 1
+ area 0
+  interface GigabitEthernet0/0/0/1
+   network point-to-point
+  !
+  interface GigabitEthernet0/0/0/2
+   network point-to-point
+  !
+ !
+ area 1
+  interface GigabitEthernet0/0/0/0
+   network point-to-point
+  !
+  interface GigabitEthernet0/0/0/3
+   network point-to-point
+  !
+ !
+!
+xml agent tty
+!
+netconf-yang agent
+ ssh
+!
+ssh server v2
+ssh server vrf clab-mgmt
+ssh server netconf vrf clab-mgmt
+end
