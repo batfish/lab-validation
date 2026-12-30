@@ -1,11 +1,8 @@
 entries:
-  # NX-OS 10.3 gives the only user VRF, TENANT, VRF ID 4: the built-in VRF
-  # egress-loadbalance-resolution- holds ID 3 (show/<node>/show_vrf.txt). Its
-  # "rd auto" is <router-id>:4, and each Type 5 route is listed under 1.1.1.1:4
-  # or 2.2.2.2:4 (show/<node>/show_bgp_l2vpn_evpn.txt). Batfish numbers user
-  # VRFs from 3 and gives the same routes RD 1.1.1.1:3 and 2.2.2.2:3, so no
-  # route matches.
+  # Each VTEP lists the other's type 5 route under the originator's RD and
+  # again under its own VRF's RD (show/<node>/show_bgp_l2vpn_evpn.txt).
+  # Batfish's EVPN RIB has it only under the originator's RD.
   - hostname: nx1|nx2
     test_name: test_evpn_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10740
+      reason: "imported type 5 route not listed under the VRF's own RD: https://github.com/batfish/lab-validation/issues/697"
