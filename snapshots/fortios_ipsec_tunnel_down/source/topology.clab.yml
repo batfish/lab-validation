@@ -1,0 +1,30 @@
+# Two FortiGates (FortiOS 8.0.3) joined by two links, with a route-based
+# IPsec tunnel over each. Tunnel "mismatched" (over port2) cannot come up:
+# the two ends offer no phase-1 proposal in common. Tunnel "matched" (over
+# port3) has the same proposal at both ends and comes up. Each FortiGate
+# has a static route through each tunnel to a loopback subnet of the other.
+#
+#   fgt1 port2 10.0.12.1/30 -------- 10.0.12.2/30 port2 fgt2   tunnel "mismatched"
+#   fgt1 port3 10.0.34.1/30 -------- 10.0.34.2/30 port3 fgt2   tunnel "matched"
+#   fgt1 lo1 10.0.1.1/24, lo2 10.0.3.1/24     fgt2 lo1 10.0.2.1/24, lo2 10.0.4.1/24
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-ipsec-tunnel-down
+
+topology:
+  nodes:
+    fgt1:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt1.cfg
+    fgt2:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt2.cfg
+
+  links:
+    - endpoints: ["fgt1:eth1", "fgt2:eth1"]
+      mtu: 1500
+    - endpoints: ["fgt1:eth2", "fgt2:eth2"]
+      mtu: 1500
