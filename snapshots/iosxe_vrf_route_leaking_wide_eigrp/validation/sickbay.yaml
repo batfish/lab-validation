@@ -1,3 +1,6 @@
+# test_bgp_rib_routes on d3_pe and d4_shared reads show_ip_bgp_all_detail.txt,
+# which lacks 192.168.122.0/24, unlike the show_ip_bgp_all.txt collected beside
+# it. Those tests also fail on that prefix until the lab is collected again.
 entries:
   - hostname: d1_ce
     test_name: test_main_rib_routes

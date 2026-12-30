@@ -34,8 +34,9 @@ from lab_validation.parsers.ios.commands.ospf import (
 )
 from lab_validation.parsers.ios.commands.route import parse_show_ip_route
 from lab_validation.parsers.ios.commands.show_bgp_all import parse_show_bgp_all
+from lab_validation.parsers.ios.commands.show_bgp_detail import parse_show_bgp_detail
 from lab_validation.parsers.ios.commands.vrf import parse_show_vrf
-from lab_validation.parsers.ios.models.bgp import IosBgpRoute
+from lab_validation.parsers.ios.models.bgp import IosBgpPathDetail, IosBgpRoute
 from lab_validation.parsers.ios.models.routes import IosIpRoute
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
@@ -84,6 +85,58 @@ _UP_CRYPTO_SESSION_STATUSES = frozenset({"UP-ACTIVE", "UP-NO-IKE"})
 
 # "show ip eigrp vrf NAME [neighbors]", as a lab's file is named.
 _EIGRP_VRF_FILE = re.compile(r"show_ip_eigrp_vrf_(.+?)(?:_neighbors)?\.txt")
+
+# IOS's names for well-known communities.
+_WELL_KNOWN_COMMUNITIES = {
+    "internet": "0:0",
+    "gshut": "65535:0",
+    "no-export": "65535:65281",
+    "no-advertise": "65535:65282",
+    "local-AS": "65535:65283",
+}
+
+_ORIGIN_CODES = {"igp": "i", "egp": "e", "incomplete": "?"}
+
+# A standard community in Batfish's Communities column, which also has
+# extended ones, such as "2:65003:11".
+_STANDARD_COMMUNITY = re.compile(r"\d+:\d+")
+
+
+def _canonicalize_community(community: str) -> str:
+    """Returns "AA:NN" for a standard community as IOS prints it.
+
+    IOS prints one decimal number without "ip bgp-community new-format".
+    """
+    if community in _WELL_KNOWN_COMMUNITIES:
+        return _WELL_KNOWN_COMMUNITIES[community]
+    if community.isdigit():
+        high, low = divmod(int(community), 1 << 16)
+        return f"{high}:{low}"
+    if _STANDARD_COMMUNITY.fullmatch(community):
+        return community
+    raise ValueError(f"Unrecognized community {community!r}")
+
+
+def _route_from_detail(path: IosBgpPathDetail) -> IosBgpRoute:
+    # IOS prints the importing VRF's router ID for a path imported from another
+    # VRF "from 0.0.0.0", and Batfish keeps the source VRF's originator.
+    originator_id = None
+    if not (path.imported and path.peer == "0.0.0.0"):
+        originator_id = path.originator or path.router_id
+    assert path.local_preference is not None, path
+    return IosBgpRoute(
+        # A VPNv4 prefix is "<route distinguisher>:<prefix>".
+        network=path.prefix.rsplit(":", 1)[-1],
+        next_hop_ip=path.next_hop,
+        best_path=True,
+        metric=path.metric or 0,
+        local_preference=path.local_preference,
+        weight=path.weight or 0,
+        as_path=tuple(map(int, path.as_path.split())),
+        origin_type=_ORIGIN_CODES[path.origin],
+        communities=frozenset(map(_canonicalize_community, path.communities)),
+        originator_id=originator_id,
+    )
 
 
 class IosValidator(VendorValidator):
@@ -365,6 +418,17 @@ class IosValidator(VendorValidator):
         ):
             cost.append(("origin_type", 1.0))
 
+        if ios_route.communities is not None and ios_route.communities != {
+            c for c in bf_route.communities if _STANDARD_COMMUNITY.fullmatch(c)
+        }:
+            cost.append(("communities", 1.0))
+
+        if (
+            ios_route.originator_id is not None
+            and bf_route.originator_id != ios_route.originator_id
+        ):
+            cost.append(("originator_id", 1.0))
+
         cost += IosValidator.compute_bgp_nexthop_cost(ios_route, bf_route.next_hop)
 
         return cost
@@ -464,7 +528,14 @@ class IosValidator(VendorValidator):
         return 100
 
     def _get_bgp_rib_all_vrfs(self) -> Sequence[tuple[str, IosBgpRoute]]:
-        """Parses and returns the BGP rib for all VRFs."""
+        """Parses and returns the best and multipath BGP routes of all VRFs.
+
+        Reads "show ip bgp all detail" if it was collected, and otherwise the
+        table of "show ip bgp all".
+        """
+        detail_path = self.device_path / "show_ip_bgp_all_detail.txt"
+        if detail_path.is_file():
+            return self._get_bgp_rib_from_detail(detail_path.read_text())
 
         bgp_path = self.device_path / "show_ip_bgp_all.txt"
         assert bgp_path.is_file()
@@ -480,6 +551,19 @@ class IosValidator(VendorValidator):
                     if r.best_path:
                         ret.append((v.name, r))
         return ret
+
+    @staticmethod
+    def _get_bgp_rib_from_detail(text: str) -> list[tuple[str, IosBgpRoute]]:
+        # Fail on other output, such as a rejected command, rather than read
+        # it as a RIB with no routes.
+        if text.strip() == "% BGP not active":
+            return []
+        assert "For address family:" in text, text[:200]
+        return [
+            (path.vrf, _route_from_detail(path))
+            for path in parse_show_bgp_detail(text)
+            if path.best or path.multipath
+        ]
 
     @staticmethod
     def _diff_routes_cost(

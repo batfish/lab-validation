@@ -74,6 +74,7 @@ class BgpRibRoute:
     origin_type: str = attr.ib(kw_only=True)
     weight: int = attr.ib(converter=int, kw_only=True)
     tag: int | None = attr.ib(converter=optional_int_converter, kw_only=True)
+    originator_id: str | None = attr.ib(default=None, kw_only=True)
 
 
 @attr.s(frozen=True, auto_attribs=True, kw_only=True)
