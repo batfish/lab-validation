@@ -266,8 +266,12 @@ class SrosValidator(VendorValidator):
         # main RIB; see SrosConfiguration setExportBgpFromBgpRib(false)). Selecting the
         # learned subset compares like-for-like against Batfish's BGP RIB question.
         validate_routes = [r for r in sros_routes if r.best and r.owner == "bgp"]
+        # Only the Base BGP RIB is collected: the SR OS 26.3 state YANG has no
+        # `bgp rib` under `service vprn`. VPRN BGP routes are not compared here;
+        # the ones that reach a VPRN's route-table are compared in the main RIB.
+        base_routes = [r for r in batfish_routes if r.vrf == _BASE_VRF]
         matched = match_pairs(
-            validate_routes, batfish_routes, SrosValidator._diff_bgp_routes_cost
+            validate_routes, base_routes, SrosValidator._diff_bgp_routes_cost
         )
         return matched_pairs_to_failures(matched)
 

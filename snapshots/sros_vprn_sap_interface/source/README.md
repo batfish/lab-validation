@@ -41,10 +41,8 @@ route table. Every session in the lab is meant to be up.
 
 ## What Batfish does
 
-As of batfish/batfish#10709, Batfish reads only `port` as a VPRN interface's
-binding, so it converts "RED.to-r2" to a LOOPBACK. There is no layer-3 edge
-between r1 and r2, the eBGP session is not established, and the BGP-learned
-routes are missing on both nodes: `test_main_rib_routes` on r1 and r2 and
-`test_bgp_rib_routes` on r2 are expected failures in
-`../validation/sickbay.yaml`. r1's RED BGP RIB is not collected (only the Base
-router's BGP RIB is), so r1's `test_bgp_rib_routes` does not see the gap.
+Since batfish/batfish#10794, Batfish reads `sap` as a VPRN interface's port
+binding, establishes the eBGP session, and computes the same routes as the
+devices. r1's RED BGP RIB is not collected, so r1's `test_bgp_rib_routes`
+does not compare RED's BGP routes; `test_main_rib_routes` compares them in
+RED's route-table.
