@@ -19,6 +19,9 @@ from lab_validation.parsers.ios.commands.access_lists import (
 from lab_validation.parsers.ios.commands.bgp_neighbors import (
     parse_show_ip_bgp_all_neighbor,
 )
+from lab_validation.parsers.ios.commands.crypto_session import (
+    parse_show_crypto_session_detail,
+)
 from lab_validation.parsers.ios.commands.eigrp import (
     parse_show_ip_eigrp_neighbors,
 )
@@ -39,6 +42,7 @@ from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.ipsec import IpsecSession
 from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRibRoute
 from lab_validation.validators.batfish_models.runtime_data import NodeRuntimeData
 from lab_validation.validators.batfish_models.undefined_references import (
@@ -54,6 +58,7 @@ from .utils.igp_adjacencies import (
     DeviceIgpNeighbor,
     compare_igp_adjacencies,
 )
+from .utils.ipsec_sessions import DeviceIpsecTunnel, compare_ipsec_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -70,6 +75,11 @@ _IPV4_ACL_STRUCTURE_TYPES = frozenset(
         "standard ipv4 access-list",
     }
 )
+
+
+# The IPsec SA of a session in UP-NO-IKE has outlived its IKE SA. UP-IDLE has
+# an IKE SA and no IPsec SA.
+_UP_CRYPTO_SESSION_STATUSES = frozenset({"UP-ACTIVE", "UP-NO-IKE"})
 
 
 # "show ip eigrp vrf NAME [neighbors]", as a lab's file is named.
@@ -138,6 +148,30 @@ class IosValidator(VendorValidator):
             for n in parse_show_ip_bgp_all_neighbor(path.read_text())
         ]
         return compare_bgp_sessions(device, sessions)
+
+    def validate_ipsec_sessions(
+        self, sessions: Sequence[IpsecSession]
+    ) -> dict[Any, Any] | None:
+        """Compares the sessions of tunnel interfaces. A tunnel is up if any of
+        its sessions is."""
+        path = self.device_path / "show_crypto_session_detail.txt"
+        if not path.exists():
+            return None
+        statuses: dict[str, list[str]] = {}
+        for session in parse_show_crypto_session_detail(path.read_text()):
+            # Crypto maps are listed under their physical interface, and some
+            # sessions that are down under "(unknown)".
+            if session.interface.startswith("Tunnel"):
+                statuses.setdefault(session.interface, []).append(session.status)
+        device = [
+            DeviceIpsecTunnel(
+                interface=name,
+                up=not _UP_CRYPTO_SESSION_STATUSES.isdisjoint(found),
+                state=", ".join(sorted(set(found))),
+            )
+            for name, found in statuses.items()
+        ]
+        return compare_ipsec_sessions(device, sessions)
 
     def validate_igp_adjacencies(
         self, adjacencies: Sequence[IgpAdjacency]

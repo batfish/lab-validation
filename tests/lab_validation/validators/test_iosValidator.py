@@ -8,6 +8,7 @@ from lab_validation.parsers.ios.models.routes import IosIpRoute
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.ipsec import IpsecSession
 from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRibRoute
 from lab_validation.validators.batfish_models.undefined_references import (
     UndefinedReference,
@@ -573,3 +574,35 @@ RPKI validation codes: V valid, I invalid, N Not found
 
     routes = IosValidator(show)._get_bgp_rib_all_vrfs()
     assert [r.local_preference for _, r in routes] == [200, 100]
+
+
+def _crypto_sessions(*sessions: tuple[str, str]) -> str:
+    return "Crypto session current status\n" + "".join(
+        f"\nInterface: {interface}\nSession status: {status}\n"
+        for interface, status in sessions
+    )
+
+
+def test_validate_ipsec_sessions(tmp_path: Path) -> None:
+    (tmp_path / "show_crypto_session_detail.txt").write_text(
+        _crypto_sessions(
+            ("Tunnel0", "UP-ACTIVE"),
+            ("Tunnel1", "UP-NO-IKE"),
+            ("Tunnel2", "UP-IDLE"),
+            ("Tunnel3", "DOWN"),
+            ("Tunnel3", "UP-ACTIVE"),
+            ("GigabitEthernet2", "UP-ACTIVE"),
+            ("(unknown)", "DOWN-NEGOTIATING"),
+        )
+    )
+    batfish = [
+        IpsecSession(tunnel_interface=name, status="IPSEC_SESSION_ESTABLISHED")
+        for name in ("Tunnel0", "Tunnel1", "Tunnel2", "Tunnel3")
+    ]
+    assert IosValidator(tmp_path).validate_ipsec_sessions(batfish) == {
+        "IPsec tunnel Tunnel2": "device: UP-IDLE, Batfish: IPSEC_SESSION_ESTABLISHED"
+    }
+
+
+def test_validate_ipsec_sessions_not_collected(tmp_path: Path) -> None:
+    assert IosValidator(tmp_path).validate_ipsec_sessions([]) is None

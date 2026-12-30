@@ -11,6 +11,7 @@ from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.ipsec import IpsecSession
 from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
 from lab_validation.validators.batfish_models.routes import (
     BgpRibRoute,
@@ -208,6 +209,25 @@ def get_batfish_bgp_sessions(
         )
         for _, row in bgp_session_status.iterrows()
         if row["Node"] == hostname and pd.notna(row["Remote_IP"])
+    ]
+
+
+def get_batfish_ipsec_sessions(
+    ipsec_session_status: pd.DataFrame, hostname: str
+) -> list[IpsecSession]:
+    """Rows of Batfish's ipsecSessionStatus answer for one node's tunnel
+    interfaces.
+
+    Tunnel_Interfaces is "<local> -> <remote>", or "Not Applicable" for a
+    crypto map, which has no tunnel interface and is left out.
+    """
+    return [
+        IpsecSession(
+            tunnel_interface=row["Tunnel_Interfaces"].split(" -> ")[0],
+            status=row["Status"],
+        )
+        for _, row in ipsec_session_status.iterrows()
+        if row["Node"] == hostname and row["Tunnel_Interfaces"] != "Not Applicable"
     ]
 
 

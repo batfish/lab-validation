@@ -11,6 +11,9 @@ from lab_validation.parsers.fortios.commands.interfaces import (
     parse_get_system_interface,
     parse_get_system_interface_physical,
 )
+from lab_validation.parsers.fortios.commands.ipsec import (
+    parse_get_vpn_ipsec_tunnel_summary,
+)
 from lab_validation.parsers.fortios.commands.routes import (
     parse_get_router_info_bgp_network,
     parse_get_router_info_routing_table_all,
@@ -23,9 +26,11 @@ from lab_validation.parsers.fortios.models.routes import FortiosBgpRoute, Fortio
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.ipsec import IpsecSession
 from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRibRoute
 from lab_validation.validators.batfish_models.runtime_data import NodeRuntimeData
 
+from .utils.ipsec_sessions import DeviceIpsecTunnel, compare_ipsec_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -139,6 +144,26 @@ class FortiosValidator(VendorValidator):
         return matched_pairs_to_failures(
             match_pairs(real_routes, batfish_routes, _bgp_rib_cost)
         )
+
+    def validate_ipsec_sessions(
+        self, sessions: Sequence[IpsecSession]
+    ) -> dict[Any, Any] | None:
+        outputs = self._vdom_outputs("get_vpn_ipsec_tunnel_summary.txt", required=False)
+        if not outputs:
+            return None
+        # A tunnel is up when all of its phase-2 selectors are. Batfish merges
+        # a tunnel's phase-2 entries into one policy and has one status for
+        # them, so it cannot say that a tunnel is partly up.
+        device = [
+            DeviceIpsecTunnel(
+                interface=t.name,
+                up=t.selectors_total > 0 and t.selectors_up == t.selectors_total,
+                state=f"{t.selectors_up} of {t.selectors_total} selectors up",
+            )
+            for _, text in outputs
+            for t in parse_get_vpn_ipsec_tunnel_summary(text)
+        ]
+        return compare_ipsec_sessions(device, sessions)
 
     def _vdom_outputs(self, filename: str, required: bool) -> list[tuple[str, str]]:
         """Returns (VDOM, output) for each VDOM's output of a command.
