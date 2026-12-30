@@ -1,0 +1,10 @@
+entries:
+  # Tunnel "mismatched" cannot come up (the two ends have no phase-1
+  # proposal in common), and FortiOS leaves the static route through it out
+  # of the routing table. Batfish finds the IPsec session failing phase 1
+  # but still has the route in the main RIB: fgt1 10.0.2.0/24 and fgt2
+  # 10.0.1.0/24 via interface "mismatched".
+  - hostname: fgt1|fgt2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10706

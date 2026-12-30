@@ -1,0 +1,34 @@
+# Preconditions for the FortiOS IPsec tunnel-down lab. Tunnel "mismatched"
+# never comes up by design (no common phase-1 proposal), so its static
+# routes (fgt1 10.0.2.0/24, fgt2 10.0.1.0/24) have no check: the lab is for
+# their absence. A static route through tunnel "matched" is in the routing
+# table only while that tunnel is up, so its route checks wait for IKE to
+# have run on both FortiGates.
+
+checks:
+  - type: interface_up
+    node: fgt1
+    interface: port2
+    description: fgt1 link to fgt2 under tunnel mismatched up
+  - type: interface_up
+    node: fgt2
+    interface: port2
+    description: fgt2 link to fgt1 under tunnel mismatched up
+  - type: interface_up
+    node: fgt1
+    interface: port3
+    description: fgt1 link to fgt2 under tunnel matched up
+  - type: interface_up
+    node: fgt2
+    interface: port3
+    description: fgt2 link to fgt1 under tunnel matched up
+  - type: route_exists
+    node: fgt1
+    table: default
+    prefix: 10.0.4.0/24
+    description: fgt1 has its static route through tunnel matched
+  - type: route_exists
+    node: fgt2
+    table: default
+    prefix: 10.0.3.0/24
+    description: fgt2 has its static route through tunnel matched
