@@ -746,6 +746,44 @@ snapshots/<name>/
     └── parse_warnings.yaml   # parser-rejection assertions (see below)
 ```
 
+### `validation/sickbay.yaml` (optional)
+
+Each entry marks a test as an expected failure:
+
+```yaml
+entries:
+  - hostname: nx1|nx2 # regular expression; omit for tests with no host
+    test_name: test_evpn_rib_routes
+    failures: [":32777'", ":32797'"]
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10739
+  - hostname: nx1|nx2
+    test_name: test_evpn_rib_routes
+    failures: ["Device only: NxosEvpnRoute("]
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/156
+```
+
+`skip.skip_type` is `xfail` (the default: run the test, and expect it to
+fail) or `dont_run`.
+
+`failures` is optional. Without it, any `ValidationError` is expected,
+and a new difference in the same test and host goes unseen. With it:
+
+- Each text is a plain substring of one failure. A failure is one entry
+  of the validator's result with its detail, or one item of a detail that
+  is a dict or list, as the test prints it. `10.1.1.0/24` is also in
+  `110.1.1.0/24`, so write a prefix with its quote: `"'10.1.1.0/24'"`.
+- The test xfails only if every failure contains a listed text and every
+  listed text is in some failure. Otherwise it fails.
+- Several entries may match one test and host if each has `failures`.
+  When the issue of one is fixed, the test fails until that entry is
+  removed.
+- `failures` cannot be empty, or used with `dont_run`.
+
+A test with no failures fails as a strict XPASS, with or without
+`failures`.
+
 ### `validation/parse_warnings.yaml` (optional)
 
 When absent, every host is asserted to produce zero FATAL parse warnings

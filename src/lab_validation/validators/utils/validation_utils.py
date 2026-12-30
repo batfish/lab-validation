@@ -109,19 +109,27 @@ def matched_pairs_to_failures(
 def check_failures(failures: dict[Any, Any]) -> None:
     """Raises ValidationError listing every failure, if there are any.
 
+    A detail that is a dict or list is one failure per item, each with the key.
+
     pytest shortens the rendering of a failed assert, but prints an exception's
     message in full.
     """
     if not failures:
         return
     lines: list[str] = []
+    texts: list[str] = []
     for key, detail in failures.items():
-        lines.append(str(key))
         if isinstance(detail, dict):
             details = [f"{k}: {v}" for k, v in detail.items()]
         elif isinstance(detail, list):
             details = [str(d) for d in detail]
         else:
             details = str(detail).splitlines()
-        lines.extend(f"    {d}" for d in details)
-    raise ValidationError("\n".join(lines))
+        indented = [f"    {d}" for d in details]
+        lines.append(str(key))
+        lines.extend(indented)
+        if isinstance(detail, (dict, list)) and detail:
+            texts.extend(f"{key}\n{d}" for d in indented)
+        else:
+            texts.append("\n".join([str(key), *indented]))
+    raise ValidationError("\n".join(lines), texts)

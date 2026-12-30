@@ -1,6 +1,6 @@
 """Pytest plugin that implements custom test generation for lab validation."""
 
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
 
 import pytest
 from _pytest.mark import ParameterSet
@@ -10,7 +10,7 @@ from lab_validation.validators import Vendor
 from lab_validation.validators.vendor_validator import ValidationError
 
 from .lab_getters import SNAPSHOT_PATH, get_host_nos, get_sickbay
-from .sickbay import Sickbay, SickbayEntry, SkipType
+from .sickbay import Sickbay, SickbayEntry, SkipType, check_expected_failures
 from .test_labs import LAB_NAME_CONFIG_OPTION
 
 
@@ -32,33 +32,65 @@ def get_params(
 
     Marks parameters for sickbayed tests as xfail, so that we see when they turn green.
     """
-    parameters: list[ParameterSet] = []
-    for hostname, vendor in host_nos:
-        sickbay_match: SickbayEntry | None = sickbay.matches(test_name, hostname)
-        if sickbay_match is None:
-            # Not sickbayed
-            parameters.append(pytest.param(hostname, vendor))
-            continue
-
-        # Need to sickbay this test. Figure out how and mark appropriately.
-        parameters.append(
-            pytest.param(
-                hostname,
-                vendor,
-                marks=get_xfail_mark(sickbay_match),
-            )
+    return [
+        pytest.param(
+            hostname,
+            vendor,
+            marks=get_sickbay_marks(sickbay.matches(test_name, hostname)),
         )
-    return parameters
+        for hostname, vendor in host_nos
+    ]
 
 
-def get_xfail_mark(bl: SickbayEntry) -> MarkDecorator:
-    reason = bl.skip.reason
+def get_sickbay_marks(entries: Sequence[SickbayEntry]) -> list[MarkDecorator]:
+    """Returns the marks for a test that the given sickbay entries match."""
+    if not entries:
+        return []
+    marks = [get_xfail_mark(entries)]
+    if entries[0].failures is not None:
+        # Read by the setup and call hooks.
+        marks.append(pytest.mark.sickbay_failures(tuple(entries)))
+    return marks
+
+
+def get_xfail_mark(entries: Sequence[SickbayEntry]) -> MarkDecorator:
+    reasons = dict.fromkeys(e.skip.reason for e in entries if e.skip.reason is not None)
     return pytest.mark.xfail(
-        reason=reason if reason is not None else "This test is sickbayed",
-        run=bl.skip.skip_type != SkipType.DONT_RUN,
+        reason="; ".join(reasons) or "This test is sickbayed",
+        run=all(e.skip.skip_type != SkipType.DONT_RUN for e in entries),
         strict=True,
         raises=ValidationError,
     )
+
+
+def _run_expecting_failures(item: pytest.Item) -> Generator[None, object, object]:
+    """Fails a test whose failures are not the ones its sickbay entries list.
+
+    A ValidationError that matches them is re-raised, for the xfail mark.
+    """
+    try:
+        return (yield)
+    except ValidationError as e:
+        mark = item.get_closest_marker("sickbay_failures")
+        if mark is None or item.config.getoption("runxfail"):
+            raise
+        mismatch = check_expected_failures(mark.args[0], e.failures)
+        if mismatch is None:
+            raise
+    # Outside the except block, so that the report does not repeat the whole
+    # ValidationError ahead of the differences.
+    pytest.fail(mismatch, pytrace=False)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item: pytest.Item) -> Generator[None, object, object]:
+    # A fixture can raise BatfishAnswerError, a ValidationError.
+    return (yield from _run_expecting_failures(item))
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
+    return (yield from _run_expecting_failures(item))
 
 
 def pytest_generate_tests(metafunc):
@@ -91,6 +123,5 @@ def pytest_collection_modifyitems(config, items):
         # If this item hasn't already been marked as xfail in parameterization step
         if not list(item.iter_markers(name="xfail")):
             # if matches the sickbay
-            bl_entry = sickbay.matches(item.name, None)
-            if bl_entry is not None:
-                item.add_marker(get_xfail_mark(bl_entry))
+            for mark in get_sickbay_marks(sickbay.matches(item.name, None)):
+                item.add_marker(mark)

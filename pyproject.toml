@@ -110,6 +110,9 @@ testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
+markers = [
+    "sickbay_failures: the sickbay entries that list a lab test's expected failures",
+]
 
 [tool.coverage.run]
 source = ["src"]
