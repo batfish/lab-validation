@@ -42,7 +42,10 @@ from lab_validation.validators.batfish_models.runtime_data import (
     InterfaceRuntimeData,
     NodeRuntimeData,
 )
-from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
+from lab_validation.validators.batfish_models.vxlan import (
+    EvpnL3Vni,
+    VxlanVniProperties,
+)
 
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
@@ -313,7 +316,7 @@ class NxosValidator(VendorValidator):
         return failures
 
     def validate_vxlan_l3_vnis(
-        self, vnis: Sequence[VxlanVniProperties]
+        self, vnis: Sequence[EvpnL3Vni]
     ) -> dict[Any, Any] | None:
         """Checks that Batfish has each L3 VNI `show nve vni` lists as Up, in
         the VRF the device associates it with.
@@ -387,7 +390,7 @@ class NxosValidator(VendorValidator):
 
     @staticmethod
     def _validate_l3_vnis(
-        nve_vnis: Sequence[NxosNveVni], vnis: Sequence[VxlanVniProperties]
+        nve_vnis: Sequence[NxosNveVni], vnis: Sequence[EvpnL3Vni]
     ) -> dict[Any, Any]:
         """Failures keyed by VNI, one for each L3 VNI the device lists as Up
         that Batfish does not have in the device's VRF for it."""

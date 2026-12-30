@@ -19,6 +19,7 @@ from pybatfish.util import escape_name
 from lab_tests.bf_getters import (
     answer_or_validation_error,
     get_batfish_bgp_routes,
+    get_batfish_evpn_l3_vnis,
     get_batfish_evpn_routes,
     get_batfish_interfaces,
     get_batfish_isis_interface_timers,
@@ -306,6 +307,15 @@ def vxlan_vni_properties(bf: Session, snapshot: str) -> pd.DataFrame:
 
 
 @pytest.fixture(scope="module")
+def evpn_l3_vni_properties(bf: Session, snapshot: str) -> pd.DataFrame:
+    """Batfish's EVPN L3 VNIs, which vxlanVniProperties does not list."""
+    frame: pd.DataFrame = answer_or_validation_error(
+        bf.q.evpnL3VniProperties(question_name="evpn_l3_vnis"), snapshot
+    ).frame()
+    return frame
+
+
+@pytest.fixture(scope="module")
 def evpn_rib_routes(bf, snapshot) -> pd.DataFrame:
     """Grabs Routes (EVPN RIB) for the given snapshot.
 
@@ -494,7 +504,7 @@ def test_vxlan_vni_properties(
 def test_vxlan_l3_vnis(
     hostname: str,
     vendor: Vendor,
-    vxlan_vni_properties: pd.DataFrame,
+    evpn_l3_vni_properties: pd.DataFrame,
     validators: dict[str, VendorValidator | None],
 ) -> None:
     """Each L3 VNI the device has up is a VNI of Batfish's, in the same VRF."""
@@ -503,7 +513,7 @@ def test_vxlan_l3_vnis(
         pytest.skip(f"Vendor {vendor} has no validator")
         return
 
-    batfish_vnis = get_batfish_vxlan_vnis(vxlan_vni_properties, hostname.lower())
+    batfish_vnis = get_batfish_evpn_l3_vnis(evpn_l3_vni_properties, hostname.lower())
     result = validator.validate_vxlan_l3_vnis(batfish_vnis)
     if result is None:
         pytest.skip(f"No L3 VNI data for {hostname}")

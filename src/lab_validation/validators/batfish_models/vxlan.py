@@ -19,3 +19,12 @@ class VxlanVniProperties:
     local_vtep_ip: str | None
     multicast_group: str | None
     vtep_flood_list: frozenset[str] | None
+
+
+@attr.s(frozen=True, auto_attribs=True, kw_only=True)
+class EvpnL3Vni:
+    """One row of Batfish's evpnL3VniProperties (an L3 VNI on a node)."""
+
+    node: str
+    vrf: str
+    vni: int

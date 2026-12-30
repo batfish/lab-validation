@@ -21,7 +21,7 @@ from lab_validation.validators.batfish_models.undefined_references import (
 from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
-from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
+from lab_validation.validators.batfish_models.vxlan import EvpnL3Vni, VxlanVniProperties
 from lab_validation.validators.vendor_validator import ValidationError
 
 _VLAN_IFACE_PREFIXES = ("irb.", "vlan")
@@ -227,6 +227,17 @@ def get_batfish_vxlan_vnis(
             )
         )
     return vnis
+
+
+def get_batfish_evpn_l3_vnis(
+    evpn_l3_vni_properties: pd.DataFrame, hostname: str
+) -> list[EvpnL3Vni]:
+    """Rows of Batfish's evpnL3VniProperties answer for one node."""
+    return [
+        EvpnL3Vni(node=row["Node"], vrf=row["VRF"], vni=int(row["VNI"]))
+        for _, row in evpn_l3_vni_properties.iterrows()
+        if row["Node"] == hostname
+    ]
 
 
 def get_batfish_undefined_references(

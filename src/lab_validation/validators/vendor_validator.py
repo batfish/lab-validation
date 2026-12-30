@@ -24,7 +24,10 @@ from lab_validation.validators.batfish_models.undefined_references import (
 from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
-from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
+from lab_validation.validators.batfish_models.vxlan import (
+    EvpnL3Vni,
+    VxlanVniProperties,
+)
 
 
 class ValidationError(Exception):
@@ -75,7 +78,7 @@ class VendorValidator(ABC):
         return None
 
     def validate_vxlan_l3_vnis(
-        self, vnis: Sequence[VxlanVniProperties]
+        self, vnis: Sequence[EvpnL3Vni]
     ) -> dict[Any, Any] | None:
         """Checks that Batfish has each L3 VNI the device reports, in the VRF
         the device associates it with.
