@@ -55,8 +55,14 @@ CLASS_B = ipaddress.ip_network("128.0.0.0/2")
 CLASS_C = ipaddress.ip_network("192.0.0.0/3")
 
 
-def parse_show_bgp_all(bgp_output: str) -> Sequence[IosBgpAddressFamily]:
-    """Parses IOS/XE 'show bgp all' output."""
+def parse_show_bgp_all(
+    bgp_output: str, default_local_preference: int = 100
+) -> Sequence[IosBgpAddressFamily]:
+    """Parses IOS/XE 'show bgp all' output.
+
+    A path with a blank LocPrf gets default_local_preference, the value of the
+    device's "bgp default local-preference".
+    """
     if bgp_output.strip() == "% BGP not active":
         return []
     parsed_afs = OneOrMore(_bgp_address_family()).parse_string(bgp_output)
@@ -64,12 +70,14 @@ def parse_show_bgp_all(bgp_output: str) -> Sequence[IosBgpAddressFamily]:
     for record in parsed_afs:
         name = record["af"]
         router_id = record.get("router_id")
-        vrfs = tuple(_convert_vrf(v) for v in record.get("vrfs", []))
+        vrfs = tuple(
+            _convert_vrf(v, default_local_preference) for v in record.get("vrfs", [])
+        )
         afs.append(IosBgpAddressFamily(name=name, router_id=router_id, vrfs=vrfs))
     return afs
 
 
-def _convert_vrf(record: Any) -> IosBgpVrf:
+def _convert_vrf(record: Any, default_local_preference: int) -> IosBgpVrf:
     vrf_info = record.get("vrf_info", {})
     name = vrf_info.get("vrf_name", "default")
     rd = vrf_info.get("rd")
@@ -79,11 +87,13 @@ def _convert_vrf(record: Any) -> IosBgpVrf:
         if r.get("network") is not None:
             network = r["network"]
         assert network
-        routes.append(_convert_route(r, network))
+        routes.append(_convert_route(r, network, default_local_preference))
     return IosBgpVrf(name=name, route_distinguisher=rd, routes=tuple(routes))
 
 
-def _convert_route(record: Any, network: Any) -> IosBgpRoute:
+def _convert_route(
+    record: Any, network: Any, default_local_preference: int
+) -> IosBgpRoute:
     network = _classful_network(str(network).strip())
     next_hop_ip = str(record["next_hop"]).strip()
     metric = record["metric"].strip()
@@ -95,8 +105,7 @@ def _convert_route(record: Any, network: Any) -> IosBgpRoute:
     best_path = _get_best_path(str(record.get("status")).strip())
     local_preference = record["local_preference"].strip()
     if local_preference == "":
-        # default local_preference
-        local_preference = 100
+        local_preference = default_local_preference
     else:
         local_preference = int(local_preference)
     as_path_str = _filter_empty(record.get("as_path", ""))
