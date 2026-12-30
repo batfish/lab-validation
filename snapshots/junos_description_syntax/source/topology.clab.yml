@@ -1,0 +1,27 @@
+name: junos_description_syntax
+
+topology:
+  nodes:
+    nosemi:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/nosemi.cfg
+    curly:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/curly.cfg
+    curlynosemi:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/curlynosemi.cfg
+    mixedquote:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/mixedquote.cfg
+  links:
+    - endpoints: ["nosemi:eth1", "nosemi:eth2"]
+    - endpoints: ["nosemi:eth5", "nosemi:eth6"]
+    - endpoints: ["nosemi:eth7", "nosemi:eth8"]
+    - endpoints: ["curly:eth1", "curly:eth2"]
+    - endpoints: ["curlynosemi:eth1", "curlynosemi:eth3"]
+    - endpoints: ["mixedquote:eth1", "mixedquote:eth4"]
