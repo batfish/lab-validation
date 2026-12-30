@@ -646,6 +646,7 @@ Run on EC2 as `PYTHONPATH=src python3 -m lab_builder <command>`:
 | `show vrf`                 | `show/<node>/`    | VRF list              |
 | `show ip route vrf <name>` | `show/<node>/`    | Per-VRF routing table |
 | `show ip bgp all`          | `show/<node>/`    | BGP routes, all AFs   |
+| `show ip bgp all detail`   | `show/<node>/`    | BGP paths, all AFs    |
 | `show ip bgp all neighbor` | `show/<node>/`    | BGP peer details      |
 | `show ip ospf neighbor`    | `show/<node>/`    | OSPF status           |
 | `show clns neighbors`      | `show/<node>/`    | IS-IS status          |

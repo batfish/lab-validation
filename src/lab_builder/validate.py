@@ -25,6 +25,7 @@ from lab_builder.health import (
     iosxe_bgp_neighbor_states,
 )
 from lab_builder.models import NodeInfo
+from lab_validation.parsers.ios.commands.show_bgp_detail import parse_show_bgp_detail
 from lab_validation.parsers.nxos.commands.spanning_tree import (
     parse_show_spanning_tree_types,
 )
@@ -1676,47 +1677,6 @@ def _arista_bgp_best_path(
     )
 
 
-def parse_iosxe_bgp_best_path(output: str) -> BgpAttributes | None:
-    """Return the best path in IOS-XE `show ip bgp <prefix>` output.
-
-    A path is its AS path, indented two spaces, then its next hop, indented
-    four, then its attributes. Returns None if no path is marked best.
-    """
-    lines = output.splitlines()
-    starts = [
-        i
-        for i in range(len(lines) - 1)
-        if re.match(r"  \S", lines[i]) and re.match(r"    \S.* from ", lines[i + 1])
-    ]
-    for start, end in zip(starts, starts[1:] + [len(lines)]):
-        block = lines[start:end]
-        origin_line = next(x.strip() for x in block if x.startswith("      Origin "))
-        attrs = origin_line.split(", ")
-        if "best" not in attrs:
-            continue
-        values = dict(a.split(" ", 1) for a in attrs if " " in a)
-        communities: list[str] = []
-        in_community = False
-        for line in block:
-            if line.startswith("      Community: "):
-                communities = line.split()[1:]
-                in_community = True
-            elif in_community and line.startswith("        "):
-                communities += line.split()
-            else:
-                in_community = False
-        # "65001, (received & used)": annotations follow the first ", ".
-        as_path = block[0].strip().split(", ")[0]
-        return BgpAttributes(
-            as_path="" if as_path == "Local" else as_path,
-            local_preference=_optional_int(values.get("localpref")),
-            med=_optional_int(values.get("metric")),
-            communities=communities,
-            origin=values["Origin"].lower(),
-        )
-    return None
-
-
 def _iosxe_bgp_best_path(
     node: NodeInfo, table: str, prefix: str
 ) -> BgpAttributes | None:
@@ -1730,7 +1690,17 @@ def _iosxe_bgp_best_path(
         command = f"show bgp ipv6 unicast {prefix}"
     else:
         command = f"show ip bgp {prefix}"
-    return parse_iosxe_bgp_best_path(run_command(node, command))
+    paths = parse_show_bgp_detail(run_command(node, command))
+    path = next((p for p in paths if p.best), None)
+    if path is None:
+        return None
+    return BgpAttributes(
+        as_path=path.as_path,
+        local_preference=path.local_preference,
+        med=path.metric,
+        communities=list(path.communities),
+        origin=path.origin,
+    )
 
 
 _BGP_BEST_PATH_FUNCTIONS = {

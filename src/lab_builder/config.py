@@ -324,6 +324,7 @@ CISCO_CSR1000V = VendorProfile(
         "show interfaces",
         "show ip route",
         "show ip bgp all",
+        "show ip bgp all detail",
         "show ip bgp all neighbor",
         "show ip ospf neighbor",
         "show clns neighbors",
