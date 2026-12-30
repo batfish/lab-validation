@@ -45,9 +45,7 @@ What this lab shows Batfish missing:
 
 - `vlan-rewrite translate 100 200` is reported as unrecognized syntax
   (`validation/parse_warnings.yaml`, test_recognized_lines on r1).
-- The VLAN 100 session and 192.0.2.100/32 on r1. Batfish would also need
-  `family bridge vlan-id-list` (batfish/batfish#10759) for this session,
-  as it does for the VLAN 300 control.
+- The VLAN 100 session and 192.0.2.100/32 on r1.
 
 `checks.yaml` checks that both sessions are Established and that r1 has
 each prefix with the next hop of its VLAN. No session stays down by
