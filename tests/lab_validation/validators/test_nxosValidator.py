@@ -1067,3 +1067,56 @@ def test_validate_main_rib_routes_validates_hmm() -> None:
         == {}
     )
     assert NxosValidator._validate_main_rib_routes([], [nxos_hmm_route]) != {}
+
+
+_EVPN_OUTPUT = """BGP routing table information for VRF default, address family L2VPN EVPN
+
+   Network            Next Hop            Metric     LocPrf     Weight Path
+Route Distinguisher: 1.1.1.1:3    (L3VNI 100777)
+*>l[5]:[0]:[0]:[24]:[192.168.10.0]/224
+                      1.1.1.1                  0        100      32768 ?
+"""
+
+
+def _evpn_lab(
+    tmp_path: Path, output: str | None, running_config: str = "nv overlay evpn\n"
+) -> NxosValidator:
+    show = tmp_path / "show" / "r1"
+    show.mkdir(parents=True)
+    if output is not None:
+        (show / "show_bgp_l2vpn_evpn.txt").write_text(output)
+    configs = tmp_path / "configs" / "r1"
+    configs.mkdir(parents=True)
+    (configs / "show_running-config.txt").write_text(running_config)
+    return NxosValidator(show)
+
+
+def test_validate_evpn_rib_routes_batfish_empty(tmp_path: Path) -> None:
+    failures = _evpn_lab(tmp_path, _EVPN_OUTPUT).validate_evpn_rib_routes([])
+    assert len(failures) == 1
+
+
+@pytest.mark.parametrize("output", ["", "\n"])
+def test_validate_evpn_rib_routes_device_empty(tmp_path: Path, output: str) -> None:
+    failures = _evpn_lab(tmp_path, output).validate_evpn_rib_routes([_BF_EVPN])
+    assert len(failures) == 1
+
+
+def test_validate_evpn_rib_routes_both_empty(tmp_path: Path) -> None:
+    assert _evpn_lab(tmp_path, "").validate_evpn_rib_routes([]) == {}
+
+
+def test_validate_evpn_rib_routes_not_collected(tmp_path: Path) -> None:
+    assert _evpn_lab(tmp_path, None).validate_evpn_rib_routes([_BF_EVPN]) == {}
+
+
+def test_validate_evpn_rib_routes_rejected_without_evpn(tmp_path: Path) -> None:
+    validator = _evpn_lab(tmp_path, _REJECTED, "hostname r1\nfeature bgp\n")
+    assert validator.validate_evpn_rib_routes([]) == {}
+    assert len(validator.validate_evpn_rib_routes([_BF_EVPN])) == 1
+
+
+def test_validate_evpn_rib_routes_rejected_with_evpn(tmp_path: Path) -> None:
+    validator = _evpn_lab(tmp_path, _REJECTED)
+    with pytest.raises(ParseException):
+        validator.validate_evpn_rib_routes([])

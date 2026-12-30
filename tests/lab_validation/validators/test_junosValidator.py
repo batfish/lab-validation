@@ -1864,10 +1864,57 @@ def test_validate_evpn_rib_routes_empty_batfish() -> None:
     assert result == {}
 
 
-def test_validate_evpn_rib_routes_no_batfish_routes() -> None:
-    """validate_evpn_rib_routes returns {} when batfish_routes is empty."""
-    result = JunosValidator("").validate_evpn_rib_routes([])
-    assert result == {}
+def _evpn_validator(tmp_path: Path, networks: list[str]) -> JunosValidator:
+    """A device whose bgp.evpn.0 table has a type 5 route for each network."""
+    routes = [
+        {
+            "rt-destination": [
+                {"data": f"5:172.16.0.100:10000::0::{n}::24"},
+            ],
+            "rt-entry": [
+                {
+                    "active-tag": [{"data": "*"}],
+                    "protocol-name": [{"data": "EVPN"}],
+                    "preference": [{"data": "170"}],
+                    "as-path": [{"data": "I"}],
+                    "nh": [{"to": [{"data": "10.0.0.1"}]}],
+                }
+            ],
+        }
+        for n in networks
+    ]
+    output = {
+        "route-information": [
+            {
+                "route-table": [
+                    {"table-name": [{"data": "bgp.evpn.0"}], "rt": routes},
+                ]
+            }
+        ]
+    }
+    (tmp_path / JunosValidator.SHOW_ROUTE_FILENAME).write_text(json.dumps(output))
+    return JunosValidator(tmp_path)
+
+
+def test_validate_evpn_rib_routes_batfish_empty(tmp_path: Path) -> None:
+    validator = _evpn_validator(tmp_path, ["192.168.99.0"])
+    failures = validator.validate_evpn_rib_routes([])
+    assert list(failures) == [("172.16.0.100:10000", "192.168.99.0/24")]
+
+
+def test_validate_evpn_rib_routes_device_empty(tmp_path: Path) -> None:
+    validator = _evpn_validator(tmp_path, [])
+    failures = validator.validate_evpn_rib_routes([_make_bf_evpn_route()])
+    assert list(failures) == [("172.16.0.100:10000", "192.168.99.0/24")]
+
+
+def test_validate_evpn_rib_routes_both_empty(tmp_path: Path) -> None:
+    assert _evpn_validator(tmp_path, []).validate_evpn_rib_routes([]) == {}
+
+
+def test_validate_evpn_rib_routes_not_collected(tmp_path: Path) -> None:
+    validator = JunosValidator(tmp_path)
+    assert validator.validate_evpn_rib_routes([_make_bf_evpn_route()]) == {}
 
 
 def _real_bgp_route(as_path: tuple[int, ...], is_ibgp: bool | None) -> JunosBgpRoute:
