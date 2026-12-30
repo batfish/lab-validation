@@ -1,0 +1,37 @@
+# IOS XR route-policy SET_LP($LP), whose `set local-preference $LP` takes
+# the number it is called with, applied as SET_LP(50) in from frr-a and
+# SET_LP(200) in from frr-b. frr-c is xrv's iBGP peer, to which xrv
+# sends what it accepted, local preference included.
+#   xrv eth1 -- frr-a eth1  172.16.1.0/31  (xrv .0, frr-a .1)  AS 65001
+#   xrv eth2 -- frr-b eth1  172.16.2.0/31  (xrv .0, frr-b .1)  AS 65002
+#   xrv eth3 -- frr-c eth1  172.16.3.0/31  (xrv .0, frr-c .1)  AS 65000
+name: iosxr-route-policy-parameter-local-preference
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+  nodes:
+    xrv:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xrv.cfg
+      env:
+        QEMU_CPU: qemu64
+    frr-a:
+      kind: frr
+      startup-config: configs/frr-a.conf
+    frr-b:
+      kind: frr
+      startup-config: configs/frr-b.conf
+    frr-c:
+      kind: frr
+      startup-config: configs/frr-c.conf
+  links:
+    - endpoints: ["xrv:eth1", "frr-a:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv:eth2", "frr-b:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv:eth3", "frr-c:eth1"]
+      mtu: 1500
