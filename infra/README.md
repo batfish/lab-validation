@@ -334,6 +334,41 @@ A file holds the bytes the device sent. `collect` and `recollect` print a
 warning for a file that is not valid UTF-8, which the validators cannot
 read as text.
 
+#### Commands a lab names
+
+A lab that needs one more command on record lists it in its `checks.yaml`,
+beside `checks`:
+
+```yaml
+collect:
+  - node: r1
+    command: show ip bgp neighbors 10.0.12.2
+```
+
+`collect` and `recollect` read the `checks.yaml` in the topology file's
+directory. A node's commands run after its profile's, and each output goes to
+a file named as for any other command. The command of each `packet_tracer`
+check on an ASA node and each `policy_lookup` check on a FortiOS node is
+collected without being listed.
+
+An entry fails the command when its node is not in the topology or its
+filename is already taken on the node, by a profile command or another entry.
+This is reported before anything is collected, except for a name that a
+dynamic command group expands to.
+
+A command is in a vendor's profile when a validator reads it or every lab of
+the vendor needs it, and otherwise the lab that wants it names it. When a
+validator is written for a command, the command moves to the profile.
+Examples of commands a lab names:
+
+- Junos: `show route hidden extensive | display json`,
+  `show configuration | display inheritance defaults | display set`,
+  `show firewall | display json`,
+  `show route protocol aggregate detail | display json`
+- IOS-XE: `show ip ospf database router` (also `summary`, `external`),
+  `show ip bgp neighbors <ip>`,
+  `show ip bgp neighbors <ip> advertised-routes`
+
 ### Step 6: Build Snapshot
 
 ```bash
@@ -456,8 +491,9 @@ and re-run `collect` + `build-snapshot`.
 
 `checks.yaml` lives alongside the topology in `snapshots/<lab>/source/`
 and defines preconditions the lab must satisfy before collection
-(interfaces up, specific routes learned, BGP peers Established). To
-add or iterate on one:
+(interfaces up, specific routes learned, BGP peers Established). It can
+also name [commands to collect](#commands-a-lab-names). To add or iterate
+on one:
 
 1. Write `snapshots/<lab>/source/checks.yaml` (see
    `snapshots/junos_evpn_type5/source/checks.yaml` for the schema).
