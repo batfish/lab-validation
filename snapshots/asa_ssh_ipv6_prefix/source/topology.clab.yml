@@ -1,0 +1,32 @@
+# One Cisco ASAv that allows SSH from IPv6 prefixes (batfish/batfish#10796).
+#
+#   r1 eth1 -- asa1 eth1 (GigabitEthernet0/0, nameif inside)
+#                10.0.1.0/24, 2001:db8:1::/64
+#
+# asa1 allows SSH on inside from 10.0.1.0/24, from 2001:db8:1::/64 and
+# from the host 2001:db8:1::2/128. r1 only gives that interface a link.
+# The lab records which `ssh` lines the ASA accepts and prints back.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: asa-ssh-ipv6-prefix
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - staticd
+
+  nodes:
+    asa1:
+      kind: cisco_asav
+      image: vrnetlab/cisco_asav:952-204
+      startup-config: configs/asa1.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+
+  links:
+    - endpoints: ["r1:eth1", "asa1:eth1"]
+      mtu: 1500

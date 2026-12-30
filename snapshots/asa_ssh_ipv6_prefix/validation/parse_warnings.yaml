@@ -1,0 +1,19 @@
+# Config lines asa1 accepted that Batfish must recognize
+# (batfish/batfish#10796).
+#
+# asa1 accepts `ssh <address> <mask> <interface>` and
+# `ssh <ipv6-prefix> <interface>` and prints both back in its running
+# config. test_recognized_lines fails if Batfish reports any of them as
+# unrecognized syntax.
+
+expects_recognized:
+  - host: asa1
+    contains: "ssh 10.0.1.0 255.255.255.0 inside"
+  - host: asa1
+    contains: "ssh 0.0.0.0 0.0.0.0 management"
+  - host: asa1
+    contains: "ssh 2001:db8:1::/64 inside"
+  - host: asa1
+    contains: "ssh 2001:db8:1::2/128 inside"
+  - host: asa1
+    contains: "ssh ::/0 management"
