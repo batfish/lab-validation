@@ -141,6 +141,19 @@ VJUNOS_EVOLVED = VendorProfile(
     boot_timeout_seconds=1200,
 )
 
+VSRX = VendorProfile(
+    name="junos",
+    containerlab_kind="juniper_vsrx",
+    default_username="admin",
+    default_password="admin@123",
+    netmiko_device_type="juniper_junos",
+    interface_prefix="ge-0/0/",
+    interface_offset=0,
+    show_commands=VJUNOS_ROUTER.show_commands,
+    config_command=VJUNOS_ROUTER.config_command,
+    boot_timeout_seconds=900,
+)
+
 CRPD = VendorProfile(
     name="junos",
     containerlab_kind="juniper_crpd",
@@ -587,6 +600,7 @@ VENDOR_PROFILES: dict[str, VendorProfile] = {
     "juniper_vjunosrouter": VJUNOS_ROUTER,
     "juniper_vjunosswitch": VJUNOS_SWITCH,
     "juniper_vjunosevolved": VJUNOS_EVOLVED,
+    "juniper_vsrx": VSRX,
     "juniper_crpd": CRPD,
     "arista_ceos": ARISTA_CEOS,
     "cisco_n9kv": CISCO_N9KV,

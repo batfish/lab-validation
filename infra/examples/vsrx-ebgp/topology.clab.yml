@@ -1,0 +1,15 @@
+name: vsrx-ebgp
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vsrx
+      image: vrnetlab/juniper_vsrx:21.3R1.9
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vsrx
+      image: vrnetlab/juniper_vsrx:21.3R1.9
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

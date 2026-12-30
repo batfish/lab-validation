@@ -6,6 +6,8 @@ from lab_builder.config import (
     AOSCX,
     FRR,
     NOKIA_SRSIM,
+    VJUNOS_ROUTER,
+    VSRX,
     command_to_filename,
     get_profile,
 )
@@ -95,6 +97,15 @@ def test_aoscx_profile_maps_first_data_link() -> None:
     assert AOSCX.interface_prefix == "1/1/"
     assert AOSCX.interface_offset == 1
     assert AOSCX.netmiko_device_type == "aruba_aoscx"
+
+
+def test_vsrx_profile() -> None:
+    profile = get_profile("juniper_vsrx")
+    assert profile is VSRX
+    assert profile.name == "junos"
+    # eth1 is ge-0/0/0; fxp0 takes eth0.
+    assert f"{profile.interface_prefix}{profile.interface_offset}" == "ge-0/0/0"
+    assert profile.show_commands == VJUNOS_ROUTER.show_commands
 
 
 def test_frr_profile() -> None:
