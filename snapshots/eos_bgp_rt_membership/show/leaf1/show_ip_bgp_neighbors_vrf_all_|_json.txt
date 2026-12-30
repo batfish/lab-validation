@@ -12,8 +12,8 @@
                     "peerGroupName": "IPv4-UNDERLAY-PEERS",
                     "negotiatedVersion": 4,
                     "updateGroupIndex": -1,
-                    "lastRcvd": 16,
-                    "lastSent": 15,
+                    "lastRcvd": 12,
+                    "lastSent": 2,
                     "holdTime": 180,
                     "keepaliveTime": 60,
                     "configHoldTime": 180,
@@ -21,10 +21,10 @@
                     "minHoldTime": 3,
                     "configMinHoldTime": 3,
                     "sendFailureHoldTime": 0,
-                    "holdTimeLeft": 164,
-                    "keepaliveTimeLeft": 28,
+                    "holdTimeLeft": 168,
+                    "keepaliveTimeLeft": 40,
                     "state": "Established",
-                    "establishedTime": 60,
+                    "establishedTime": 56,
                     "establishedTransitions": 1,
                     "lastState": "OpenConfirm",
                     "lastEvent": "Established",
@@ -91,7 +91,7 @@
                         "incoming": {
                             "ipv4Unicast": {
                                 "status": "received",
-                                "eorReceivedTime": 1798628805.491887,
+                                "eorReceivedTime": 1798652556.640520,
                                 "stalePathsDeleted": 0,
                                 "pathsReceivedBeforeEor": 2
                             }
@@ -109,8 +109,8 @@
                     "aigpSessionIpv4LabeledUni": false,
                     "aigpSessionIpv6Uni": false,
                     "aigpSessionIpv6LabeledUni": false,
-                    "fwdFailoverTriggerSessionIpv4Uni": false,
                     "fwdFailoverTriggerSessionIpv6Uni": false,
+                    "fwdFailoverTriggerSessionIpv4Uni": false,
                     "outMessageStats": {
                         "opens": 1,
                         "notifications": 0,
@@ -207,7 +207,7 @@
                     "ttl": 1,
                     "maxTtlHops": 255,
                     "updateSource": "10.0.1.1",
-                    "localPort": 43989,
+                    "localPort": 41759,
                     "remotePort": 179,
                     "intfSpeed": 1000000000,
                     "intfCapacity": 1000000000,
@@ -221,8 +221,8 @@
                         "retransTimeout": 205000,
                         "delayedAckTimeout": 40000,
                         "maxSegmentSize": 1448,
-                        "sndRtt": 4946,
-                        "sndRttVariance": 9050,
+                        "sndRtt": 4264,
+                        "sndRttVariance": 8205,
                         "slowStartThreshold": 2147483647,
                         "congestionWindow": 10,
                         "rcvRtt": 0,
@@ -256,8 +256,8 @@
                     "peerGroupName": "EVPN-OVERLAY-PEERS",
                     "negotiatedVersion": 4,
                     "updateGroupIndex": -1,
-                    "lastRcvd": 6,
-                    "lastSent": 15,
+                    "lastRcvd": 5,
+                    "lastSent": 13,
                     "holdTime": 180,
                     "keepaliveTime": 60,
                     "configHoldTime": 180,
@@ -265,16 +265,17 @@
                     "minHoldTime": 3,
                     "configMinHoldTime": 3,
                     "sendFailureHoldTime": 0,
-                    "holdTimeLeft": 174,
-                    "keepaliveTimeLeft": 29,
+                    "holdTimeLeft": 175,
+                    "keepaliveTimeLeft": 30,
                     "state": "Established",
-                    "establishedTime": 58,
+                    "establishedTime": 56,
                     "establishedTransitions": 1,
                     "lastState": "OpenConfirm",
                     "lastEvent": "Established",
-                    "lastSocketOutErrorMsg": "Connect (Network is unreachable)",
-                    "lastSocketOutErrorTimeInfo": {
-                        "time": 60
+                    "lastErrorCode": "Cease",
+                    "lastErrorSubcode": "connection collision resolution",
+                    "lastErrorTimeInfo": {
+                        "time": 56
                     },
                     "advertisedCommunities": {
                         "standard": true,
@@ -349,15 +350,14 @@
                         "incoming": {
                             "rtMembership": {
                                 "status": "received",
-                                "eorReceivedTime": 1798628806.449213,
+                                "eorReceivedTime": 1798652556.640391,
                                 "stalePathsDeleted": 0,
                                 "pathsReceivedBeforeEor": 1
                             },
                             "l2VpnEvpn": {
                                 "status": "received",
-                                "eorReceivedTime": 1798628806.449162,
-                                "stalePathsDeleted": 0,
-                                "pathsReceivedBeforeEor": 1
+                                "eorReceivedTime": 1798652556.681334,
+                                "stalePathsDeleted": 0
                             }
                         }
                     },
@@ -373,11 +373,11 @@
                     "aigpSessionIpv4LabeledUni": false,
                     "aigpSessionIpv6Uni": false,
                     "aigpSessionIpv6LabeledUni": false,
-                    "fwdFailoverTriggerSessionIpv4Uni": false,
                     "fwdFailoverTriggerSessionIpv6Uni": false,
+                    "fwdFailoverTriggerSessionIpv4Uni": false,
                     "outMessageStats": {
                         "opens": 1,
-                        "notifications": 0,
+                        "notifications": 1,
                         "updates": 6,
                         "keepalives": 3,
                         "rtRefreshes": 0,
@@ -385,7 +385,7 @@
                         "endOfRtRefreshes": 0
                     },
                     "inMessageStats": {
-                        "opens": 1,
+                        "opens": 2,
                         "notifications": 0,
                         "updates": 4,
                         "keepalives": 3,
@@ -393,8 +393,8 @@
                         "beginOfRtRefreshes": 0,
                         "endOfRtRefreshes": 0
                     },
-                    "sentMessages": 10,
-                    "receivedMessages": 8,
+                    "sentMessages": 11,
+                    "receivedMessages": 9,
                     "prefixesSent": 0,
                     "prefixesReceived": 0,
                     "v4BestPaths": 0,
@@ -480,7 +480,7 @@
                     "ttl": 3,
                     "maxTtlHops": 3,
                     "updateSource": "192.168.255.11",
-                    "localPort": 45317,
+                    "localPort": 41657,
                     "remotePort": 179,
                     "prependOwnDisabled": false,
                     "peerTcpInfo": {
@@ -488,11 +488,11 @@
                         "options": 7,
                         "sendWindowScale": 0,
                         "rcvWindowScale": 0,
-                        "retransTimeout": 206000,
+                        "retransTimeout": 205000,
                         "delayedAckTimeout": 40000,
                         "maxSegmentSize": 1448,
-                        "sndRtt": 5451,
-                        "sndRttVariance": 7353,
+                        "sndRtt": 4184,
+                        "sndRttVariance": 8113,
                         "slowStartThreshold": 2147483647,
                         "congestionWindow": 10,
                         "rcvRtt": 0,
