@@ -1,0 +1,28 @@
+# Tunnel2's keyring Keyring-Multi (vrf Internet) holds pre-shared keys for
+# the peer and for two other addresses, and its ISAKMP profile IKE-Multi
+# has a `match identity` line for each, as in batfish/batfish#8104. The
+# other addresses and their keys differ between r1 and r2. IOS-XE uses the
+# peer's key, brings Tunnel2 up, and each router learns the other's
+# Loopback2 (10.255.2.N/32) in vrf Sales by eBGP via 192.168.2.N. Batfish
+# keeps only the last pre-shared key of a keyring and the last match
+# identity of a profile, so it compares r1's key for 203.0.113.12 with
+# r2's for 203.0.113.22, reports Tunnel2 as IKE_PHASE1_KEY_MISMATCH, has
+# no session on Tunnel2 and lacks both Loopback2 routes. Tunnel0 (one key,
+# keyring in vrf Internet, profile in vrf Sales) and Tunnel1 (no VRF)
+# match the device.
+entries:
+  - hostname: r1|r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10784
+  - hostname: r1|r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10784
+  # IOS-XE accepts `tunnel vrf Internet` on Tunnel0 and Tunnel2 (the
+  # front-door VRF of a tunnel) and prints it in its running config;
+  # Batfish reports it as unrecognized syntax.
+  - hostname: r1|r2
+    test_name: test_recognized_lines
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10785
