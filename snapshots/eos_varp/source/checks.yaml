@@ -1,0 +1,66 @@
+# Preconditions for the EOS VARP lab: both SVIs up, the static routes that
+# make 10.0.0.1 h1's gateway, both iBGP sessions through it, and the
+# routes they carry.
+checks:
+  - type: interface_up
+    node: r1
+    interface: Vlan10
+    description: r1 SVI with VARP address 10.0.0.1
+  - type: interface_up
+    node: r2
+    interface: Vlan10
+    description: r2 SVI with VARP address 10.0.0.1
+  - type: route_next_hops
+    node: h1
+    table: default
+    prefix: 10.9.9.9/32
+    next_hops: ["10.0.0.1"]
+    description: h1 reaches r1 Loopback1 via the VARP address
+  - type: route_next_hops
+    node: h1
+    table: default
+    prefix: 10.8.8.8/32
+    next_hops: ["10.0.0.1"]
+    description: h1 reaches r2 Loopback1 via the VARP address
+  - type: route_next_hops
+    node: r1
+    table: default
+    prefix: 10.8.8.8/32
+    next_hops: ["10.0.0.3"]
+    description: r1 routes r2 Loopback1 via r2 Vlan10
+  - type: bgp_peer_established
+    node: h1
+    neighbor: 10.9.9.9
+    description: h1 iBGP to r1 Loopback1, through the VARP gateway
+  - type: bgp_peer_established
+    node: h1
+    neighbor: 10.8.8.8
+    description: h1 iBGP to r2 Loopback1, through the VARP gateway
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.10
+    description: r1 iBGP to h1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.10
+    description: r2 iBGP to h1
+  - type: route_exists
+    node: h1
+    table: default
+    prefix: 192.0.2.0/24
+    description: h1 learned r1 prefix
+  - type: route_exists
+    node: h1
+    table: default
+    prefix: 203.0.113.0/24
+    description: h1 learned r2 prefix
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 198.51.100.0/24
+    description: r1 learned h1 prefix
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 198.51.100.0/24
+    description: r2 learned h1 prefix
