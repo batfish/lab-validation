@@ -34,4 +34,4 @@ session. Each VRF learns 198.51.100.0/24 from frr.
 IOS XR prints a BGP VRF's `address-family` before its neighbors.
 
 `checks.yaml` checks both sessions and both loopback routes from the FRR
-side, since `validate` has no IOS XR checks.
+side, and each VRF's route from frr on xr.

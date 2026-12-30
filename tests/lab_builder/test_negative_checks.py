@@ -15,7 +15,15 @@ _PASSIVE_LAB = Path(__file__).parents[2] / "snapshots" / "junos_bgp_passive" / "
 
 
 def _node(kind: str, output: str, monkeypatch) -> NodeInfo:
-    monkeypatch.setattr(validate, "run_command", lambda *a, **k: output)
+    # XR's two BGP neighbor commands list different neighbors: only the first
+    # one here has any.
+    monkeypatch.setattr(
+        validate,
+        "run_command",
+        lambda node, command: (
+            "" if command == "show bgp vrf all neighbors" else output
+        ),
+    )
     return NodeInfo(
         name="r1", kind=kind, profile=get_profile(kind), management_ip="192.0.2.1"
     )
@@ -109,6 +117,13 @@ _ROUTE_CASES = [
         _AOSCX_TABLE + "10.9.9.0/24, vrf default\n",
         "Invalid input: route",
     ),
+    (
+        "cisco_xrv",
+        "default",
+        "% No matching routes found\n",
+        "Codes: C - connected\n\nB    10.9.9.0/24 [20/0] via 10.0.0.1, 00:00:04\n",
+        "% Invalid input detected at '^' marker.",
+    ),
 ]
 
 
@@ -173,6 +188,9 @@ def _bgp_outputs(kind: str, state: str) -> str:
         "fortinet_fortigate": summary,
         "cisco_csr1000v": f"BGP neighbor is {_PEER},  remote AS 65002\n"
         f"  BGP state = {state}\n",
+        "cisco_xrv": f"BGP neighbor is {_PEER}\n  BGP state = {state}\n",
+        "cisco_asav": f"BGP neighbor is {_PEER},  context single_vf,  remote AS 65002\n"
+        f"  BGP state = {state}\n",
         "nokia_srsim": f"{_PEER}\n  65002 6 0 00h00m57s "
         f"{'1/1/1' if established else state}\n",
     }[kind]
@@ -188,6 +206,8 @@ def _bgp_outputs(kind: str, state: str) -> str:
         "fortinet_fortigate",
         "cisco_csr1000v",
         "nokia_srsim",
+        "cisco_xrv",
+        "cisco_asav",
     ],
 )
 def test_bgp_peer_not_established(kind: str, monkeypatch) -> None:

@@ -722,7 +722,8 @@ including `clab-mgmt`.
 
 The collector first runs `terminal exec prompt no-timestamp`; the
 IosXrValidator parsers do not accept the timestamp line. eth1 maps to
-GigabitEthernet0/0/0/0. health-check covers BGP only.
+GigabitEthernet0/0/0/0. health-check covers BGP only, and validate covers
+interface_up, route_exists (IPv4), and bgp_peer_established.
 
 ### Cisco ASA (ASAv)
 
@@ -738,7 +739,9 @@ GigabitEthernet0/0/0/0. health-check covers BGP only.
 
 eth1 maps to GigabitEthernet0/0; Management0/0 is management. AsaValidator
 leaves out Management0/0 and its routes, and reads `show bgp` only when it
-prints `% BGP not active`. health-check covers BGP only.
+prints `% BGP not active`. health-check covers BGP only, and validate covers
+interface_up, route_exists (global table), bgp_peer_established, and
+packet_tracer.
 
 ### Fortinet FortiOS (FortiGate VM)
 
