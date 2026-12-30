@@ -24,3 +24,11 @@ entries:
     test_name: test_interface_properties
     skip:
       reason: https://github.com/batfish/batfish/issues/3437
+  # The overlay group has only `family evpn signaling`, but Batfish also
+  # sends IPv4 unicast over it. node2-1 and node2-2 learn each other's
+  # loopback that way and establish a session that stays Active on the
+  # devices, which have no route between the loopbacks.
+  - hostname: node2-1|node2-2
+    test_name: test_bgp_sessions
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10821

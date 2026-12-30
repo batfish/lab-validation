@@ -8,3 +8,7 @@ entries:
     test_name: "test_bgp_rib_routes"
     skip:
       reason: "Batfish has iBGP routes from sessions with passive neighbors that the device does not establish: https://github.com/batfish/lab-validation/issues/358"
+  - hostname: SW5|SW6|SW7|SW8
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish establishes sessions from passive neighbors that the device does not: https://github.com/batfish/lab-validation/issues/358"

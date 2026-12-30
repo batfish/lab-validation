@@ -15,6 +15,9 @@ from pybatfish.datamodel import (
 from lab_validation.parsers.ios.commands.access_lists import (
     parse_show_ip_access_lists,
 )
+from lab_validation.parsers.ios.commands.bgp_neighbors import (
+    parse_show_ip_bgp_all_neighbor,
+)
 from lab_validation.parsers.ios.commands.interfaces import parse_show_interfaces
 from lab_validation.parsers.ios.commands.local_policy import (
     parse_show_ip_local_policy,
@@ -24,6 +27,7 @@ from lab_validation.parsers.ios.commands.show_bgp_all import parse_show_bgp_all
 from lab_validation.parsers.ios.commands.vrf import parse_show_vrf
 from lab_validation.parsers.ios.models.bgp import IosBgpRoute
 from lab_validation.parsers.ios.models.routes import IosIpRoute
+from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -36,6 +40,7 @@ from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
 
+from .utils.bgp_sessions import compare_bgp_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -100,6 +105,22 @@ class IosValidator(VendorValidator):
                     "IOS: show ip local policy uses it for local policy routing"
                 )
         return failures
+
+    def validate_bgp_sessions(
+        self, sessions: Sequence[BgpSessionState]
+    ) -> dict[Any, Any] | None:
+        path = self.device_path / "show_ip_bgp_all_neighbor.txt"
+        if not path.exists():
+            return None
+        device = [
+            BgpSessionState(
+                vrf=n.vrf,
+                remote_ip=n.neighbor,
+                established=n.state == "Established",
+            )
+            for n in parse_show_ip_bgp_all_neighbor(path.read_text())
+        ]
+        return compare_bgp_sessions(device, sessions)
 
     def validate_bgp_rib_routes(self, routes: Sequence[BgpRibRoute]) -> dict[Any, Any]:
         """Validating BGP RIB routes from all VRFs"""

@@ -6,6 +6,7 @@ import requests
 from pybatfish.datamodel.answer import TableAnswer
 from pybatfish.exception import BatfishException
 
+from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -191,6 +192,22 @@ def get_batfish_evpn_routes(
         ),
         axis=1,
     ).values.tolist()
+
+
+def get_batfish_bgp_sessions(
+    bgp_session_status: pd.DataFrame, hostname: str
+) -> list[BgpSessionState]:
+    """Rows of Batfish's bgpSessionStatus answer for one node that have a peer
+    address; an unnumbered session has none."""
+    return [
+        BgpSessionState(
+            vrf=row["VRF"],
+            remote_ip=str(row["Remote_IP"]),
+            established=row["Established_Status"] == "ESTABLISHED",
+        )
+        for _, row in bgp_session_status.iterrows()
+        if row["Node"] == hostname and pd.notna(row["Remote_IP"])
+    ]
 
 
 def get_batfish_vxlan_vnis(

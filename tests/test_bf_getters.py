@@ -9,16 +9,39 @@ from pybatfish.exception import BatfishException
 from lab_tests.bf_getters import (
     BatfishAnswerError,
     answer_or_validation_error,
+    get_batfish_bgp_sessions,
     get_batfish_evpn_l3_vnis,
     get_batfish_isis_interface_timers,
     get_batfish_unused_structures,
 )
+from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
 from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
 from lab_validation.validators.batfish_models.vxlan import EvpnL3Vni
 from lab_validation.validators.vendor_validator import ValidationError
+
+
+class TestGetBatfishBgpSessions(unittest.TestCase):
+    def test_rows_of_one_node_with_a_peer_address(self) -> None:
+        columns = ["Node", "VRF", "Remote_IP", "Established_Status"]
+        frame = pd.DataFrame(
+            [
+                ["r1", "default", "10.0.0.1", "ESTABLISHED"],
+                ["r1", "BLUE", "10.0.0.3", "NOT_COMPATIBLE"],
+                ["r1", "default", None, "ESTABLISHED"],
+                ["r2", "default", "10.0.0.0", "ESTABLISHED"],
+            ],
+            columns=columns,
+        )
+        self.assertEqual(
+            get_batfish_bgp_sessions(frame, "r1"),
+            [
+                BgpSessionState(vrf="default", remote_ip="10.0.0.1", established=True),
+                BgpSessionState(vrf="BLUE", remote_ip="10.0.0.3", established=False),
+            ],
+        )
 
 
 class TestGetBatfishEvpnL3Vnis(unittest.TestCase):
