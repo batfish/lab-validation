@@ -1,0 +1,18 @@
+# Preconditions for the FortiOS VDOM address-name lab.
+#
+# lab_builder's FortiOS checks do not enter a VDOM, and fgt is in
+# multi-VDOM mode, so these checks are on r1. vd2's BGP is the last part
+# of configs/fgt.cfg, after both pool.ntp.org objects, and push-config
+# stops at the first line FortiOS rejects: a session with vd2 and the
+# route vd2 advertises mean the whole config was accepted.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.1
+    description: r1 eBGP to fgt VDOM vd2
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.255.2.1/32
+    description: r1 learned vd2's loopback via an eBGP network statement
