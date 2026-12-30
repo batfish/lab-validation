@@ -133,6 +133,10 @@ This creates an S3 bucket named `lab-validation-images-<account-id>` (if it
 doesn't exist) and uploads all qcow2 and tar.xz files from `infra/images/`.
 Idempotent — skips files already in S3.
 
+The bucket can hold several versions of one OS. Every version that passes
+`--images` is loaded, and a topology picks one with its `image:` tag, for
+example `ceos:4.36.0.1F` or `ceos:4.37.1F`.
+
 ### 3. First Launch — Build the Docker Image
 
 The first EC2 launch will find the qcow2 in S3 but no pre-built Docker image.
