@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from netmiko.exceptions import NetmikoTimeoutException
+from netmiko.exceptions import NetmikoTimeoutException, ReadTimeout
+from netmiko.fortinet.fortinet_ssh import FortinetSSH
 
 from lab_builder import device, health
 from lab_builder.config import CISCO_XRV, FRR
@@ -143,6 +144,94 @@ def fortios_node() -> NodeInfo:
         profile=FORTIGATE,
         management_ip="1.2.3.4",
     )
+
+
+FORTIOS_PROMPT = "fgt #"
+LOOKUP = (
+    "diagnose firewall iprope lookup 172.16.200.55 40000 198.51.100.10 443 tcp port2"
+)
+LOOKUP_ANSWER = "<src [172.16.200.55]-port2> matches policy id: 1"
+
+
+class FakeChannel:
+    """A terminal that echoes a command and answers it, one chunk per read."""
+
+    def __init__(self, replies: list[str]) -> None:
+        self.replies = replies
+        self.pending: list[str] = []
+
+    def write_channel(self, data: str) -> None:
+        # A bare return is netmiko looking for the prompt.
+        self.pending += [f"\n{FORTIOS_PROMPT} "] if data == "\n" else self.replies
+
+    def read_channel(self) -> str:
+        return self.pending.pop(0) if self.pending else ""
+
+    # netmiko's clear_buffer reads until this returns nothing.
+    read_buffer = read_channel
+
+
+def _netmiko_conn(monkeypatch, replies: list[str]) -> None:
+    """Make run_command use netmiko's own send_command on a FakeChannel."""
+    conn = FortinetSSH(host="fgt", auto_connect=False)
+    conn.channel = FakeChannel(replies)
+    conn.base_prompt = "fgt "
+    monkeypatch.setattr(conn, "disconnect", lambda: None)
+    monkeypatch.setattr(device, "connect", lambda node: conn)
+
+
+def _wrapped(command: str, wrap: str) -> str:
+    """The echo of *command* on an 80-column terminal, after the prompt."""
+    first = 80 - len(f"{FORTIOS_PROMPT} ")
+    lines = [command[:first]]
+    lines += [command[i : i + 80] for i in range(first, len(command), 80)]
+    return wrap.join(lines)
+
+
+@pytest.mark.parametrize("wrap", ["", " \r", "\r\n", " \x08"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        LOOKUP,
+        # The wrap falls on a space.
+        "diagnose firewall iprope lookup 10.111.111.111 40000 10.2.2.2 443 tcp port2",
+        # Two wraps.
+        f"{LOOKUP} {LOOKUP}",
+        "get system status",
+    ],
+)
+def test_run_command_drops_wrapped_echo(
+    monkeypatch, fortios_node, command, wrap
+) -> None:
+    echo = _wrapped(command, wrap)
+    _netmiko_conn(
+        monkeypatch,
+        [echo[:30], echo[30:] + "\r\n", f"{LOOKUP_ANSWER}\r\n\r\n{FORTIOS_PROMPT} "],
+    )
+    assert device.run_command(fortios_node, command) == f"{LOOKUP_ANSWER}\n"
+
+
+def test_run_command_no_output(monkeypatch, fortios_node) -> None:
+    _netmiko_conn(monkeypatch, [_wrapped(LOOKUP, " \r"), f"\r\n{FORTIOS_PROMPT} "])
+    assert device.run_command(fortios_node, LOOKUP) == ""
+
+
+def test_run_command_ignores_prompt_before_echo(monkeypatch, fortios_node) -> None:
+    _netmiko_conn(
+        monkeypatch,
+        [
+            f"\r\n{FORTIOS_PROMPT} ",
+            _wrapped(LOOKUP, " \r"),
+            f"\r\n{LOOKUP_ANSWER}\r\n{FORTIOS_PROMPT} ",
+        ],
+    )
+    assert device.run_command(fortios_node, LOOKUP) == LOOKUP_ANSWER
+
+
+def test_run_command_fails_without_echo(monkeypatch, fortios_node) -> None:
+    _netmiko_conn(monkeypatch, [f"{LOOKUP_ANSWER}\r\n{FORTIOS_PROMPT} "])
+    with pytest.raises(ReadTimeout):
+        device.run_command(fortios_node, LOOKUP, timeout=1)
 
 
 def test_push_fortios_config_answers_prompt_and_reconnects(

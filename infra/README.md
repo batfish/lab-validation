@@ -292,6 +292,44 @@ To assert which BGP path a device holds, use `bgp_route_attributes`
 nodes. It compares the best BGP path for the prefix; `communities` lists
 all of its standard communities.
 
+To assert what a show command prints, use `command_output` (`node`,
+`command`, `matches`, and optionally `excludes`) on any vendor. It passes
+when every regular expression in `matches` is found in the output and none
+in `excludes` is; `^` and `$` match at each line. `matches` is required, so
+that a rejected command does not pass for lack of an excluded line. A typed
+check above is for what most labs of a vendor need. On `frr` and `sonic`
+the command goes to a Linux shell, so write it as `vtysh -c '...'`.
+
+```yaml
+checks:
+  # FortiOS: an OSPF neighbor is Full.
+  - type: command_output
+    node: fgt
+    command: get router info ospf neighbor
+    matches:
+      - '^10\.255\.0\.3 +\d+ +Full/'
+  # FortiOS: an IPsec tunnel's selector is up.
+  - type: command_output
+    node: fgt1
+    command: get vpn ipsec tunnel summary
+    matches:
+      - "'to_peer' .*selectors\\(total,up\\): 1/1"
+  # FortiOS: a route is from OSPF, and no static route covers the prefix.
+  - type: command_output
+    node: fgt
+    command: get router info routing-table all
+    matches:
+      - '^O +10\.255\.0\.3/32 .*via 10\.0\.13\.2, port3'
+    excludes:
+      - '^S.* 10\.255\.0\.3/32'
+  # IOS: an interface is shut down.
+  - type: command_output
+    node: inside
+    command: show interfaces GigabitEthernet0/3
+    matches:
+      - "^GigabitEthernet0/3 is administratively down"
+```
+
 If no `checks.yaml` exists, manually verify the lab state by connecting to
 each node and checking:
 
