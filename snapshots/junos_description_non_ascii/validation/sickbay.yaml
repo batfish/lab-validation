@@ -1,8 +1,0 @@
-entries:
-  # unquoted ge-0/0/2, ge-0/0/4, ge-0/0/5, and ge-0/0/6: the rejected
-  # character comes first, and Junos stores only its first byte as the
-  # description. Batfish leaves the description unset.
-  - hostname: unquoted
-    test_name: test_interface_properties
-    skip:
-      reason: "description holds a lone UTF-8 byte: https://github.com/batfish/lab-validation/issues/637"
