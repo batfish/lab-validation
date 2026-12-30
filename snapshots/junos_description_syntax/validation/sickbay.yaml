@@ -1,7 +1,0 @@
-entries:
-  # curly ge-0/0/1: Junos stores the byte 0xe2 of the rejected curly quote
-  # as the description. Batfish leaves the description unset.
-  - hostname: curly
-    test_name: test_interface_properties
-    skip:
-      reason: "description holds a lone UTF-8 byte: https://github.com/batfish/lab-validation/issues/637"

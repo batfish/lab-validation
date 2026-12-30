@@ -76,6 +76,11 @@ _FIREWALL_INET6_FILTER = "firewall family inet6 filter"
 # A ge/xe/et port, optionally channelized.
 _PHYSICAL_PORT = re.compile(r"(?:ge|xe|et)-\d+/\d+/\d+(?::\d+)?")
 
+# A description that is only the first byte of a UTF-8 character, as the parser
+# renders it. Junos stores this when it rejects a non-ASCII character outside
+# quotes, and Batfish leaves such a description unset.
+_LONE_LEAD_BYTE = re.compile(r"\\x(?:c[2-9a-f]|[de][0-9a-f]|f[0-4])")
+
 
 class JunosValidator(VendorValidator):
     SHOW_ROUTE_FILENAME = "show_route_|_display_json.txt"
@@ -495,6 +500,10 @@ class JunosValidator(VendorValidator):
             not is_mgmt
             and real_interface.interface_type == "Physical interface"
             and batfish_interface.description != real_interface.description
+            and not (
+                batfish_interface.description is None
+                and _LONE_LEAD_BYTE.fullmatch(real_interface.description or "")
+            )
         ):
             diff["description"] = (
                 f"Batfish: {batfish_interface.description!r}, JUNOS: {real_interface.description!r}"

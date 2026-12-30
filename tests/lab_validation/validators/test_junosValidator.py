@@ -2183,6 +2183,28 @@ def test_compare_interfaces_description_mismatch() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    "junos_description,bf_description,reported",
+    [
+        # The first byte of a character Junos rejected: not compared.
+        ("\\xc3", None, False),
+        ("\\xe2", None, False),
+        # Batfish has a description, so the two are compared.
+        ("\\xe2", "own", True),
+        # More than the lone byte.
+        ("\\xe2 uplink", None, True),
+        # Not a byte that starts a UTF-8 character.
+        ("\\x80", None, True),
+    ],
+)
+def test_compare_interfaces_description_lone_byte(
+    junos_description: str, bf_description: str | None, reported: bool
+) -> None:
+    real_iface, bf_iface = _description_ifaces(junos_description, bf_description)
+    diff = JunosValidator._compare_interfaces(real_iface, bf_iface)
+    assert ("description" in diff) == reported
+
+
 def test_compare_interfaces_description_unit_ignored() -> None:
     # Batfish gives a unit its port's description; Junos reports none.
     real_iface, bf_iface = _description_ifaces(None, "own")
