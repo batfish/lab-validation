@@ -1,13 +1,27 @@
 entries:
-  - hostname: cp_fwl|ebgp|ibgp
+  - hostname: cp_fwl
     test_name: test_main_rib_routes
     skip:
       reason: Checkpoint not implemented
-  - hostname: cp_fwl|ebgp|ibgp
+  - hostname: cp_fwl
     test_name: test_bgp_rib_routes
     skip:
       reason: Checkpoint not implemented
+
+  # cp_fwl exports loop00 through a route map, which Batfish does not model.
   - hostname: ebgp|ibgp
-    test_name: test_bgp_sessions
+    test_name: test_main_rib_routes
     skip:
-      reason: "Batfish does not model Check Point Gaia BGP: https://github.com/batfish/batfish/issues/8708"
+      reason: >-
+        The gateway's route maps are not modeled:
+        https://github.com/batfish/lab-validation/issues/716
+    failures:
+      - "network='192.168.123.1/32'"
+  - hostname: ebgp|ibgp
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: >-
+        The gateway's route maps are not modeled:
+        https://github.com/batfish/lab-validation/issues/716
+    failures:
+      - "network='192.168.123.1/32'"
