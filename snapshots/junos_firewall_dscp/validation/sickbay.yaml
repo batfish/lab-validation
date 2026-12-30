@@ -1,0 +1,31 @@
+entries:
+  # batfish/batfish#7950: in r1's input filter DSCP-MATCH, Batfish treats
+  # `dscp 0x0` (hexadecimal), `dscp b000000` (binary) and `dscp 0-7` (a
+  # range) as matching no packet, and it does not parse `dscp-except be`,
+  # so term CASE7 matches every DSCP. The device matches r2's BGP packets
+  # (DSCP 0) with all three forms and not with `dscp-except be`, so its
+  # sessions over links 2, 3 and 4 are Established and the one over link 7
+  # stays down. Batfish leaves links 2, 3 and 4 down and brings link 7 up:
+  # r1 lacks 10.100.2.0/24, 10.100.3.0/24 and 10.100.4.0/24 and has
+  # 10.100.7.0/24, which the device does not.
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/7950
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/7950
+  # Junos marks the BGP packets it originates with DSCP 48 (CS6). Batfish
+  # checks a BGP session with packets of DSCP 0, so r2's input filter
+  # CS6-MATCH (`dscp cs6`) discards r1's packets over link 8 in Batfish and
+  # not on the device: Batfish leaves that session down and r2 lacks r1's
+  # 10.200.8.0/24.
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10786
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10786

@@ -1,0 +1,29 @@
+# Junos firewall filter dscp match conditions (batfish/batfish#7950).
+# r1 and r2 share nine links, ge-0/0/0..8 on each, with one eBGP session
+# per link. r1's input filter DSCP-MATCH accepts BGP on link n (0..7) only
+# if term CASEn's dscp condition matches r2's packets (DSCP 0); r2's input
+# filter CS6-MATCH accepts BGP on link 8 only with dscp cs6.
+
+name: junos-firewall-dscp
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "r2:eth3"]
+    - endpoints: ["r1:eth4", "r2:eth4"]
+    - endpoints: ["r1:eth5", "r2:eth5"]
+    - endpoints: ["r1:eth6", "r2:eth6"]
+    - endpoints: ["r1:eth7", "r2:eth7"]
+    - endpoints: ["r1:eth8", "r2:eth8"]
+    - endpoints: ["r1:eth9", "r2:eth9"]

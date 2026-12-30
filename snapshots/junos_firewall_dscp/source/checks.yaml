@@ -1,0 +1,136 @@
+# Checks for the Junos firewall filter dscp lab (batfish/batfish#7950).
+# The sessions over links 0-5 and 8 are Established on the device, r1 has
+# the route r2 advertises over each of links 0-5, and r2 has the route r1
+# advertises over link 8. The sessions over links 6 and 7 stay down by
+# design: r1's filter discards their BGP packets. They have no check.
+# The last checks are forms of dscp that Junos refuses to commit.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.1
+    description: "r1 -> r2 over ge-0/0/0 (case 0)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.0
+    description: "r2 -> r1 over ge-0/0/0 (case 0)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.0.0/24
+    description: "r1 has r2's case 0 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.1.1
+    description: "r1 -> r2 over ge-0/0/1 (case 1)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.1.0
+    description: "r2 -> r1 over ge-0/0/1 (case 1)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.1.0/24
+    description: "r1 has r2's case 1 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.2.1
+    description: "r1 -> r2 over ge-0/0/2 (case 2)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.2.0
+    description: "r2 -> r1 over ge-0/0/2 (case 2)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.2.0/24
+    description: "r1 has r2's case 2 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.3.1
+    description: "r1 -> r2 over ge-0/0/3 (case 3)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.3.0
+    description: "r2 -> r1 over ge-0/0/3 (case 3)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.3.0/24
+    description: "r1 has r2's case 3 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.4.1
+    description: "r1 -> r2 over ge-0/0/4 (case 4)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.4.0
+    description: "r2 -> r1 over ge-0/0/4 (case 4)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.4.0/24
+    description: "r1 has r2's case 4 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.5.1
+    description: "r1 -> r2 over ge-0/0/5 (case 5)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.5.0
+    description: "r2 -> r1 over ge-0/0/5 (case 5)"
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.100.5.0/24
+    description: "r1 has r2's case 5 route"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.8.1
+    description: "r1 -> r2 over ge-0/0/8 (case 8)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.8.0
+    description: "r2 -> r1 over ge-0/0/8 (case 8)"
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 10.200.8.0/24
+    description: "r2 has r1's case 8 route"
+
+  # Forms of a dscp match condition that Junos refuses to commit. Each is
+  # checked with `commit check` and rolled back; none is in the lab's
+  # configs.
+  - type: commit_check_rejects
+    node: r1
+    config_lines:
+      - "set firewall family inet filter REJECTED term T from dscp nc1"
+      - "set firewall family inet filter REJECTED term T then accept"
+      - "set interfaces ge-0/0/0 unit 0 family inet filter output REJECTED"
+    expected_error: "is not a valid keyword"
+    description: "dscp nc1 (a class-of-service built-in name) is refused"
+  - type: commit_check_rejects
+    node: r1
+    config_lines:
+      - "set class-of-service code-point-aliases dscp MY-BE 000000"
+      - "set firewall family inet filter REJECTED term T from dscp MY-BE"
+      - "set firewall family inet filter REJECTED term T then accept"
+      - "set interfaces ge-0/0/0 unit 0 family inet filter output REJECTED"
+    expected_error: "is not a valid keyword"
+    description: "dscp naming a code-point-aliases alias is refused"
+  - type: commit_check_rejects
+    node: r1
+    config_lines:
+      - "set firewall family inet filter REJECTED term T from dscp 64"
+      - "set firewall family inet filter REJECTED term T then accept"
+      - "set interfaces ge-0/0/0 unit 0 family inet filter output REJECTED"
+    expected_error: "exceeds field maximum 63"
+    description: "dscp 64 is refused"
+  - type: commit_check_rejects
+    node: r1
+    config_lines:
+      - "set firewall family inet filter REJECTED term T from dscp 110000"
+      - "set firewall family inet filter REJECTED term T then accept"
+      - "set interfaces ge-0/0/0 unit 0 family inet filter output REJECTED"
+    expected_error: "exceeds field maximum 63"
+    description: "dscp 110000 is decimal and is refused"
