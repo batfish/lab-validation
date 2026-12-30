@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import codecs
 import logging
 import time
+from collections.abc import Buffer
 from pathlib import Path
 
 from netmiko import ConnectHandler
@@ -21,11 +23,37 @@ BANNER_RETRIES = 3
 BANNER_RETRY_DELAY = 2
 
 
-def connect(node: NodeInfo, timeout: int = 30) -> ConnectHandler:
+# UTF-8 that keeps a byte that is not valid UTF-8 as a lone surrogate, so
+# that encoding the decoded text gives back the bytes the device sent.
+KEEP_BYTES = "utf-8-keep-bytes"
+
+
+def _keep_bytes_encode(text: str, errors: str = "strict") -> tuple[bytes, int]:
+    return codecs.utf_8_encode(text, "surrogateescape")
+
+
+def _keep_bytes_decode(data: Buffer, errors: str = "strict") -> tuple[str, int]:
+    # netmiko decodes with errors="ignore", which would drop the byte.
+    return codecs.utf_8_decode(data, "surrogateescape", True)
+
+
+def _find_codec(name: str) -> codecs.CodecInfo | None:
+    # Python looks a codec up with hyphens replaced by underscores.
+    if name != KEEP_BYTES.replace("-", "_"):
+        return None
+    return codecs.CodecInfo(_keep_bytes_encode, _keep_bytes_decode, name=KEEP_BYTES)
+
+
+codecs.register(_find_codec)
+
+
+def connect(
+    node: NodeInfo, timeout: int = 30, encoding: str = "utf-8"
+) -> ConnectHandler:
     """Create a netmiko SSH connection to a node."""
     for attempt in range(1, BANNER_RETRIES + 1):
         try:
-            return _connect_once(node, timeout)
+            return _connect_once(node, timeout, encoding)
         except NetmikoTimeoutException as e:
             if "SSH protocol banner" not in str(e) or attempt == BANNER_RETRIES:
                 raise
@@ -33,7 +61,7 @@ def connect(node: NodeInfo, timeout: int = 30) -> ConnectHandler:
     raise AssertionError("unreachable")
 
 
-def _connect_once(node: NodeInfo, timeout: int) -> ConnectHandler:
+def _connect_once(node: NodeInfo, timeout: int, encoding: str) -> ConnectHandler:
     return ConnectHandler(
         device_type=node.profile.netmiko_device_type,
         host=node.management_ip,
@@ -47,6 +75,7 @@ def _connect_once(node: NodeInfo, timeout: int) -> ConnectHandler:
         key_file=str(SSH_KEY_FILE) if node.profile.ssh_use_keys else None,
         timeout=timeout,
         session_timeout=120,
+        encoding=encoding,
         # Containerlab containers get new host keys on each deploy.
         ssh_strict=False,
         system_host_keys=False,

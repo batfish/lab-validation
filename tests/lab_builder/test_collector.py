@@ -6,10 +6,12 @@ import re
 from dataclasses import replace
 
 import pytest
+from netmiko.channel import SSHChannel
 
 import lab_builder.__main__ as cli
 import lab_builder.collector as collector
-from lab_builder.collector import collect_node
+import lab_builder.device as device
+from lab_builder.collector import collect_all, collect_node
 from lab_builder.config import (
     CISCO_XRV,
     NOKIA_SRSIM,
@@ -56,7 +58,7 @@ def _fake_connect(monkeypatch, answer) -> list[_FakeConnection]:
     ``answer``. Returns the list of connections opened."""
     opened: list[_FakeConnection] = []
 
-    def _connect(node: NodeInfo) -> _FakeConnection:
+    def _connect(node: NodeInfo, **kwargs) -> _FakeConnection:
         conn = _FakeConnection(answer)
         opened.append(conn)
         return conn
@@ -195,7 +197,7 @@ def test_collect_node_uses_one_connection(tmp_path, monkeypatch) -> None:
 
 
 def test_collect_node_connect_failure_is_recorded(tmp_path, monkeypatch) -> None:
-    def _connect(node: NodeInfo) -> _FakeConnection:
+    def _connect(node: NodeInfo, **kwargs) -> _FakeConnection:
         raise RuntimeError("no banner")
 
     monkeypatch.setattr(collector, "connect", _connect)
@@ -347,7 +349,7 @@ def _fortios_node() -> NodeInfo:
 
 def test_collect_fortios_multi_vdom(tmp_path, monkeypatch) -> None:
     conn = _FortiosConnection(multi_vdom=True)
-    monkeypatch.setattr(collector, "connect", lambda node: conn)
+    monkeypatch.setattr(collector, "connect", lambda node, **kwargs: conn)
 
     result = collect_node(_fortios_node(), tmp_path)
 
@@ -367,7 +369,7 @@ def test_collect_fortios_multi_vdom(tmp_path, monkeypatch) -> None:
 
 def test_collect_fortios_without_vdoms(tmp_path, monkeypatch) -> None:
     conn = _FortiosConnection(multi_vdom=False)
-    monkeypatch.setattr(collector, "connect", lambda node: conn)
+    monkeypatch.setattr(collector, "connect", lambda node, **kwargs: conn)
 
     result = collect_node(_fortios_node(), tmp_path)
 
@@ -550,7 +552,7 @@ def test_new_connection_reenters_fortios_vdom(tmp_path, monkeypatch) -> None:
                 raise OSError("Socket is closed")
             return output
 
-    def _connect(node: NodeInfo) -> _FortiosConnection:
+    def _connect(node: NodeInfo, **kwargs) -> _FortiosConnection:
         opened.append(_DropsOnce(multi_vdom=True))
         return opened[-1]
 
@@ -580,3 +582,53 @@ def test_cli_exits_nonzero_on_collection_errors(
         cli.main()
 
     assert e.value.code == 1
+
+
+class _ChunkedSsh:
+    """A paramiko channel stub that delivers one chunk per recv."""
+
+    def __init__(self, chunks: list[bytes]) -> None:
+        self._chunks = list(chunks)
+
+    def recv_ready(self) -> bool:
+        return bool(self._chunks)
+
+    def recv(self, size: int) -> bytes:
+        return self._chunks.pop(0)
+
+
+def _connect_chunked(monkeypatch, chunks: list[bytes]) -> None:
+    """Connect through netmiko's decoding of the chunks an SSH channel reads."""
+
+    def connect_handler(**kwargs) -> _FakeConnection:
+        encoding = kwargs.get("encoding", "utf-8")
+        return _FakeConnection(
+            lambda command: SSHChannel(_ChunkedSsh(chunks), encoding).read_channel()
+        )
+
+    monkeypatch.setattr(device, "ConnectHandler", connect_handler)
+
+
+@pytest.mark.parametrize(
+    "chunks, not_utf8",
+    [
+        # A lone lead byte, as Junos stores it after truncating a curly quote.
+        ([b'description "\xe2"'], True),
+        # One character split across two reads.
+        ([b'description "\xe2\x80', b'\x9d"'], False),
+        (['description "caf\u00e9"'.encode()], False),
+    ],
+)
+def test_collect_keeps_the_bytes_the_device_sent(
+    tmp_path, monkeypatch, capsys, chunks: list[bytes], not_utf8: bool
+) -> None:
+    _connect_chunked(monkeypatch, chunks)
+    profile = replace(VJUNOS_ROUTER, show_commands=["show x"], session_commands=[])
+
+    [result] = collect_all([_node(profile)], tmp_path)
+
+    filename = command_to_filename("show x")
+    assert (tmp_path / "n" / filename).read_bytes() == b"".join(chunks)
+    out = capsys.readouterr().out
+    assert (f"{filename} is not valid UTF-8" in out) == not_utf8
+    assert f"{int(not_utf8)} files not valid UTF-8" in out

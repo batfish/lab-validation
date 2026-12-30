@@ -59,3 +59,4 @@ class CollectedData:
     output_dir: Path
     files: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    non_utf8_files: list[str] = field(default_factory=list)
