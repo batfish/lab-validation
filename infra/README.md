@@ -44,6 +44,15 @@ ec2-setup.sh patches vrnetlab's `launch.py` before building them:
 - XRv9k 6.0.1 can put MgmtEth on one of vrnetlab's virtio dummy NICs
   instead of the e1000 management NIC; the patch makes them e1000.
 
+Make `terminal width 511` the first line of every ASA startup config.
+vrnetlab types the config into the ASAv's 80-column console, and the
+loader stalls on a line that, with the prompt, reaches 80 columns, such
+as an ordinary `access-list` line. The rest of the config is never
+applied, and the device reports no error. vrnetlab sets up SSH before it
+types the startup config, so you can still log in to the partly
+configured node. Seen on ASAv 9.5(2)204; see
+`snapshots/asa_acl_log_level/source/README.md`.
+
 XRv 6.0.1 kernel-crashes at boot under vrnetlab's default `-cpu host` on
 m8i instances. Set `QEMU_CPU: qemu64` on each `cisco_xrv` node (see
 containerlab's [vrnetlab qemu tuning](https://containerlab.dev/manual/vrnetlab/#tuning-qemu-parameters)).
@@ -63,6 +72,14 @@ runs as the EVAL model (1 vCPU, 2 GB), which routes and runs BGP and OSPF.
 Startup configs are FortiOS CLI. Data ports default to DHCP, so set `set
 mode static` before `set ip`. See `snapshots/fortios_ebgp_ospf/source/`.
 
+The unlicensed VM forwards no traffic between its ports, so build labs
+around sessions that end on the FortiGate (see
+`snapshots/fortios_proxy_arp/source/README.md`). containerlab sets
+`QEMU_SMP=2` for this kind (vrnetlab's own default is 1), which is over
+the EVAL limit: `get system status` prints `VM Resources: 2 CPU/1
+allowed`. After `execute reboot` the VM no longer accepts admin/admin, so
+lab_builder cannot log in; redeploy instead.
+
 Aruba AOS-CX uses the `aruba_aoscx` containerlab kind and the upstream
 vrnetlab wrapper. See `examples/aoscx-vrnetlab/` for the image build, S3
 cache, deployment, convergence, and collection workflow.
@@ -76,6 +93,12 @@ FRRouting uses the `frr` containerlab kind with the
 which runs an SSH server. lab_builder logs in as root with
 `~/.ssh/id_ed25519`, which `ec2-setup.sh` creates. See
 `snapshots/frr_ospf_max_metric_router_lsa/source/README.md`.
+
+Give every data interface an `interface` stanza with at least one line in
+it, such as an address. lab_builder declares to Batfish only `lo` and the
+interfaces that the FRR config has stanzas for (`frr_concatenated_config`
+in `src/lab_builder/snapshot.py`), so the validator reports any other
+interface as missing in Batfish.
 
 ## Overview
 
@@ -494,6 +517,11 @@ ssh lab \
 ```
 
 Then re-download and re-validate locally.
+
+To take a link down on a vrnetlab VM, shut the port in the device's own
+CLI (`set status down` on FortiOS). `ip link set ethN down` in the
+container leaves the VM's port up, because the VM's NIC is a separate tap
+device.
 
 ### Pushing config to running Junos devices
 
@@ -967,9 +995,28 @@ ethernet-switching`, VLANs with IRBs, or EVPN bridge domains. Labs that use
 these features must use vJunos-switch (QFX). Use vJunos-router only for
 pure IP routing (underlay, L3VPN, route reflectors, CE devices).
 
+**Junos on vJunos**:
+
+- vJunos-router's FPC does not come online unless the node has a data
+  link; it has been seen to stay in `Testing` and reboot every 900 s. A
+  one-node lab that needs a `ge-` or tunnel interface must cable a port,
+  even port to port on that node, as
+  `snapshots/junos_logical_tunnel_peer_unit/source/topology.clab.yml`
+  does.
+- `chassis fpc 0 pic 0 tunnel-services` creates its interfaces on port 10:
+  `lt-0/0/10`, `gr-0/0/10`.
+- The images' base config sets `system host-name` to the node's name. A
+  lab that needs it absent, or set only in a group, puts
+  `delete: host-name;` inside `system { }`, as
+  `snapshots/junos_apply_groups_host_name/source/configs/r1.cfg` does.
+
 **Arista cEOS**: Container-native EOS image. No KVM required, boots in
 under a minute. Startup configs use standard EOS CLI format. cEOS-64
-(64-bit) is required for containerlab.
+(64-bit) is required for containerlab. `containerlab destroy` without
+`--cleanup` keeps the node's flash, and the next `containerlab deploy`
+boots the startup-config saved there instead of your edited one. Pass
+`--cleanup` to `destroy` or `--reconfigure` to `deploy`; `lab_builder
+destroy` and `lab_builder deploy` already do.
 
 **Cisco NX-OS (N9Kv)**: Nexus 9000v virtual switch image running NX-OS.
 Requires KVM (vrnetlab-based). Startup configs use standard NX-OS CLI
@@ -982,9 +1029,7 @@ license mounted at `/nokia/license/license.txt`; in containerlab this is the
 a valid one (license rejection happens inside the container, not at deploy).
 Datapath interface mapping differs from other vendors: the containerlab link
 endpoint encodes the SR OS port directly (`e1-1-c1-1` → port `1/1/c1/1`).
-Batfish does not yet model SR OS, so SR OS labs capture source-of-truth data
-rather than being validated against Batfish. See
-`examples/srsim-ceos-ebgp/`.
+See `examples/srsim-ceos-ebgp/`.
 
 ## Troubleshooting
 
