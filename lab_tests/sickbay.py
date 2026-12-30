@@ -1,4 +1,5 @@
 import re
+from collections.abc import Sequence
 from enum import Enum
 from typing import Any, ClassVar
 
@@ -48,11 +49,27 @@ class SickbayEntry:
         "test_name": {"type": "string", "required": True},
         "hostname": {"type": "string"},
         "skip": {"type": "dict", "schema": Skip.SCHEMA},
+        # An empty string would be a substring of every failure.
+        "failures": {
+            "type": "list",
+            "empty": False,
+            "schema": {"type": "string", "empty": False},
+        },
     }
 
     test_name: str
     hostname: str | None
     skip: Skip = attr.ib(factory=Skip)
+    # Substrings of the failures the test is expected to have. Without them,
+    # any ValidationError is expected.
+    failures: tuple[str, ...] | None = attr.ib(default=None)
+
+    def __attrs_post_init__(self) -> None:
+        if self.failures is not None and self.skip.skip_type == SkipType.DONT_RUN:
+            raise ValueError(
+                f"Sickbay entry for {self.test_name} has failures and skip_type "
+                "dont_run, but a test that does not run has no failures"
+            )
 
     def matches(self, test_name: str, hostname: str | None) -> bool:
         if test_name is None and hostname is None:
@@ -65,10 +82,12 @@ class SickbayEntry:
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "SickbayEntry":
         skip = d.get("skip")
+        failures = d.get("failures")
         return SickbayEntry(
             test_name=d["test_name"],
             hostname=d.get("hostname"),
             skip=Skip.from_dict(skip) if skip is not None else Skip(),
+            failures=tuple(failures) if failures is not None else None,
         )
 
 
@@ -85,9 +104,18 @@ class Sickbay:
 
     entries: list[SickbayEntry]
 
-    def matches(self, test_name: str, hostname: str | None) -> SickbayEntry | None:
-        """Return first matching sickbay entry"""
-        return next((e for e in self.entries if e.matches(test_name, hostname)), None)
+    def matches(self, test_name: str, hostname: str | None) -> list[SickbayEntry]:
+        """Returns the matching sickbay entries.
+
+        Several entries may match only if each lists its failures.
+        """
+        found = [e for e in self.entries if e.matches(test_name, hostname)]
+        if len(found) > 1 and any(e.failures is None for e in found):
+            raise ValueError(
+                f"Several sickbay entries match {test_name} on {hostname}, so "
+                "each of them needs failures"
+            )
+        return found
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> "Sickbay":
@@ -99,4 +127,32 @@ class Sickbay:
     @classmethod
     def _validate_data(cls, d: dict[str, Any]) -> None:
         v = Validator()
-        v.validate(d, cls.SCHEMA)
+        if not v.validate(d, cls.SCHEMA):
+            raise ValueError(f"Invalid sickbay: {v.errors}")
+
+
+def check_expected_failures(
+    entries: Sequence[SickbayEntry], failures: Sequence[str]
+) -> str | None:
+    """Compares a test's failures with the texts its sickbay entries list.
+
+    Returns None if every failure contains a listed text and every listed text
+    is in some failure, and otherwise a description of the differences.
+    """
+    expected = [(text, e.skip.reason) for e in entries for text in e.failures or ()]
+    unexpected = [f for f in failures if not any(t in f for t, _ in expected)]
+    unmatched = [
+        (text, reason)
+        for text, reason in expected
+        if not any(text in f for f in failures)
+    ]
+    if not unexpected and not unmatched:
+        return None
+    lines = ["The test's failures differ from those its sickbay entries list."]
+    if unexpected:
+        lines.append("Failures that were not expected:")
+        lines.extend(unexpected)
+    if unmatched:
+        lines.append("Texts that matched no failure:")
+        lines.extend(f"{text!r} (reason: {reason})" for text, reason in unmatched)
+    return "\n".join(lines)

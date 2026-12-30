@@ -31,7 +31,15 @@ from lab_validation.validators.batfish_models.vxlan import (
 
 
 class ValidationError(Exception):
-    """The exception we throw when validation fails."""
+    """The exception we throw when validation fails.
+
+    failures has one text per difference found. An error raised without them
+    is a single failure, its message.
+    """
+
+    def __init__(self, message: str, failures: Sequence[str] | None = None) -> None:
+        super().__init__(message)
+        self.failures: list[str] = [message] if failures is None else list(failures)
 
 
 class VendorValidator(ABC):

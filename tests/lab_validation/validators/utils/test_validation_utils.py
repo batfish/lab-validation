@@ -282,6 +282,25 @@ def test_check_failures_puts_every_failure_in_the_message() -> None:
             "    second",
         ]
     )
+    assert e.value.failures == [
+        "Device: dev1\n    Batfish: bf1\n    differs: admin",
+        f"Device only: {long_route}",
+        "('rd', 'prefix')\n    Batfish is missing the route",
+        "Ethernet1\n    mtu: device 1500, batfish 9000",
+        "Ethernet1\n    speed: differs",
+        "ACL\n    first",
+        "ACL\n    second",
+    ]
+
+
+def test_check_failures_keeps_a_key_with_an_empty_detail() -> None:
+    with pytest.raises(ValidationError) as e:
+        check_failures({"vni": []})
+    assert e.value.failures == ["vni"]
+
+
+def test_validation_error_without_failures_is_one_failure() -> None:
+    assert ValidationError("a\nb").failures == ["a\nb"]
 
 
 def test_match_pairs_perfectly_match_right() -> None:
