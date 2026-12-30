@@ -636,3 +636,12 @@ def test_diff_bgp_routes_cost_med() -> None:
     assert diff(_sros_bgp_route(), _bgp_route()) == []
     assert diff(_sros_bgp_route(med=10), _bgp_route(metric=10)) == []
     assert diff(_sros_bgp_route(med=10), _bgp_route(metric=50)) == [("med", 1.0)]
+
+
+def test_validate_bgp_rib_routes_skips_uncollected_vprn_ribs() -> None:
+    # Only the Base BGP RIB is collected, so Batfish's VPRN BGP routes have
+    # nothing to be compared with.
+    vprn = _bgp_route(vrf="RED")
+    assert SrosValidator._validate_bgp_rib_routes([], [vprn]) == {}
+    # A Base route the device does not have is still reported.
+    assert SrosValidator._validate_bgp_rib_routes([], [vprn, _bgp_route()]) != {}
