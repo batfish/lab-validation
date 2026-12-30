@@ -1,0 +1,19 @@
+{
+  "fgt": [
+    {
+      "filter": "zone~port2~to~zone~port3",
+      "headers": {"srcIps": "10.1.1.2", "dstIps": "10.1.1.99", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "8080"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "zone~port2~to~zone~port3",
+      "headers": {"srcIps": "10.1.1.2", "dstIps": "10.1.1.99", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "8081"},
+      "action": "DENY"
+    },
+    {
+      "filter": "zone~port2~to~zone~port3",
+      "headers": {"srcIps": "10.1.1.2", "dstIps": "10.2.2.2", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "80"},
+      "action": "DENY"
+    }
+  ]
+}

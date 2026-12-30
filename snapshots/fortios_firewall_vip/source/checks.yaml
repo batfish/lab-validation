@@ -1,0 +1,57 @@
+# Preconditions for the FortiOS virtual IP lab (batfish/batfish#10679).
+#
+# The policy_lookup checks run the FortiGate's own policy lookup
+# (diagnose firewall iprope lookup) for each packet in
+# validation/filter_matches.json and require the policy recorded there, so a
+# collection only succeeds when the device still decides as the lab says.
+# Policy 0 is the implicit deny.
+
+checks:
+  - type: interface_up
+    node: fgt
+    interface: port2
+    description: fgt link to h2 up
+  - type: interface_up
+    node: fgt
+    interface: port3
+    description: fgt link to h3 up
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.1.1.0/24
+    description: h2 subnet connected
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.2.2.0/24
+    description: h3 subnet connected
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 10.1.1.2
+    source_port: 40000
+    destination: 10.1.1.99
+    destination_port: 8080
+    policy: 8
+    description: tcp to the virtual IP's external address and port matches policy 8, whose dstaddr is the virtual IP
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 10.1.1.2
+    source_port: 40000
+    destination: 10.1.1.99
+    destination_port: 8081
+    policy: 0
+    description: tcp to the external address on a port the virtual IP does not forward hits the implicit deny
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 10.1.1.2
+    source_port: 40000
+    destination: 10.2.2.2
+    destination_port: 80
+    policy: 0
+    description: tcp sent straight to the mapped address and port hits the implicit deny
