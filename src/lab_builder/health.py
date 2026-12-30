@@ -423,21 +423,31 @@ def _sros_check_bgp(node: NodeInfo) -> bool | None:
 def _sros_check_ospf(node: NodeInfo) -> bool | None:
     """Check if all OSPF neighbors are Full via 'show router ospf neighbor'.
 
-    The neighbor table has a State column whose value is ``Full`` when adjacent.
+    SR OS prints each neighbor across two lines: ``Interface-Name Rtr-Id State
+    Pri RetxQ TTL``, then the Area-Id alone. The State is ``Full`` when
+    adjacent.
     """
     try:
         output = run_command(node, "show router ospf neighbor", timeout=10)
     except Exception:
         return False
+    return _sros_ospf_neighbors_full(output)
 
+
+def _sros_ospf_neighbors_full(output: str) -> bool | None:
+    """Read `show router ospf neighbor`: whether every neighbor is Full.
+
+    None when the output lists no neighbor.
+    """
     found_any = False
     for line in output.splitlines():
         tokens = line.split()
-        # Neighbor rows start with the neighbor's router-id (an IP address).
-        if not tokens or not _IPV4_RE.match(tokens[0]):
+        # A neighbor row has the neighbor's router ID second, then its state;
+        # the Area-Id line under it has one token.
+        if len(tokens) < 3 or not _IPV4_RE.match(tokens[1]):
             continue
         found_any = True
-        if not any(t.lower().startswith("full") for t in tokens):
+        if not tokens[2].lower().startswith("full"):
             return False
     return True if found_any else None
 

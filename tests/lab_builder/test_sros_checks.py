@@ -118,3 +118,38 @@ class TestSrosValidateRouteExists:
         _patch_run_command(monkeypatch, validate, ROUTE_TABLE)
         result = validate.check_route_exists(sros_node, "Base", "3.3.3.3/32")
         assert not result.passed
+
+
+# Real "show router ospf neighbor" from an SR-SIM (SR OS 26.3.R1): each
+# neighbor row starts with the interface name, and the Area-Id is on the line
+# below it.
+OSPF_NEIGHBOR_FULL = """\
+===============================================================================
+Rtr Base OSPFv2 Instance 0 Neighbors
+===============================================================================
+Interface-Name                   Rtr Id          State      Pri  RetxQ   TTL
+   Area-Id
+-------------------------------------------------------------------------------
+to-r2                            2.2.2.2         Full       1    0       39
+   0.0.0.0
+-------------------------------------------------------------------------------
+No. of Neighbors: 1
+===============================================================================
+"""
+
+
+def test_sros_ospf_full(monkeypatch, sros_node) -> None:
+    _patch_run_command(monkeypatch, health, OSPF_NEIGHBOR_FULL)
+    assert health._sros_check_ospf(sros_node) is True
+
+
+def test_sros_ospf_not_full(monkeypatch, sros_node) -> None:
+    output = OSPF_NEIGHBOR_FULL.replace("Full      ", "ExchStart ")
+    _patch_run_command(monkeypatch, health, output)
+    assert health._sros_check_ospf(sros_node) is False
+
+
+def test_sros_ospf_no_neighbors(monkeypatch, sros_node) -> None:
+    output = OSPF_NEIGHBOR_FULL.split("to-r2")[0] + "No. of Neighbors: 0\n"
+    _patch_run_command(monkeypatch, health, output)
+    assert health._sros_check_ospf(sros_node) is None
