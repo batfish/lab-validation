@@ -252,8 +252,10 @@ ssh lab \
     'cd ~/lab && PYTHONPATH=src python3 -m lab_builder health-check mylab/topology.clab.yml'
 ```
 
-This waits for SSH on all nodes, then polls BGP/OSPF/ISIS neighbor status
-until sessions are established.
+This waits for each node's container to be healthy, if it has a health
+check, and then for SSH on all nodes. It then polls BGP/OSPF/ISIS neighbor
+status until sessions are established. A node whose container is not healthy
+within its vendor profile's boot timeout fails.
 
 **Important**: health-check only verifies routing protocol convergence. It
 does not check that the lab is actually demonstrating the intended behavior
@@ -503,7 +505,7 @@ Run on EC2 as `PYTHONPATH=src python3 -m lab_builder <command>`:
 | ------------------------------------------------------------------------ | ------------------------------------ |
 | `deploy <topo.yml>`                                                      | Deploy containerlab topology         |
 | `inspect <topo.yml>`                                                     | Show discovered nodes and IPs        |
-| `health-check <topo.yml> [--timeout N]`                                  | Wait for SSH + routing convergence   |
+| `health-check <topo.yml> [--timeout N]`                                  | Wait for boot + routing convergence  |
 | `validate <topo.yml> --checks FILE`                                      | Run topology-level validation checks |
 | `collect <topo.yml> --output-dir DIR`                                    | Collect show commands from all nodes |
 | `recollect <topo.yml> NODE --output-dir DIR`                             | Re-collect one node                  |
