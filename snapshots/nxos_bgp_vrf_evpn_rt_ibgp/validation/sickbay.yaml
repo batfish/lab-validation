@@ -21,3 +21,9 @@ entries:
     test_name: test_vxlan_l3_vnis
     skip:
       reason: "no L3 VNI listed without an EVPN neighbor: https://github.com/batfish/lab-validation/issues/644"
+  # "show bgp l2vpn evpn" is empty on both switches, which have no l2vpn evpn
+  # neighbor. Batfish has each VRF's routes in the EVPN RIB as type 5 routes.
+  - hostname: nx1|nx2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/655

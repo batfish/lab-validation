@@ -135,18 +135,20 @@ class JunosValidator(VendorValidator):
     def validate_evpn_rib_routes(
         self, batfish_routes: Sequence[EvpnRibRoute]
     ) -> dict[Any, Any]:
+        show_route_path = path.join(
+            self.device_path, JunosValidator.SHOW_ROUTE_FILENAME
+        )
+        if not path.isfile(show_route_path):
+            return {}
         # Type 1 and type 4 routes exist only for an Ethernet segment (an
         # interface with an `esi`, or the ESI Junos derives for EVPN-VXLAN);
-        # they are compared even when Batfish has no EVPN routes for the node.
+        # they are compared apart from the other route types.
         failures: dict[Any, Any] = self._compare_evpn_ethernet_segment_routes(
             self._parse_evpn_ethernet_segment_routes(), batfish_routes
         )
-        if not batfish_routes:
-            return failures
-        real_routes = self._parse_evpn_routes()
-        if not real_routes:
-            return failures
-        failures.update(self._compare_evpn_routes(real_routes, batfish_routes))
+        failures.update(
+            self._compare_evpn_routes(self._parse_evpn_routes(), batfish_routes)
+        )
         return failures
 
     def validate_interface_properties(

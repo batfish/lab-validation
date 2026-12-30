@@ -7,10 +7,16 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: https://github.com/batfish/lab-validation/issues/116; https://github.com/batfish/lab-validation/issues/129
+  # Missing type 5 routes: irb.200 and irb.400, and on router1 every IRB,
+  # are inactive in Batfish (lab-validation#656), and routes that auto-export
+  # leaks between TENANT-A and TENANT-B are not originated
+  # (lab-validation#117). Batfish has no type 1 routes for the ESIs Junos
+  # derives (no ESI modeling, batfish#6303). The AS path of 192.168.99.0/24
+  # differs (lab-validation#657).
   - hostname: "node1-1|node1-2|node2-1|node2-2|router1"
     test_name: test_evpn_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/116
+      reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/lab-validation/issues/657
   # batfish/batfish#3437: the fabric links set `mtu 9192` on the port, and
   # Junos gives family inet on the unit a protocol MTU of 9178 (the port's
   # media MTU less the 14-byte Ethernet header). Batfish gives the unit 9192.

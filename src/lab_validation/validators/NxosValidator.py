@@ -198,10 +198,8 @@ class NxosValidator(VendorValidator):
     def validate_evpn_rib_routes(
         self, batfish_routes: Sequence[EvpnRibRoute]
     ) -> dict[Any, Any]:
-        if not batfish_routes:
-            return {}
         nxos_routes = self._get_evpn_routes()
-        if not nxos_routes:
+        if nxos_routes is None:
             return {}
         return NxosValidator._validate_evpn_rib_routes(nxos_routes, batfish_routes)
 
@@ -585,14 +583,16 @@ class NxosValidator(VendorValidator):
         file_text = default_bgp_routes_path.read_text()
         if not file_text.strip():
             return []
-        if _INVALID_COMMAND.fullmatch(file_text) and not self._feature_bgp_enabled():
+        if _INVALID_COMMAND.fullmatch(file_text) and not self._running_config_has(
+            "feature bgp"
+        ):
             # NX-OS rejects `show ip bgp` when `feature bgp` is not enabled.
             return []
 
         return parse_show_ip_bgp_all(file_text)
 
-    def _feature_bgp_enabled(self) -> bool:
-        """Whether the collected running config enables `feature bgp`."""
+    def _running_config_has(self, command: str) -> bool:
+        """Whether the collected running config has the line `command`."""
         config = (
             self.device_path.parent.parent
             / "configs"
@@ -603,19 +603,25 @@ class NxosValidator(VendorValidator):
             # A lab with configs_from_startup keeps the running
             # config with the show outputs.
             config = self.device_path / "show_running-config.txt"
-        return "feature bgp" in (
-            line.strip() for line in config.read_text().splitlines()
-        )
+        return command in (line.strip() for line in config.read_text().splitlines())
 
-    def _get_evpn_routes(self) -> Sequence[NxosEvpnRoute]:
-        """Parses and returns EVPN routes from show bgp l2vpn evpn."""
+    def _get_evpn_routes(self) -> Sequence[NxosEvpnRoute] | None:
+        """Parses and returns EVPN routes from show bgp l2vpn evpn.
+
+        None if the command's output was not collected.
+        """
 
         evpn_path = self.device_path / "show_bgp_l2vpn_evpn.txt"
         if not evpn_path.is_file():
-            return []
+            return None
 
         file_text = evpn_path.read_text()
         if not file_text.strip():
+            return []
+        if _INVALID_COMMAND.fullmatch(file_text) and not self._running_config_has(
+            "nv overlay evpn"
+        ):
+            # NX-OS rejects `show bgp l2vpn evpn` without `nv overlay evpn`.
             return []
 
         return parse_show_bgp_l2vpn_evpn(file_text)
