@@ -1,7 +1,6 @@
 # Preconditions for iosxe_eigrp_gre_tunnel.
 #
-# There is no check type for an EIGRP adjacency. A route learned over it
-# stands for it: EIGRP runs only on Tunnel1 and Loopback0, so each router
+# A route learned over the EIGRP adjacency stands for it: EIGRP runs only on Tunnel1 and Loopback0, so each router
 # can hold the other's Loopback0 only if the EIGRP adjacency over the GRE
 # tunnel is up.
 

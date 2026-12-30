@@ -1098,6 +1098,59 @@ def _iosxe_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
     )
 
 
+# ---------------------------------------------------------------------------
+# Cisco EIGRP checks
+# ---------------------------------------------------------------------------
+
+
+# "0   10.12.11.2    Gi1    13 ...": the handle, then the neighbor's address.
+_EIGRP_NEIGHBOR_ROW = re.compile(r"\s*\d+\s+(\d+\.\d+\.\d+\.\d+)\s")
+_NXOS_EIGRP_HEADER = re.compile(r"IP-EIGRP neighbors for process \S+ VRF (\S+)")
+
+
+def check_eigrp_neighbor_up(node: NodeInfo, neighbor: str, vrf: str) -> CheckResult:
+    """Check that an IPv4 EIGRP neighbor is in the neighbor table of a VRF.
+
+    *vrf* is ``default`` for the global table. IOS-XE is asked about the one
+    VRF. NX-OS lists every VRF, each table headed by its process and VRF.
+    """
+    check = "eigrp_neighbor_up"
+    if node.profile.name == "iosxe":
+        in_vrf = "" if vrf == "default" else f"vrf {vrf} "
+        command = f"show ip eigrp {in_vrf}neighbors"
+    elif node.profile.name == "nx":
+        command = "show ip eigrp neighbors vrf all"
+    else:
+        return CheckResult(
+            check,
+            node.name,
+            False,
+            f"{check} is not implemented for {node.profile.name}",
+        )
+    try:
+        output = run_command(node, command)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    listed = []
+    # IOS-XE's command selects the VRF, so every row it prints is in it.
+    table_vrf = vrf
+    for line in output.splitlines():
+        header = _NXOS_EIGRP_HEADER.match(line)
+        if header:
+            table_vrf = header.group(1)
+            continue
+        row = _EIGRP_NEIGHBOR_ROW.match(line)
+        if row and table_vrf == vrf:
+            listed.append(row.group(1))
+    return CheckResult(
+        check,
+        node.name,
+        neighbor in listed,
+        f"{neighbor} in vrf {vrf}: neighbors listed {listed}",
+    )
+
+
 def _aoscx_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     """Check AOS-CX administrative and link state for an interface."""
     try:
@@ -1803,6 +1856,9 @@ CHECK_FUNCTIONS = {
     ),
     "bgp_peer_established": lambda node, spec: check_bgp_peer_established(
         node, spec["neighbor"]
+    ),
+    "eigrp_neighbor_up": lambda node, spec: check_eigrp_neighbor_up(
+        node, spec["neighbor"], spec.get("vrf", "default")
     ),
     "route_absent": lambda node, spec: check_route_absent(
         node, spec["table"], spec["prefix"]

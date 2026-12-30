@@ -323,6 +323,9 @@ CISCO_CSR1000V = VendorProfile(
         "show ip bgp all neighbor",
         "show ip ospf neighbor",
         "show clns neighbors",
+        "show ip eigrp neighbors",
+        "show ip eigrp topology",
+        "show ip protocols",
         # Lists every IPv4 access list the device has, including those the
         # software defines without a line in the running configuration;
         # IosValidator checks Batfish's undefined references against it.
