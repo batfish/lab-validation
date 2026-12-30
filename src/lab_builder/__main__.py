@@ -16,7 +16,12 @@ from lab_builder.device import push_config as device_push_config, wait_for_ssh
 from lab_builder.health import wait_for_convergence
 from lab_builder.models import HealthStatus, NodeInfo
 from lab_builder.snapshot import build_snapshot
-from lab_builder.validate import load_checks, run_checks
+from lab_builder.validate import (
+    format_result,
+    load_checks,
+    run_checks,
+    wait_for_checks,
+)
 
 
 def cmd_deploy(args: argparse.Namespace) -> None:
@@ -77,16 +82,19 @@ def wait_for_containers(topology: str | Path, nodes: list) -> list[HealthStatus]
     return failures
 
 
+def _print_statuses(statuses: list[HealthStatus]) -> None:
+    for s in statuses:
+        marker = "OK" if s.healthy else "FAIL"
+        print(f"  {s.node}: [{marker}] {s.details}")
+
+
 def cmd_health_check(args: argparse.Namespace) -> None:
     nodes = clab.inspect(args.topology)
     statuses = wait_for_containers(args.topology, nodes) or wait_for_convergence(
         nodes, timeout=args.timeout
     )
-    all_ok = all(s.healthy for s in statuses)
-    for s in statuses:
-        marker = "OK" if s.healthy else "FAIL"
-        print(f"  {s.node}: [{marker}] {s.details}")
-    if not all_ok:
+    _print_statuses(statuses)
+    if not all(s.healthy for s in statuses):
         sys.exit(1)
 
 
@@ -140,23 +148,36 @@ def cmd_validate(args: argparse.Namespace) -> None:
     checks_path = Path(args.checks)
     if not checks_path.exists():
         print(f"Warning: checks file not found: {checks_path}")
+        # A caller that waits takes success to mean that the lab is ready.
+        if args.timeout is not None:
+            sys.exit(1)
         return
 
     nodes = clab.inspect(args.topology)
     checks = load_checks(checks_path)
+    if args.timeout is not None:
+        unhealthy = wait_for_containers(args.topology, nodes)
+        if unhealthy:
+            _print_statuses(unhealthy)
+            sys.exit(1)
     print(f"Running {len(checks)} validation checks from {checks_path}...")
 
-    results = run_checks(nodes, checks)
+    if args.timeout is None:
+        results = run_checks(nodes, checks)
+        for r in results:
+            print(format_result(r))
+    else:
+        results = wait_for_checks(nodes, checks, args.timeout)
     passed = sum(1 for r in results if r.passed)
     failed = sum(1 for r in results if not r.passed)
 
-    for r in results:
-        marker = "PASS" if r.passed else "FAIL"
-        desc = f" ({r.description})" if r.description else ""
-        print(f"  [{marker}] {r.node}: {r.check_type}{desc} - {r.detail}")
-
     print(f"\n{passed} passed, {failed} failed")
     if failed:
+        if args.timeout is not None:
+            print(f"Failing after {args.timeout}s:")
+            for r in results:
+                if not r.passed:
+                    print(format_result(r))
         sys.exit(1)
 
 
@@ -204,6 +225,12 @@ def main() -> None:
     p = sub.add_parser("validate", help="Run topology-level validation checks")
     p.add_argument("topology", help="Path to .clab.yml file")
     p.add_argument("--checks", required=True, help="Path to checks.yaml file")
+    p.add_argument(
+        "--timeout",
+        type=int,
+        help="Wait for healthy containers, then up to this many seconds for "
+        "all checks to pass (default: run the checks once)",
+    )
     p.set_defaults(func=cmd_validate)
 
     # collect

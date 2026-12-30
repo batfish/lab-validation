@@ -1,7 +1,7 @@
 """Topology-level validation checks for containerlab labs.
 
-Runs after health-check (routing protocol convergence) to verify that the lab
-is actually demonstrating the intended behavior before collection.
+Verifies that the lab is actually demonstrating the intended behavior before
+collection. With a timeout, it also waits for the lab to get there.
 """
 
 from __future__ import annotations
@@ -1995,32 +1995,80 @@ CHECK_FUNCTIONS = {
 }
 
 
+def _run_check(nodes: list[NodeInfo], spec: dict[str, Any]) -> CheckResult:
+    """Run one check."""
+    check_type = spec["type"]
+    node_name = spec["node"]
+
+    node = _find_node(nodes, node_name)
+    if node is None:
+        return CheckResult(check_type, node_name, False, "node not found")
+
+    fn = CHECK_FUNCTIONS.get(check_type)
+    if fn is None:
+        return CheckResult(
+            check_type, node_name, False, f"unknown check type: {check_type}"
+        )
+
+    result = fn(node, spec)
+    result.description = spec.get("description", "")
+    return result
+
+
 def run_checks(
     nodes: list[NodeInfo], checks: list[dict[str, Any]]
 ) -> list[CheckResult]:
     """Run all checks and return results."""
-    results = []
-    for spec in checks:
-        check_type = spec["type"]
-        node_name = spec["node"]
-        description = spec.get("description", "")
+    return [_run_check(nodes, spec) for spec in checks]
 
-        node = _find_node(nodes, node_name)
-        if node is None:
-            results.append(CheckResult(check_type, node_name, False, "node not found"))
-            continue
 
-        fn = CHECK_FUNCTIONS.get(check_type)
-        if fn is None:
-            results.append(
-                CheckResult(
-                    check_type, node_name, False, f"unknown check type: {check_type}"
-                )
-            )
-            continue
+def format_result(result: CheckResult) -> str:
+    """One line of output for a check's result."""
+    marker = "PASS" if result.passed else "FAIL"
+    desc = f" ({result.description})" if result.description else ""
+    return f"  [{marker}] {result.node}: {result.check_type}{desc} - {result.detail}"
 
-        result = fn(node, spec)
-        result.description = description
-        results.append(result)
 
-    return results
+# Seconds that wait_for_checks pauses between two rounds.
+WAIT_INTERVAL_SECONDS = 20
+
+
+def _attempt_check(nodes: list[NodeInfo], spec: dict[str, Any]) -> CheckResult:
+    """Run one check, turning an exception into a failure.
+
+    A device that is still converging can print output that a check does not
+    expect.
+    """
+    try:
+        return _run_check(nodes, spec)
+    except Exception as e:
+        return CheckResult(
+            spec["type"],
+            spec["node"],
+            False,
+            f"{type(e).__name__}: {e}",
+            spec.get("description", ""),
+        )
+
+
+def wait_for_checks(
+    nodes: list[NodeInfo], checks: list[dict[str, Any]], timeout: int
+) -> list[CheckResult]:
+    """Run all checks, round after round, until a round in which all pass.
+
+    Stops after timeout seconds, and runs at least one round. Prints the
+    results of the first round, then each result that changed between pass
+    and fail. Returns the last round's results.
+    """
+    deadline = time.monotonic() + timeout
+    previous: list[CheckResult] = []
+    while True:
+        results = [_attempt_check(nodes, spec) for spec in checks]
+        for i, result in enumerate(results):
+            if not previous or result.passed != previous[i].passed:
+                print(format_result(result), flush=True)
+        remaining = deadline - time.monotonic()
+        if all(r.passed for r in results) or remaining <= 0:
+            return results
+        previous = results
+        time.sleep(min(WAIT_INTERVAL_SECONDS, remaining))

@@ -283,16 +283,23 @@ within its vendor profile's boot timeout fails.
 **Important**: health-check only verifies routing protocol convergence. It
 does not check that the lab is actually demonstrating the intended behavior
 (e.g., IRBs are up, expected routes are present, VXLAN tunnels are
-established). Use the `validate` step below to verify lab state.
+established). Use it for a lab without checks. A lab with checks in its
+`checks.yaml` is ready when they pass: skip to the `validate` step below and
+use `--timeout`.
+
+health-check waits for every session that it sees, so a lab with a session
+that is down by design does not pass it. It polls BGP, OSPF (not OSPFv3 on
+Junos), and IS-IS, and fewer of them on some vendors. A node on which it finds
+no session counts as healthy, and its line says what was looked for.
 
 ### Step 4.5: Validate Lab State
 
-If the topology has a `checks.yaml` file, run validation checks to verify
-the lab is in the expected state before collecting data:
+If the topology has a `checks.yaml` file, run validation checks to wait for
+the lab to be in the expected state before collecting data:
 
 ```bash
 ssh lab \
-    'cd ~/lab && PYTHONPATH=src python3 -m lab_builder validate mylab/topology.clab.yml --checks mylab/checks.yaml'
+    'cd ~/lab && PYTHONPATH=src python3 -m lab_builder validate mylab/topology.clab.yml --checks mylab/checks.yaml --timeout 600'
 ```
 
 This runs topology-specific checks (interface state, route existence, BGP
@@ -301,6 +308,18 @@ format in `snapshots/junos_evpn_type5/source/checks.yaml` for an example.
 On EOS, the BGP peer checks and `health-check` read
 `show bgp neighbors vrf all | json`, which lists the peers of every VRF
 and address family, IPv6 peers among them.
+
+With `--timeout N`, `validate` first waits for each node's container to be
+healthy, as health-check does. It then runs all of the checks, round after
+round, until every check passes in the same round or N seconds are up. It
+prints the first round, then each check that changes between pass and fail.
+A check that raises an error fails that round. Without `--timeout`, the checks
+run once.
+
+A check that something is absent (`route_absent`,
+`bgp_peer_not_established`) can pass before the devices have done anything.
+A lab with one also needs a check that something is there which appears only
+after convergence.
 
 To assert an EIGRP adjacency, use `eigrp_neighbor_up` (`node`,
 `neighbor`, and optionally `vrf`) on `iosxe` or `nx` nodes. It passes when
@@ -569,7 +588,7 @@ on one:
 2. Upload to the EC2 box alongside the topology and run:
    ```bash
    ssh lab \
-       'cd ~/lab && PYTHONPATH=src python3 -m lab_builder validate mylab/topology.clab.yml --checks mylab/checks.yaml'
+       'cd ~/lab && PYTHONPATH=src python3 -m lab_builder validate mylab/topology.clab.yml --checks mylab/checks.yaml --timeout 600'
    ```
 3. Adjust checks until everything passes against the deployed lab,
    then commit the final version to `snapshots/<lab>/source/`.
@@ -615,7 +634,7 @@ Run on EC2 as `PYTHONPATH=src python3 -m lab_builder <command>`:
 | `deploy <topo.yml>`                                                      | Deploy containerlab topology         |
 | `inspect <topo.yml>`                                                     | Show discovered nodes and IPs        |
 | `health-check <topo.yml> [--timeout N]`                                  | Wait for boot + routing convergence  |
-| `validate <topo.yml> --checks FILE`                                      | Run topology-level validation checks |
+| `validate <topo.yml> --checks FILE [--timeout N]`                        | Run topology-level validation checks |
 | `collect <topo.yml> --output-dir DIR`                                    | Collect show commands from all nodes |
 | `recollect <topo.yml> NODE --output-dir DIR`                             | Re-collect one node                  |
 | `push-config <topo.yml> NODE FILE`                                       | Push set-format config and commit    |
