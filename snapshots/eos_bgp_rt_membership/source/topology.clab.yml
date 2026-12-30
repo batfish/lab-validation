@@ -12,15 +12,15 @@ topology:
   nodes:
     spine1:
       kind: arista_ceos
-      image: ceoslab:4.37.1F
+      image: ceos:4.37.1F
       startup-config: configs/spine1.cfg
     leaf1:
       kind: arista_ceos
-      image: ceoslab:4.37.1F
+      image: ceos:4.37.1F
       startup-config: configs/leaf1.cfg
     leaf2:
       kind: arista_ceos
-      image: ceoslab:4.37.1F
+      image: ceos:4.37.1F
       startup-config: configs/leaf2.cfg
 
   links:
