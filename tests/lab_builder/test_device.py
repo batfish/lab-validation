@@ -3,12 +3,24 @@
 from __future__ import annotations
 
 import pytest
+from netmiko.cisco.cisco_ios import CiscoIosSSH
 from netmiko.exceptions import NetmikoTimeoutException, ReadTimeout
 from netmiko.fortinet.fortinet_ssh import FortinetSSH
 
 from lab_builder import device, health
-from lab_builder.config import CISCO_XRV, FRR
-from lab_builder.device import SshConfigError, wait_for_ssh
+from lab_builder.config import (
+    ARISTA_CEOS,
+    CISCO_ASAV,
+    CISCO_CSR1000V,
+    CISCO_N9KV,
+    CISCO_XRV,
+    CISCO_XRV9K,
+    FRR,
+    NOKIA_SRSIM,
+    VJUNOS_ROUTER,
+    VendorProfile,
+)
+from lab_builder.device import ConfirmationRequired, SshConfigError, wait_for_ssh
 from lab_builder.models import NodeInfo
 
 # What netmiko 4.8 raises for use_keys=True without a key_file.
@@ -278,3 +290,171 @@ def test_push_fortios_config_raises_on_rejected_line(monkeypatch, fortios_node) 
         device.push_config(fortios_node, ["config vdom", "edit vd2", "next"])
     assert conn.sent == ["config vdom", "edit vd2"]
     assert conn.disconnected
+
+
+def _node(profile: VendorProfile) -> NodeInfo:
+    return NodeInfo(name="r1", kind="k", profile=profile, management_ip="1.2.3.4")
+
+
+class FakePushConn:
+    """Records how push_config configures a node."""
+
+    def __init__(self) -> None:
+        self.sent: list[str] = []
+        self.config_set: list[str] = []
+        self.disconnected = False
+
+    def config_mode(self) -> str:
+        return ""
+
+    def exit_config_mode(self) -> str:
+        return ""
+
+    def send_command_timing(self, line: str) -> str:
+        self.sent.append(line)
+        return f"answer to {line}"
+
+    def send_config_set(self, lines: list[str], read_timeout: int) -> str:
+        self.config_set = lines
+        return "session output"
+
+    def disconnect(self) -> None:
+        self.disconnected = True
+
+
+PUSH_LINES = ["hostname r2", "", "# comment", "  ip routing"]
+
+
+@pytest.mark.parametrize(
+    "profile", [CISCO_CSR1000V, CISCO_N9KV, ARISTA_CEOS, CISCO_ASAV, FRR]
+)
+def test_push_config_without_commit(monkeypatch, profile) -> None:
+    conn = FakePushConn()
+    monkeypatch.setattr(device, "connect", lambda node: conn)
+
+    assert device.push_config(_node(profile), PUSH_LINES) == "session output"
+    assert conn.config_set == ["hostname r2", "ip routing"]
+    assert conn.sent == []
+    assert conn.disconnected
+
+
+@pytest.mark.parametrize(
+    "profile", [VJUNOS_ROUTER, CISCO_XRV, CISCO_XRV9K, NOKIA_SRSIM]
+)
+def test_push_config_commits(monkeypatch, profile) -> None:
+    conn = FakePushConn()
+    monkeypatch.setattr(device, "connect", lambda node: conn)
+
+    assert device.push_config(_node(profile), PUSH_LINES) == "answer to commit"
+    assert conn.sent == ["hostname r2", "ip routing", "commit"]
+    assert conn.config_set == []
+    assert conn.disconnected
+
+
+class FakeIosChannel:
+    """A terminal that echoes each line and gives the next scripted reply."""
+
+    def __init__(self, replies: dict[str, list[str]]) -> None:
+        self.replies = replies
+        self.written: list[str] = []
+        self.pending: list[str] = []
+        self.closed = False
+
+    def write_channel(self, data: str) -> None:
+        self.written.append(data)
+        line = data.rstrip("\n")
+        # A bare return before any command is netmiko looking for the prompt.
+        asked = any(w != "\n" for w in self.written)
+        if asked and self.replies.get(line):
+            self.pending.append(f"{line}\r\n{self.replies[line].pop(0)}")
+        else:
+            self.pending.append("\r\nr1#")
+
+    def read_channel(self) -> str:
+        return self.pending.pop(0) if self.pending else ""
+
+    read_buffer = read_channel
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def _ios_conn(monkeypatch, replies: dict[str, list[str]]) -> FakeIosChannel:
+    conn = CiscoIosSSH(host="r1", auto_connect=False)
+    channel = FakeIosChannel(replies)
+    conn.channel = channel
+    conn.remote_conn = channel
+    conn.remote_conn_pre = None
+    conn.base_prompt = "r1"
+    monkeypatch.setattr(device, "connect", lambda node: conn)
+    return channel
+
+
+# The command, the question it asks, and what answers it.
+QUESTIONS = [
+    ("clear ip ospf process", "Reset ALL OSPF processes? [no]: ", "yes\n"),
+    (
+        "clear counters",
+        'Clear "show interface" counters on all interfaces [confirm]',
+        "\n",
+    ),
+    ("clear bgp ipv4 unicast *", "Are you sure? [yes/no]: ", "yes\n"),
+    ("clear logging onboard", "Proceed? (y/n)  [n] ", "y\n"),
+    ("clear log messages", "Clear the log ? [yes,no] (no) ", "yes\n"),
+    ("clear line vty 0", "Continue? [y/N]:", "y\n"),
+]
+
+
+@pytest.mark.parametrize("command,question,answer", QUESTIONS)
+def test_run_command_does_not_confirm(monkeypatch, command, question, answer) -> None:
+    channel = _ios_conn(monkeypatch, {command: [question]})
+
+    with pytest.raises(ConfirmationRequired) as e:
+        device.run_command(_node(CISCO_CSR1000V), command, timeout=5)
+
+    assert e.value.output.strip() == question.strip()
+    # Nothing follows the command: a Return would confirm "[confirm]".
+    assert channel.written[-1] == f"{command}\n"
+    assert channel.closed
+
+
+@pytest.mark.parametrize("command,question,answer", QUESTIONS)
+def test_run_command_confirms(monkeypatch, command, question, answer) -> None:
+    replies = {command: [question]}
+    replies.setdefault(answer.rstrip("\n"), []).append("done\r\nr1#")
+    channel = _ios_conn(monkeypatch, replies)
+
+    output = device.run_command(_node(CISCO_CSR1000V), command, timeout=5, confirm=True)
+
+    assert channel.written[channel.written.index(f"{command}\n") + 1] == answer
+    assert output.startswith(question)
+    assert "done" in output
+    assert "r1#" not in output
+
+
+def test_run_command_answers_each_question(monkeypatch) -> None:
+    channel = _ios_conn(
+        monkeypatch,
+        {
+            "clear it": ["First? [confirm]"],
+            "": ["\r\nSecond? [no]: "],
+            "yes": ["done\r\nr1#"],
+        },
+    )
+
+    output = device.run_command(
+        _node(CISCO_CSR1000V), "clear it", timeout=5, confirm=True
+    )
+
+    start = channel.written.index("clear it\n")
+    assert channel.written[start : start + 3] == ["clear it\n", "\n", "yes\n"]
+    assert "Second? [no]:" in output and "done" in output
+
+
+def test_run_command_text_like_a_question_before_the_prompt(monkeypatch) -> None:
+    channel = _ios_conn(monkeypatch, {"show banner": ["Type yes at [confirm]\r\nr1#"]})
+
+    output = device.run_command(_node(CISCO_CSR1000V), "show banner", timeout=5)
+
+    assert output == "Type yes at [confirm]"
+    assert "show banner\n" in channel.written
