@@ -1,0 +1,38 @@
+# One FortiGate (FortiOS 8.0.3) in multi-VDOM mode and one FRR router.
+# fgt has two VDOMs: root, which is an admin VDOM, and vd2, a traffic
+# VDOM. Each VDOM has a firewall object named pool.ntp.org: an address in
+# root and an address group in vd2. vd2 has an eBGP session with r1 and
+# advertises its loopback over it.
+#
+#   fgt port2 (root) -- r1 eth1   10.0.12.0/30
+#   fgt port3 (vd2)  -- r1 eth2   10.0.13.0/30   eBGP
+#
+# fgt has no startup-config: switching a FortiGate to multi-VDOM mode asks
+# to confirm and logs the admin out, which vrnetlab's startup config cannot
+# answer. lab_builder deploy pushes configs/fgt.cfg once fgt has booted.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-vdom-address-names
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+        - staticd
+
+  nodes:
+    fgt:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+
+  links:
+    - endpoints: ["fgt:eth1", "r1:eth1"]
+      mtu: 1500
+    - endpoints: ["fgt:eth2", "r1:eth2"]
+      mtu: 1500
