@@ -1,0 +1,39 @@
+# One FortiGate (FortiOS 8.0.3) with a LAN port and two SD-WAN members.
+# port3 and port4 are members of the SD-WAN zone "virtual-wan-link"; the
+# route to 10.9.9.0/24 is a static route on that zone, and the two firewall
+# policies name the zone as their dstintf and srcintf.
+#
+#   h2 eth1  -- fgt port2   10.1.1.0/24     (LAN)
+#   fgt port3 -- isp eth1   10.100.1.0/30   (SD-WAN member 1)
+#   fgt port4 -- isp eth2   10.100.1.4/30   (SD-WAN member 2)
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: fortios-sdwan-zone
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - staticd
+
+  nodes:
+    fgt:
+      kind: fortinet_fortigate
+      image: vrnetlab/vr-fortios:8.0.3
+      startup-config: configs/fgt.cfg
+    h2:
+      kind: frr
+      startup-config: configs/h2.conf
+    isp:
+      kind: frr
+      startup-config: configs/isp.conf
+
+  links:
+    - endpoints: ["fgt:eth1", "h2:eth1"]
+      mtu: 1500
+    - endpoints: ["fgt:eth2", "isp:eth1"]
+      mtu: 1500
+    - endpoints: ["fgt:eth3", "isp:eth2"]
+      mtu: 1500

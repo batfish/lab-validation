@@ -1,0 +1,90 @@
+# Preconditions for the FortiOS SD-WAN zone lab (batfish/batfish#10688).
+#
+# port3 and port4 are the members of the SD-WAN zone virtual-wan-link. The
+# route to 10.9.9.0/24 is a static route on the zone, and policies 1 and 2 name
+# the zone. The policy_lookup checks run the FortiGate's own policy lookup
+# (diagnose firewall iprope lookup) for each packet in
+# validation/filter_matches.json and require the policy recorded there.
+# Policy 0 is the implicit deny. The addresses are short so that each lookup
+# command fits on one line of the FortiGate's 80-column terminal; a command
+# that wraps is not echoed back whole, and the check cannot read its answer.
+
+checks:
+  - type: interface_up
+    node: fgt
+    interface: port2
+    description: fgt LAN link to h2 up
+  - type: interface_up
+    node: fgt
+    interface: port3
+    description: fgt SD-WAN member port3 to isp up
+  - type: interface_up
+    node: fgt
+    interface: port4
+    description: fgt SD-WAN member port4 to isp up
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.1.1.0/24
+    description: LAN subnet connected
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 10.9.9.0/24
+    description: route to 10.9.9.0/24 on the SD-WAN zone installed
+  - type: route_next_hops
+    node: isp
+    table: default
+    prefix: 10.1.1.0/24
+    next_hops: [10.100.1.2, 10.100.1.6]
+    description: isp reaches the LAN through both member links
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 10.1.1.10
+    source_port: 40000
+    destination: 10.9.9.10
+    destination_port: 443
+    policy: 1
+    description: policy 1 (port2 to the zone) accepts tcp/443 from the LAN
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 10.1.1.10
+    source_port: 40000
+    destination: 10.9.9.10
+    destination_port: 22
+    policy: 0
+    description: tcp/22 from the LAN meets the implicit deny
+  - type: policy_lookup
+    node: fgt
+    interface: port3
+    protocol: tcp
+    source: 10.9.9.10
+    source_port: 40000
+    destination: 10.1.1.10
+    destination_port: 443
+    policy: 2
+    description: policy 2 (the zone to port2) accepts tcp/443 in on member port3
+  - type: policy_lookup
+    node: fgt
+    interface: port4
+    protocol: tcp
+    source: 10.9.9.10
+    source_port: 40000
+    destination: 10.1.1.10
+    destination_port: 443
+    policy: 2
+    description: policy 2 (the zone to port2) accepts tcp/443 in on member port4
+  - type: policy_lookup
+    node: fgt
+    interface: port3
+    protocol: tcp
+    source: 10.9.9.10
+    source_port: 40000
+    destination: 10.1.1.10
+    destination_port: 22
+    policy: 0
+    description: tcp/22 in on port3 meets the implicit deny
