@@ -1,0 +1,22 @@
+# r1 has a static route at preference 170 (BGP's preference, metric 1) for
+# 198.51.100.0/24, 192.0.2.0/24 and 203.0.113.0/24, and learns each from r2 by
+# eBGP with MED 0, 1 and 2. SR OS installs the static route for all three: at
+# equal preference it prefers the static route whatever the MED or the static
+# metric (raising the static metric to 100 does not change it), and marks the
+# BGP paths valid but not best. Batfish breaks the tie on the main-RIB metric,
+# which for a BGP route is its MED: it installs BGP for MED 0, BGP and static
+# (ECMP) for MED 1, and static only for MED 2.
+#
+# test_main_rib_routes: Batfish has BGP routes for 198.51.100.0/24 and
+# 192.0.2.0/24 that r1 does not, and lacks r1's static 198.51.100.0/24.
+# test_bgp_rib_routes: the same two BGP routes are best in Batfish and not best
+# on r1.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10790
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10790
