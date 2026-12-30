@@ -1,0 +1,39 @@
+# IOS XR OSPF router ID inference with no loopback and no router-id.
+#
+#   xr Gi0/0/0/0 10.0.0.2/31 area 1 -- frr1 eth1 10.0.0.3/31
+#   xr Gi0/0/0/3 10.0.0.6/31 area 1 -- frr1 eth2 10.0.0.7/31
+#   xr Gi0/0/0/1 10.0.0.4/31 area 0 -- frr2 eth1 10.0.0.5/31
+#   xr Gi0/0/0/2 10.0.0.0/31 area 0 -- frr2 eth2 10.0.0.1/31
+#
+# frr2's OSPF router ID is 10.0.0.4, the address of xr's first interface
+# by name in area 0. If xr took that as its router ID, frr2 and xr would
+# not form adjacencies (duplicate router ID).
+name: iosxr-ospf-router-id-inference
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
+  nodes:
+    xr:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xr.cfg
+      env:
+        QEMU_CPU: qemu64
+    frr1:
+      kind: frr
+      startup-config: configs/frr1.conf
+    frr2:
+      kind: frr
+      startup-config: configs/frr2.conf
+  links:
+    - endpoints: ["xr:eth1", "frr1:eth1"]
+      mtu: 1500
+    - endpoints: ["xr:eth2", "frr2:eth1"]
+      mtu: 1500
+    - endpoints: ["xr:eth3", "frr2:eth2"]
+      mtu: 1500
+    - endpoints: ["xr:eth4", "frr1:eth2"]
+      mtu: 1500

@@ -1,0 +1,11 @@
+# xr has no OSPF router-id and no loopback, and its OSPF interfaces are in
+# areas 0 and 1. After booting, xr takes 10.0.0.2 (Gi0/0/0/0, the first
+# interface by name, in area 1) as its router ID. Batfish takes the first
+# interface of the lowest area, Gi0/0/0/1 (10.0.0.4), which is frr2's
+# router ID, so Batfish brings up no adjacency between xr and frr2 and
+# lacks every route learned across them (batfish/batfish#7868).
+entries:
+  - hostname: xr|frr1|frr2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/7868
