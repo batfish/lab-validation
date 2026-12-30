@@ -1,0 +1,28 @@
+set version 25.4R1.12
+set system host-name peer
+set system root-authentication encrypted-password "$6$vihOiUsx$75qiT7c7Gs.o2FqYH/qmG5yqyJY899.OladC5PAivxIeQn10awHyWzSeMUMJR9Z9hi8jjIlPRKS0lfbRyXqKt/"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$kRmXxqw.$ybmrRCqk60WwzC4xvzlxuXJxlfuCUFutPO972j3oGeMY.AWo0VCVqR5QwZl8EkQWYgDxllzQfxXp2yJE3CrJf1"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.1/31
+set interfaces ge-0/0/1 unit 0 family inet address 192.0.2.1/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet address 10.0.0.9/32
+set interfaces lo0 unit 0 family inet address 10.0.1.9/32
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 10.0.0.9
+set routing-options autonomous-system 65000
+set routing-options static route 10.0.0.2/32 next-hop 10.0.12.0
+set routing-options static route 10.0.1.1/32 next-hop 10.0.12.0
+set protocols bgp group A type internal
+set protocols bgp group A local-address 10.0.0.9
+set protocols bgp group A neighbor 10.0.0.2
+set protocols bgp group B type internal
+set protocols bgp group B local-address 10.0.1.9
+set protocols bgp group B neighbor 10.0.1.1

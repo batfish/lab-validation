@@ -1,0 +1,23 @@
+entries:
+  # batfish/batfish#10779: Batfish's apply-path expansion keeps the values of
+  # every applied group, not the one value Junos uses. On dut, LOCAL gets
+  # G1's local-address 10.0.0.1 (overridden by group A's own 10.0.0.2) and
+  # G2's 10.0.1.2 (G1's 10.0.1.1 wins, G1 is listed first), and ADDRS gets
+  # G1's ge-0/0/1 apply-path (overridden by the main configuration's
+  # ge-0/0/0 one). dut then exports 10.0.0.1/32, 10.0.1.2/32 and
+  # 192.0.2.0/31 to peer, which the device does not.
+  - hostname: peer
+    test_name: test_main_rib_routes
+    failures: ["network='10.0.0.1/32'", "network='10.0.1.2/32'"]
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10779
+  - hostname: peer
+    test_name: test_bgp_rib_routes
+    failures:
+      [
+        "network='10.0.0.1/32'",
+        "network='10.0.1.2/32'",
+        "network='192.0.2.0/31'",
+      ]
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10779
