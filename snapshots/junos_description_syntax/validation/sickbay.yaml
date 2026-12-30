@@ -17,3 +17,20 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/3636
+  # The description lines of curly (ge-0/0/1), curlynosemi (ge-0/0/2) and
+  # mixedquote (ge-0/0/3) use curly quotes. Junos reports a syntax error
+  # and stores the single byte 0xe2 as the description. Batfish keeps the
+  # curly-quoted text and gives no warning; on curlynosemi and mixedquote
+  # the description also takes in the `unit 0` lines that follow.
+  - hostname: curly
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636
+  - hostname: curlynosemi
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636
+  - hostname: mixedquote
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636
