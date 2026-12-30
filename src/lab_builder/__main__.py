@@ -8,7 +8,7 @@ from pathlib import Path
 
 from lab_builder import containerlab as clab
 from lab_builder.collector import collect_all, collect_node
-from lab_builder.device import push_config as device_push_config
+from lab_builder.device import push_config as device_push_config, wait_for_ssh
 from lab_builder.health import wait_for_convergence
 from lab_builder.snapshot import build_snapshot
 from lab_builder.validate import load_checks, run_checks
@@ -19,6 +19,31 @@ def cmd_deploy(args: argparse.Namespace) -> None:
     print(f"\nDeployed {len(nodes)} nodes:")
     for n in nodes:
         print(f"  {n.name}: {n.kind} @ {n.management_ip}")
+    push_post_boot_configs(args.topology, nodes)
+
+
+def push_post_boot_configs(topology: str | Path, nodes: list) -> None:
+    """Push the configs that a node's startup config cannot apply.
+
+    A FortiGate cannot be switched to multi-VDOM mode from a startup config:
+    FortiOS asks to confirm and logs the admin out, and vrnetlab waits on
+    the prompt. Such a node has no startup-config in the topology, and its
+    config is in configs/<node>.cfg beside it. Once the node is healthy, the
+    config is pushed as push-config does, which answers the prompt and logs
+    back in.
+    """
+    for name, config_path in clab.post_boot_configs(topology).items():
+        node = next((n for n in nodes if n.name == name), None)
+        if node is None:
+            continue
+        print(f"Waiting for {name} to boot before pushing {config_path.name}...")
+        clab.wait_for_healthy(topology, name, node.profile.boot_timeout_seconds)
+        if not wait_for_ssh(node, timeout=node.profile.boot_timeout_seconds):
+            raise RuntimeError(f"{name}: no SSH, so {config_path} was not pushed")
+        config_lines = config_path.read_text().strip().splitlines()
+        print(f"Pushing {len(config_lines)} config lines to {name}...")
+        device_push_config(node, config_lines)
+        print(f"  {name}: {config_path.name} pushed")
 
 
 def cmd_inspect(args: argparse.Namespace) -> None:

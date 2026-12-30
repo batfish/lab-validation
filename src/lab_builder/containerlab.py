@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import subprocess
+import time
 from pathlib import Path
+
+import yaml
 
 from lab_builder.config import get_profile
 from lab_builder.models import NodeInfo
@@ -120,3 +123,61 @@ def destroy(topology_file: str | Path) -> None:
             f"containerlab destroy failed (exit {result.returncode}):\n{result.stderr}"
         )
     print(result.stdout)
+
+
+# Node kinds whose config a startup config cannot apply. A node of such a
+# kind with no startup-config and a configs/<node>.cfg beside the topology
+# has that file pushed after it boots.
+POST_BOOT_CONFIG_KINDS = {"fortinet_fortigate"}
+
+
+def post_boot_configs(topology_file: str | Path) -> dict[str, Path]:
+    """Return each node's post-boot config file, by node name."""
+    topology_file = Path(topology_file)
+    data = yaml.safe_load(topology_file.read_text()) or {}
+    topo = data.get("topology") or {}
+    kinds = topo.get("kinds") or {}
+    found: dict[str, Path] = {}
+    for name, node in (topo.get("nodes") or {}).items():
+        node = node or {}
+        kind = node.get("kind")
+        if kind not in POST_BOOT_CONFIG_KINDS:
+            continue
+        if node.get("startup-config") or (kinds.get(kind) or {}).get("startup-config"):
+            continue
+        path = topology_file.parent / "configs" / f"{name}.cfg"
+        if path.is_file():
+            found[name] = path
+    return found
+
+
+def wait_for_healthy(topology_file: str | Path, node: str, timeout: int) -> None:
+    """Wait until a node's container reports healthy, when it has a health check.
+
+    vrnetlab's FortiGate accepts SSH before it has finished its own
+    bootstrap; its container turns healthy once the bootstrap is done.
+    """
+    data = yaml.safe_load(Path(topology_file).read_text()) or {}
+    container = f"clab-{data.get('name')}-{node}"
+    deadline = time.monotonic() + timeout
+    while True:
+        result = subprocess.run(
+            [
+                "sudo",
+                "docker",
+                "inspect",
+                "--format",
+                "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} {{.State.Status}}",
+                container,
+            ],
+            capture_output=True,
+            text=True,
+        )
+        health, _, state = result.stdout.strip().partition(" ")
+        if result.returncode == 0 and health in ("healthy", "none"):
+            return
+        if result.returncode == 0 and state not in ("running", "created", "restarting"):
+            raise RuntimeError(f"{node}: container is {state} before it was healthy")
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"{node}: not healthy after {timeout}s ({health})")
+        time.sleep(10)
