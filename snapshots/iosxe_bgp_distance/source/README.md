@@ -42,15 +42,6 @@ The same routes and distances were seen on every bring-up of the lab, and
 after clearing the BGP sessions, after bringing the iBGP session up before
 the eBGP one, and after removing and re-adding the static.
 
-## What Batfish does
-
-batfish/batfish#6331: Batfish parses `distance bgp` and ignores it without
-a warning, so it uses IOS's default distances: eBGP 20, iBGP 200, local 200. r1's RIB in Batfish has 192.0.2.0/24 at 20, the eBGP route for
-198.51.100.0/24 at 20 instead of the static, 203.0.113.0/24 at 200, and the
-aggregate at 200. `test_main_rib_routes` on r1 fails on those routes; see
-`validation/sickbay.yaml`. The BGP tables (`test_bgp_rib_routes`) agree: IOS
-shows no distance in them.
-
 ## Startup configs
 
 `configs/<node>.cfg` are IOS CLI. vrnetlab prepends a bootstrap config that
