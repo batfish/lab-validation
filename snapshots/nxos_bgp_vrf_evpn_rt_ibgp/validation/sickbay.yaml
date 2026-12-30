@@ -1,18 +1,4 @@
 entries:
-  # Each switch installs the other's VRF RED loopback as an iBGP route over the
-  # session in VRF RED (show/<node>/show_ip_route_vrf_all.txt,
-  # show/<node>/show_ip_bgp_vrf_all.txt). VRF RED imports and exports EVPN
-  # route target 1:1. Batfish has the session established but neither switch
-  # learns the other's RED loopback. VRF BLUE, which only exports its EVPN
-  # route target, matches the device.
-  - hostname: nx1|nx2
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10698
-  - hostname: nx1|nx2
-    test_name: test_bgp_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10698
   # "show nve vni" lists L3 VNIs 15001 (VRF RED) and 15002 (VRF BLUE) as Up.
   # Batfish's evpnL3VniProperties question lists an L3 VNI only for a switch
   # with an l2vpn evpn neighbor, which these do not have, and
