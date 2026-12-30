@@ -230,6 +230,6 @@ def test_validate_main_rib_routes_acos_collection(
     failures = A10AcosValidator(tmp_path).validate_main_rib_routes([connected, vip])
 
     if acos_collected:
-        assert list(failures.values()) == ["No_match_found_on_the_left"]
+        assert [k.split(":")[0] for k in failures] == ["Batfish only"]
     else:
         assert failures == {}

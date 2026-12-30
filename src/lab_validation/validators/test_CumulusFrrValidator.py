@@ -69,7 +69,7 @@ def test_validate_bgp_rib_routes_no_bgp(tmp_path: Path, show_bgp: str) -> None:
     validator = _validator(tmp_path, show_bgp)
     assert validator.validate_bgp_rib_routes([]) == {}
     failures = validator.validate_bgp_rib_routes(_batfish_routes("65002"))
-    assert list(failures.values()) == ["No_match_found_on_the_left"] * 2
+    assert [k.split(":")[0] for k in failures] == ["Batfish only"] * 2
 
 
 def test_validate_bgp_rib_routes_not_collected(tmp_path: Path) -> None:

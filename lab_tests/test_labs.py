@@ -53,6 +53,7 @@ from lab_validation.validators import (
     Vendor,
 )
 from lab_validation.validators.batfish_models.runtime_data import SnapshotRuntimeData
+from lab_validation.validators.utils.validation_utils import check_failures
 from lab_validation.validators.vendor_validator import ValidationError, VendorValidator
 
 CONNECTIVITY_FILENAME = "connectivity.yaml"
@@ -409,10 +410,7 @@ def test_interface_properties(
     result = validator.validate_interface_properties(
         batfish_interfaces, node_vni_ifaces
     )
-    try:
-        assert result == {}
-    except AssertionError as e:
-        raise ValidationError from e
+    check_failures(result)
 
 
 def test_main_rib_routes(
@@ -430,10 +428,7 @@ def test_main_rib_routes(
     batfish_routes = get_batfish_main_rib_routes(main_rib_routes, hostname.lower())
 
     result = validator.validate_main_rib_routes(batfish_routes)
-    try:
-        assert result == {}
-    except AssertionError as e:
-        raise ValidationError from e
+    check_failures(result)
 
 
 def test_bgp_rib_routes(
@@ -451,10 +446,7 @@ def test_bgp_rib_routes(
     batfish_routes = get_batfish_bgp_routes(bgp_rib_routes, hostname.lower())
 
     result = validator.validate_bgp_rib_routes(batfish_routes)
-    try:
-        assert result == {}
-    except AssertionError as e:
-        raise ValidationError from e
+    check_failures(result)
 
 
 def test_evpn_rib_routes(
@@ -472,10 +464,7 @@ def test_evpn_rib_routes(
     batfish_routes = get_batfish_evpn_routes(evpn_rib_routes, hostname.lower())
 
     result = validator.validate_evpn_rib_routes(batfish_routes)
-    try:
-        assert result == {}
-    except AssertionError as e:
-        raise ValidationError from e
+    check_failures(result)
 
 
 def test_vxlan_vni_properties(
@@ -495,10 +484,7 @@ def test_vxlan_vni_properties(
     if result is None:
         pytest.skip(f"No VNI data for {hostname}")
         return
-    try:
-        assert result == {}
-    except AssertionError as e:
-        raise ValidationError from e
+    check_failures(result)
 
 
 def test_vxlan_l3_vnis(
@@ -518,10 +504,7 @@ def test_vxlan_l3_vnis(
     if result is None:
         pytest.skip(f"No L3 VNI data for {hostname}")
         return
-    try:
-        assert result == {}
-    except AssertionError as e:
-        raise ValidationError from e
+    check_failures(result)
 
 
 @pytest.fixture(scope="module")
@@ -552,10 +535,7 @@ def test_undefined_references(
     if result is None:
         pytest.skip(f"No device data on defined structures for {hostname}")
         return
-    try:
-        assert result == {}
-    except AssertionError as e:
-        raise ValidationError from e
+    check_failures(result)
 
 
 @pytest.fixture(scope="module")
@@ -582,10 +562,7 @@ def test_unused_structures(
     if result is None:
         pytest.skip(f"No device data on structures in use for {hostname}")
         return
-    try:
-        assert result == {}
-    except AssertionError as e:
-        raise ValidationError from e
+    check_failures(result)
 
 
 @pytest.fixture(scope="module")
@@ -612,10 +589,7 @@ def test_isis_interface_timers(
     if result is None:
         pytest.skip(f"No IS-IS interface timer data for {hostname}")
         return
-    try:
-        assert result == {}
-    except AssertionError as e:
-        raise ValidationError from e
+    check_failures(result)
 
 
 # TODO: Re-enable connectivity tests when ConnectivityValidator is ported

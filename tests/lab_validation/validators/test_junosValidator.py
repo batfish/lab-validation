@@ -433,7 +433,7 @@ def test_compare_all_bgp_routes_mismatch_metric() -> None:
     failures = JunosValidator("")._compare_all_bgp_routes(expected_routes, bf_routes)
     assert len(failures) == 1
     value = next(iter(failures.values()))
-    assert "'metric'" in value
+    assert "differs: metric" in value
 
 
 def test_compare_all_bgp_routes_mismatch_local_pref() -> None:
@@ -471,7 +471,7 @@ def test_compare_all_bgp_routes_mismatch_local_pref() -> None:
     failures = JunosValidator("")._compare_all_bgp_routes(expected_routes, bf_routes)
     assert len(failures) == 1
     value = next(iter(failures.values()))
-    assert "'local_preference'" in value
+    assert "differs: local_preference" in value
 
 
 def test_compare_all_bgp_routes_mismatch_local_as_path() -> None:
@@ -509,7 +509,7 @@ def test_compare_all_bgp_routes_mismatch_local_as_path() -> None:
     failures = JunosValidator("")._compare_all_bgp_routes(expected_routes, bf_routes)
     assert len(failures) == 1
     value = next(iter(failures.values()))
-    assert "'as_path'" in value
+    assert "differs: as_path" in value
 
 
 def test_compare_all_bgp_routes_mismatch_origin_protocol() -> None:
@@ -547,7 +547,7 @@ def test_compare_all_bgp_routes_mismatch_origin_protocol() -> None:
     failures = JunosValidator("")._compare_all_bgp_routes(expected_routes, bf_routes)
     assert len(failures) == 1
     value = next(iter(failures.values()))
-    assert "'origin_protocol'" in value
+    assert "differs: origin_protocol" in value
 
 
 def test_compare_all_bgp_routes_mismatch_origin_type() -> None:
@@ -585,7 +585,7 @@ def test_compare_all_bgp_routes_mismatch_origin_type() -> None:
     failures = JunosValidator("")._compare_all_bgp_routes(expected_routes, bf_routes)
     assert len(failures) == 1
     value = next(iter(failures.values()))
-    assert "'origin_type'" in value
+    assert "differs: origin_type" in value
 
 
 def test_compare_all_bgp_routes_extra() -> None:
@@ -608,7 +608,7 @@ def test_compare_all_bgp_routes_extra() -> None:
     ]
     failures = JunosValidator("")._compare_all_bgp_routes(expected_routes, bf_routes)
     assert len(failures) == 1
-    assert "No_match_found_on_the_left" in next(iter(failures.values()))
+    assert next(iter(failures)).startswith("Batfish only: ")
 
 
 def test_canonicalize_community_well_known() -> None:
@@ -713,7 +713,7 @@ def test_compare_all_bgp_routes_mismatch_communities() -> None:
     failures = JunosValidator("")._compare_all_bgp_routes(expected_routes, bf_routes)
     assert len(failures) == 1
     value = next(iter(failures.values()))
-    assert "'communities'" in value
+    assert "differs: communities" in value
 
 
 def test_compare_all_bgp_routes_communities_well_known_match() -> None:
@@ -852,7 +852,7 @@ def test_validate_bgp_rib_routes_vrf_ibgp_session_route_not_filtered(
         [_vrf_ibgp_route(NextHopIp(ip="10.0.11.1"))]
     )
     assert len(failures) == 1
-    assert "No_match_found_on_the_left" in next(iter(failures.values()))
+    assert next(iter(failures)).startswith("Batfish only: ")
 
 
 def test_validate_bgp_rib_routes_vrf_evpn_route_filtered(
@@ -886,7 +886,7 @@ def test_compare_all_bgp_routes_missing() -> None:
     bf_routes = []
     failures = JunosValidator("")._compare_all_bgp_routes(expected_routes, bf_routes)
     assert len(failures) == 1
-    assert "No_match_found_on_the_right" in next(iter(failures.values()))
+    assert next(iter(failures)).startswith("Device only: ")
 
 
 def test_exclude_iface() -> None:
