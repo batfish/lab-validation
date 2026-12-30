@@ -1,0 +1,44 @@
+# Preconditions for iosxe_nat_static_alias (batfish/batfish#8272).
+#
+# Session 1 (r2 10.20.0.1 -> r1 203.0.113.11) comes up only if csr1
+# answers r1's ARP for 203.0.113.5, the inside global address of its
+# static NAT for 10.20.0.1, which lies on the outside subnet. Session 2
+# (10.20.0.2 -> 203.0.113.12, inside global 198.51.100.2 reached by a
+# static route) is the control. Session 3 (10.20.0.3 -> 203.0.113.13,
+# inside global 203.0.113.6 with no-alias) stays down by design: csr1
+# does not answer ARP for 203.0.113.6. It has no check.
+
+checks:
+  - type: interface_up
+    node: csr1
+    interface: GigabitEthernet2
+    description: csr1 outside link to r1 up
+  - type: interface_up
+    node: csr1
+    interface: GigabitEthernet3
+    description: csr1 inside link to r2 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 203.0.113.5
+    description: session 1, via the inside global address on the outside subnet
+  - type: route_next_hops
+    node: r1
+    table: default
+    prefix: 10.30.1.0/24
+    next_hops: [203.0.113.5]
+    description: r1 learned 10.30.1.0/24 over session 1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 198.51.100.2
+    description: session 2 (control), via an inside global address off the subnet
+  - type: route_next_hops
+    node: r1
+    table: default
+    prefix: 10.30.2.0/24
+    next_hops: [198.51.100.2, 203.0.113.2]
+    description: r1 learned 10.30.2.0/24 over session 2
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.0.2.1/32
+    description: r2 learned r1's prefix

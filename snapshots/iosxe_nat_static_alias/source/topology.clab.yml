@@ -1,0 +1,38 @@
+# One Cisco CSR1000v (csr1) with three static inside source NATs, between
+# two FRR routers.
+#
+#   r1 eth1 -- csr1 Gi2 (ip nat outside)   203.0.113.0/24
+#   csr1 Gi3 (ip nat inside) -- r2 eth1    10.1.2.0/24
+#
+# r1 and r2 run three eBGP sessions through the NATs. Two of the inside
+# global addresses lie on the outside subnet, one with no-alias. The
+# README says which sessions come up.
+#
+# Links use MTU 1500, the CSR1000v interfaces' default.
+
+name: iosxe-nat-static-alias
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    csr1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/csr1.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["r1:eth1", "csr1:eth1"]
+      mtu: 1500
+    - endpoints: ["csr1:eth2", "r2:eth1"]
+      mtu: 1500
