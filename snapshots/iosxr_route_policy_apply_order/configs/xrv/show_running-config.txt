@@ -1,0 +1,89 @@
+
+Building configuration...
+!! IOS XR Configuration 6.0.1
+!! Last configuration change at Wed Dec 30 08:32:46 2026 by admin
+!
+hostname xrv
+username clab
+ group root-system
+ group cisco-support
+ secret 5 $1$mNAU$MPC5WbIVNxkhsIoRFU5.W/
+!
+vrf clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ address-family ipv4 unicast
+ !
+ address-family ipv6 unicast
+ !
+!
+interface MgmtEth0/0/CPU0/0
+ description Containerlab management interface
+ vrf clab-mgmt
+ ipv4 address 10.0.0.15 255.255.255.0
+ ipv6 address 2001:db8::2/64
+!
+interface GigabitEthernet0/0/0/0
+ ipv4 address 172.16.1.0 255.255.255.254
+!
+interface GigabitEthernet0/0/0/1
+ ipv4 address 172.16.2.0 255.255.255.254
+!
+route-policy Z_PASS
+  pass
+end-policy
+!
+route-policy Z_WRAP
+  apply Z_PASS
+end-policy
+!
+route-policy A_CALLER
+  apply Z_PASS
+end-policy
+!
+route-policy B_CONDITION
+  if apply Z_PASS then
+    pass
+  endif
+end-policy
+!
+router static
+ vrf clab-mgmt
+  address-family ipv4 unicast
+   0.0.0.0/0 10.0.0.2
+  !
+  address-family ipv6 unicast
+   ::/0 2001:db8::1
+  !
+ !
+!
+router bgp 65000
+ bgp router-id 10.255.0.1
+ ! Both peers send 10.0.0.0/8; compare-routerid makes the best path
+ ! frr-a's (10.255.0.2) whichever session comes up first.
+ bgp bestpath compare-routerid
+ address-family ipv4 unicast
+ !
+ neighbor 172.16.1.1
+  remote-as 65001
+  address-family ipv4 unicast
+   route-policy A_CALLER in
+   route-policy Z_PASS out
+  !
+ !
+ neighbor 172.16.2.1
+  remote-as 65002
+  address-family ipv4 unicast
+   route-policy B_CONDITION in
+   route-policy Z_WRAP out
+  !
+ !
+!
+xml agent tty
+!
+netconf-yang agent
+ ssh
+!
+ssh server v2
+ssh server vrf clab-mgmt
+ssh server netconf vrf clab-mgmt
+end
