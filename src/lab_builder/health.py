@@ -14,6 +14,9 @@ from lab_builder.device import (
     wait_for_ssh,
 )
 from lab_builder.models import HealthStatus, NodeInfo
+from lab_validation.parsers.arista.commands.bgp_neighbors import (
+    parse_show_ip_bgp_neighbors_vrf_all_json,
+)
 from lab_validation.parsers.ios.commands.bgp_neighbors import (
     parse_show_ip_bgp_all_neighbor,
 )
@@ -122,28 +125,35 @@ def _junos_check_platform_warnings(node: NodeInfo) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
+# Unlike "show ip bgp ...", lists the peers with IPv6 addresses too.
+ARISTA_BGP_NEIGHBOR_COMMAND = "show bgp neighbors vrf all | json"
+
+
+def arista_bgp_neighbor_states(output: str) -> dict[str, list[str]]:
+    """Map each neighbor on EOS to its states, one per VRF that has it.
+
+    Raises ValueError if EOS could not convert the output to JSON.
+    """
+    neighbors = parse_show_ip_bgp_neighbors_vrf_all_json(output)
+    if neighbors is None:
+        raise ValueError("EOS could not convert the BGP neighbors to JSON")
+    states: dict[str, list[str]] = {}
+    for n in neighbors:
+        states.setdefault(n.peer_address, []).append(n.state)
+    return states
+
+
 def _arista_check_bgp(node: NodeInfo) -> bool | None:
-    """Check if all BGP peers are Established via 'show ip bgp summary | json'."""
+    """Check if all BGP peers in all VRFs are Established."""
     try:
-        output = run_command(node, "show ip bgp summary | json", timeout=10)
-        data = json.loads(output)
+        output = run_command(node, ARISTA_BGP_NEIGHBOR_COMMAND, timeout=10)
+        states = arista_bgp_neighbor_states(output)
     except Exception:
         return False
 
-    vrfs = data.get("vrfs", {})
-    if not vrfs:
+    if not states:
         return None
-
-    found_any = False
-    for vrf_info in vrfs.values():
-        peers = vrf_info.get("peers", {})
-        for peer_info in peers.values():
-            found_any = True
-            state = peer_info.get("peerState", "")
-            if state != "Established":
-                return False
-
-    return True if found_any else None
+    return all(s == "Established" for ss in states.values() for s in ss)
 
 
 def _arista_check_ospf(node: NodeInfo) -> bool | None:
