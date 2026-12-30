@@ -1,0 +1,28 @@
+# EOS BGP RT-constraint (RFC 4684, `address-family rt-membership`) lab.
+# AVD-style eBGP fabric: spine1 is the EVPN route server, leaf1 and leaf2
+# are VTEPs. See README.md.
+#
+#   spine1 eth1 -- leaf1 eth1   10.0.1.0/31   underlay eBGP
+#   spine1 eth2 -- leaf2 eth1   10.0.2.0/31   underlay eBGP
+#   EVPN overlay: spine1 Loopback0 <-> each leaf Loopback0 (eBGP multihop)
+
+name: pr3-rt-membership
+
+topology:
+  nodes:
+    spine1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/spine1.cfg
+    leaf1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/leaf1.cfg
+    leaf2:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/leaf2.cfg
+
+  links:
+    - endpoints: ["spine1:eth1", "leaf1:eth1"]
+    - endpoints: ["spine1:eth2", "leaf2:eth1"]
