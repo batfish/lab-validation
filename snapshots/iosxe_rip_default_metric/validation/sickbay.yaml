@@ -1,0 +1,16 @@
+entries:
+  # batfish/batfish#936: r1 has `default-metric 5` under `router rip` and
+  # `redistribute static` with no metric, and r2 installs
+  # `R 192.0.2.0/24 [120/5] via 198.51.100.1`. Batfish parses
+  # `default-metric` and keeps nothing of it, so it cannot give the
+  # redistributed static route metric 5. r2's connected-network route,
+  # `R 203.0.113.0/24 [120/1]`, takes no default metric.
+  #
+  # Batfish also drops all redistribution into RIP
+  # (batfish/batfish#10707), so today r2 has neither route in Batfish.
+  # Once that is fixed, this test still fails on 192.0.2.0/24 unless
+  # Batfish applies the default metric.
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: "https://github.com/batfish/batfish/issues/936"
