@@ -416,6 +416,19 @@ class IosValidator(VendorValidator):
             return route
         return attr.evolve(route, source_vrf=iface_vrf)
 
+    def _get_default_local_preference(self) -> int:
+        """Returns the BGP default local preference in the node's running config."""
+        snapshot = self.device_path.parent.parent
+        config = snapshot / "configs" / self.device_path.name
+        path = config / "show_running-config.txt"
+        if path.is_file():
+            match = re.search(
+                r"^ bgp default local-preference (\d+)$", path.read_text(), re.MULTILINE
+            )
+            if match:
+                return int(match.group(1))
+        return 100
+
     def _get_bgp_rib_all_vrfs(self) -> Sequence[tuple[str, IosBgpRoute]]:
         """Parses and returns the BGP rib for all VRFs."""
 
@@ -423,7 +436,7 @@ class IosValidator(VendorValidator):
         assert bgp_path.is_file()
 
         text = bgp_path.read_text()
-        bgp_afs = parse_show_bgp_all(text)
+        bgp_afs = parse_show_bgp_all(text, self._get_default_local_preference())
         ret: list[tuple[str, IosBgpRoute]] = []
         for af in bgp_afs:
             if af.name not in ["IPv4 Unicast", "VPNv4 Unicast"]:

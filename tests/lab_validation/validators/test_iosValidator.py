@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 
 from pybatfish.datamodel import NextHopDiscard, NextHopIp, NextHopVrf
 
@@ -542,3 +543,33 @@ def test_unused_structures_local_policy_disabled(tmp_path) -> None:
 
 def test_unused_structures_no_device_data(tmp_path) -> None:
     assert IosValidator(tmp_path).validate_unused_structures([]) is None
+
+
+def test_get_bgp_rib_all_vrfs_default_local_preference(tmp_path: Path) -> None:
+    """IOS prints a blank LocPrf for a path that takes the node's default."""
+    show = tmp_path / "show" / "r1"
+    show.mkdir(parents=True)
+    (show / "show_ip_bgp_all.txt").write_text(
+        """For address family: IPv4 Unicast
+
+BGP table version is 4, local router ID is 10.0.12.1
+Status codes: s suppressed, d damped, h history, * valid, > best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter,
+              x best-external, a additional-path, c RIB-compressed,
+              t secondary path, L long-lived-stale,
+Origin codes: i - IGP, e - EGP, ? - incomplete
+RPKI validation codes: V valid, I invalid, N Not found
+
+     Network          Next Hop            Metric LocPrf Weight Path
+ *>   192.168.1.0      0.0.0.0                  0         32768 i
+ *>i  192.168.2.0      10.0.12.2                0    100      0 i
+"""
+    )
+    config = tmp_path / "configs" / "r1"
+    config.mkdir(parents=True)
+    (config / "show_running-config.txt").write_text(
+        "router bgp 65001\n bgp default local-preference 200\n"
+    )
+
+    routes = IosValidator(show)._get_bgp_rib_all_vrfs()
+    assert [r.local_preference for _, r in routes] == [200, 100]
