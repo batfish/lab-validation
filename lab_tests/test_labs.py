@@ -160,6 +160,10 @@ def init_lab(bf: Session, lab: str, validators: dict[str, VendorValidator]) -> s
             if file.is_file():
                 name = f"{lab}/" + str(file.relative_to(snapshot_path(lab)))
                 sszip.write(file, arcname=name)
+        for file in snapshot_path(lab).glob("checkpoint_management/**/*"):
+            if file.is_file():
+                name = f"{lab}/" + str(file.relative_to(snapshot_path(lab)))
+                sszip.write(file, arcname=name)
         for file in snapshot_path(lab).glob("aws_configs/**/*"):
             if file.is_file():
                 name = f"{lab}/" + str(file.relative_to(snapshot_path(lab)))
