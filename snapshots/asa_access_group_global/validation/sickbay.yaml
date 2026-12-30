@@ -1,0 +1,18 @@
+# batfish/batfish#10683: Batfish sets asa1's global access-list GLOBAL_IN
+# (`access-group GLOBAL_IN global`) as the inbound filter of every
+# interface, replacing outside's own OUTSIDE_IN. The device applies
+# OUTSIDE_IN first, then GLOBAL_IN, then the implicit deny: it denies
+# session 1 (to 10.255.2.1, denied by OUTSIDE_IN, permitted by GLOBAL_IN)
+# and permits session 2 (to 10.255.2.2, permitted by OUTSIDE_IN, not
+# matched by GLOBAL_IN), so r2 learns 10.1.2.0/24 from 10.255.1.2 and has
+# no 10.1.1.0/24. Batfish establishes session 1 instead of session 2 and
+# predicts 10.1.1.0/24 from 10.255.1.1 and no 10.1.2.0/24 on r2.
+entries:
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10683
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10683
