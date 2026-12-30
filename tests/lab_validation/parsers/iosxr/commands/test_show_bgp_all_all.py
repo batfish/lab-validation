@@ -319,3 +319,73 @@ def test_6152() -> None:
     assert record.status == "s i"
     assert record.network == "210.171.104.0/24"
     # Rest is tested elsewhere
+
+
+def test_valid_not_best_path_with_network() -> None:
+    """A valid path that is not best prints "*", two spaces, then the network."""
+    record = _af_table_routes_vrf_route().parse_string(
+        """*  10.0.0.0/8         172.16.1.1               0     50      0 65001 i
+"""
+    )[0]
+    assert record.status == "*"
+    assert record.network == "10.0.0.0/8"
+
+
+def test_valid_not_best_path_before_best() -> None:
+    afs = parse_show_bgp_all_all(
+        """Address Family: IPv4 Unicast
+----------------------------
+
+BGP router identifier 10.255.0.1, local AS number 65000
+BGP generic scan interval 60 secs
+Non-stop routing is enabled
+BGP table state: Active
+Table ID: 0xe0000000   RD version: 7
+BGP main routing table version 7
+BGP NSR Initial initsync version 3 (Not Reached)
+BGP NSR/ISSU Sync-Group versions 0/0
+BGP scan interval 60 secs
+
+Status codes: s suppressed, d damped, h history, * valid, > best
+              i - internal, r RIB-failure, S stale, N Nexthop-discard
+Origin codes: i - IGP, e - EGP, ? - incomplete
+   Network            Next Hop            Metric LocPrf Weight Path
+*  10.0.0.0/8         172.16.1.1               0     50      0 65001 i
+*>                    172.16.2.1               0    200      0 65002 i
+*> 198.51.100.0/24    172.16.1.1               0     50      0 65001 i
+
+Processed 2 prefixes, 3 paths
+"""
+    )
+    assert afs[0].vrfs[0].routes == (
+        IosXrBgpRoute(
+            network="10.0.0.0/8",
+            next_hop_ip="172.16.1.1",
+            best_path=False,
+            metric=0,
+            local_preference=50,
+            weight=0,
+            as_path=(65001,),
+            origin_type="i",
+        ),
+        IosXrBgpRoute(
+            network="10.0.0.0/8",
+            next_hop_ip="172.16.2.1",
+            best_path=True,
+            metric=0,
+            local_preference=200,
+            weight=0,
+            as_path=(65002,),
+            origin_type="i",
+        ),
+        IosXrBgpRoute(
+            network="198.51.100.0/24",
+            next_hop_ip="172.16.1.1",
+            best_path=True,
+            metric=0,
+            local_preference=50,
+            weight=0,
+            as_path=(65001,),
+            origin_type="i",
+        ),
+    )
