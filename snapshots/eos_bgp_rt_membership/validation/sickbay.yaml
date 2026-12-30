@@ -1,6 +1,3 @@
-# batfish/batfish#10775: Batfish does not parse the
-# `address-family rt-membership` block; each line in it is unrecognized.
-#
 # batfish/batfish#10776: Batfish does not model RT-constraint. The
 # route server spine1 sends each leaf only the EVPN routes whose RTs that
 # leaf advertised in RT membership, so leaf1 never receives 10.2.3.1/32
@@ -9,10 +6,6 @@
 # and each leaf's EVPN RIB has the route the device lacks. Neither leaf
 # imports it into a VRF, so the main and VRF RIBs match.
 entries:
-  - hostname: spine1|leaf1|leaf2
-    test_name: test_recognized_lines
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10775
   - hostname: leaf1|leaf2
     test_name: test_evpn_rib_routes
     skip:
