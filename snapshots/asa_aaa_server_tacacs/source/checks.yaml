@@ -1,0 +1,15 @@
+# Preconditions for the ASA aaa-server lab (batfish/batfish#6421).
+#
+# The lab has no routing sessions. asa1's inside interface being up and its
+# static route to the servers' subnet being installed show that asa1 has
+# booted and applied its startup configuration.
+
+checks:
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/0
+  - type: route_exists
+    description: static route to the TACACS+ and RADIUS servers' subnet
+    node: asa1
+    table: default
+    prefix: 10.0.10.0/24

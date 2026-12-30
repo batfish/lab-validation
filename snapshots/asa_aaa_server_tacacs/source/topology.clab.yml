@@ -1,0 +1,33 @@
+# One Cisco ASAv with TACACS+ and RADIUS server groups (batfish/batfish#6421).
+#
+#   r1 eth1 -- asa1 eth1 (GigabitEthernet0/0, nameif inside)   10.0.1.0/24
+#
+# asa1 defines the server group TACACS+ (protocol tacacs+) with hosts
+# 10.0.10.10 and 10.0.10.11, and the group RAD (protocol radius) with host
+# 10.0.10.20, all reached through interface inside. r1 only gives that
+# interface a link; no server is running. The lab records how the ASA
+# reads the configuration.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: asa-aaa-server-tacacs
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - staticd
+
+  nodes:
+    asa1:
+      kind: cisco_asav
+      image: vrnetlab/cisco_asav:952-204
+      startup-config: configs/asa1.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+
+  links:
+    - endpoints: ["r1:eth1", "asa1:eth1"]
+      mtu: 1500
