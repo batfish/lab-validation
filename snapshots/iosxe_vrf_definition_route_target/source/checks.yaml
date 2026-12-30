@@ -1,0 +1,56 @@
+# Preconditions for iosxe_vrf_definition_route_target. r1 has no links and
+# no BGP neighbors; BGP imports routes between its four VRFs by
+# route-target.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: Loopback1
+    description: r1 Loopback1 (VRF Sales) up
+  - type: interface_up
+    node: r1
+    interface: Loopback2
+    description: r1 Loopback2 (VRF Marketing) up
+  - type: interface_up
+    node: r1
+    interface: Loopback3
+    description: r1 Loopback3 (VRF Lab) up
+  - type: route_exists
+    node: r1
+    table: Sales
+    prefix: 10.1.1.1/32
+    description: r1 connected route for Loopback1 in VRF Sales
+  - type: route_exists
+    node: r1
+    table: Marketing
+    prefix: 10.2.2.2/32
+    description: r1 connected route for Loopback2 in VRF Marketing
+  - type: route_exists
+    node: r1
+    table: Lab
+    prefix: 10.3.3.3/32
+    description: r1 connected route for Loopback3 in VRF Lab
+  - type: route_exists
+    node: r1
+    table: Marketing
+    prefix: 10.1.1.1/32
+    description: r1 imported Sales's 10.1.1.1/32 into Marketing (route-target 10:1000)
+  - type: interface_up
+    node: r1
+    interface: Loopback4
+    description: r1 Loopback4 (VRF Support, ip vrf form) up
+  - type: route_exists
+    node: r1
+    table: Support
+    prefix: 10.4.4.4/32
+    description: r1 connected route for Loopback4 in VRF Support
+  - type: route_exists
+    node: r1
+    table: Support
+    prefix: 10.1.1.1/32
+    description: r1 imported Sales's 10.1.1.1/32 into Support (route-target 10:1000)
+  - type: route_exists
+    node: r1
+    table: Lab
+    prefix: 10.4.4.4/32
+    description: r1 imported Support's 10.4.4.4/32 into Lab (route-target 10:4000)
