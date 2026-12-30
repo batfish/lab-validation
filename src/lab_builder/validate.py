@@ -1049,6 +1049,12 @@ def _iosxe_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     return CheckResult("interface_up", node.name, False, f"{interface}: {first}")
 
 
+def _iosxe_show_route_command(table: str, prefix: str) -> str:
+    network = ipaddress.ip_network(prefix)
+    vrf = "" if table == "default" else f"vrf {table} "
+    return f"show ip route {vrf}{network.network_address} {network.netmask}"
+
+
 def _iosxe_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
     """Check that a route to a prefix exists in an IOS-XE routing table.
 
@@ -1056,11 +1062,8 @@ def _iosxe_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckR
     ``Routing entry for <prefix>`` for an installed route and ``% Network not
     in table`` or ``% Subnet not in table`` otherwise.
     """
-    network = ipaddress.ip_network(prefix)
-    vrf = "" if table == "default" else f"vrf {table} "
-    command = f"show ip route {vrf}{network.network_address} {network.netmask}"
     try:
-        output = run_command(node, command)
+        output = run_command(node, _iosxe_show_route_command(table, prefix))
     except Exception as e:
         return CheckResult("route_exists", node.name, False, f"command failed: {e}")
 
@@ -1075,6 +1078,41 @@ def _iosxe_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckR
         f"{prefix} in {table}: not found",
         negative=re.search(r"% (Network|Subnet) not in table", output) is not None,
     )
+
+
+def _iosxe_check_route_next_hops(
+    node: NodeInfo,
+    table: str,
+    prefix: str,
+    next_hops: list[str],
+    metric: int | None,
+) -> CheckResult:
+    """Check the next-hop IPs (and optionally metric) of a prefix's route on IOS-XE.
+
+    *table* is the VRF name, ``default`` for the global table. A directly
+    connected path has no next-hop IP.
+    """
+    check = "route_next_hops"
+    try:
+        output = run_command(node, _iosxe_show_route_command(table, prefix))
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    if f"Routing entry for {prefix}" not in output:
+        return CheckResult(check, node.name, False, f"{prefix}: no route")
+    entry, blocks = output.split("Routing Descriptor Blocks:")
+    known_via = re.search(r'Known via "[^"]*", distance \d+, metric (\d+)', entry)
+    assert known_via, output
+    actual_metric = int(known_via.group(1))
+    # A path starts "[*] <ip>[ (<vrf>)][, from ...]".
+    actual = sorted(
+        re.findall(
+            r"^ *(?:\* )?(\d+\.\d+\.\d+\.\d+)(?= \(|,|\s*$)", blocks, re.MULTILINE
+        )
+    )
+    detail = f"{prefix}: via {actual}, metric {actual_metric}"
+    passed = actual == sorted(next_hops) and (metric is None or actual_metric == metric)
+    return CheckResult(check, node.name, passed, detail)
 
 
 def _iosxe_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
@@ -1788,6 +1826,8 @@ def check_route_next_hops(
         return _nxos_check_route_next_hops(node, table, prefix, next_hops, metric)
     if node.profile.name == "junos":
         return _junos_check_route_next_hops(node, table, prefix, next_hops, metric)
+    if node.profile.name == "iosxe":
+        return _iosxe_check_route_next_hops(node, table, prefix, next_hops, metric)
     return CheckResult(
         "route_next_hops",
         node.name,

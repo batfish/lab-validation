@@ -242,3 +242,86 @@ def test_collect_no_vrfs(tmp_path, monkeypatch) -> None:
 
     assert not result.errors
     assert not list((tmp_path / "r1").glob("show_ip_route_vrf_*"))
+
+
+# ROUTE_PRESENT edited to the EIGRP route of iosxe_eigrp_metric_weights,
+# whose metric matches its show ip route.
+ROUTE_EIGRP = """\
+Routing entry for 10.255.0.2/32
+  Known via "eigrp 1", distance 90, metric 133376, type internal
+  Redistributing via eigrp 1
+  Last update from 10.0.12.2 on GigabitEthernet2, 00:00:08 ago
+  Routing Descriptor Blocks:
+  * 10.0.12.2, from 10.0.12.2, 00:00:08 ago, via GigabitEthernet2
+      Route metric is 133376, traffic share count is 1"""
+
+# Two paths, in the layout of IOS-XE output with repair paths: only the
+# first block is starred, and a repair path is not a next hop.
+ROUTE_ECMP = """\
+Routing entry for 10.255.0.2/32
+  Known via "ospf 1", distance 110, metric 3, type intra area
+  Last update from 10.0.21.2 on GigabitEthernet3, 00:00:14 ago
+  Routing Descriptor Blocks:
+  * 10.0.21.2, from 10.255.0.2, 00:00:14 ago, via GigabitEthernet3
+      Route metric is 3, traffic share count is 1
+      Repair Path: 10.0.31.2, via GigabitEthernet4
+    10.0.12.2, from 10.255.0.2, 00:00:14 ago, via GigabitEthernet2
+      Route metric is 3, traffic share count is 1"""
+
+# A static route leaked from VRF red.
+ROUTE_LEAKED = """\
+Routing entry for 10.255.0.2/32
+  Known via "static", distance 1, metric 0
+  Routing Descriptor Blocks:
+  * 10.0.12.2 (red)
+      Route metric is 0, traffic share count is 1"""
+
+ROUTE_CONNECTED = """\
+Routing entry for 10.255.0.2/32
+  Known via "connected", distance 0, metric 0 (connected, via interface)
+  Routing Descriptor Blocks:
+  * directly connected, via Loopback0
+      Route metric is 0, traffic share count is 1"""
+
+ROUTE_COMMAND = "show ip route 10.255.0.2 255.255.255.255"
+
+
+@pytest.mark.parametrize(
+    "output, next_hops, metric",
+    [
+        (ROUTE_EIGRP, ["10.0.12.2"], 133376),
+        (ROUTE_EIGRP, ["10.0.12.2"], None),
+        (ROUTE_ECMP, ["10.0.12.2", "10.0.21.2"], 3),
+        (ROUTE_LEAKED, ["10.0.12.2"], 0),
+        (ROUTE_CONNECTED, [], 0),
+    ],
+)
+def test_validate_route_next_hops(monkeypatch, output, next_hops, metric) -> None:
+    node = _node({ROUTE_COMMAND: output}, monkeypatch)
+    result = validate.check_route_next_hops(
+        node, "default", "10.255.0.2/32", next_hops, metric
+    )
+    assert result.passed, result.detail
+
+
+@pytest.mark.parametrize(
+    "next_hops, metric",
+    [(["10.0.21.2"], None), (["10.0.12.2"], 130816)],
+)
+def test_validate_route_next_hops_mismatch(monkeypatch, next_hops, metric) -> None:
+    node = _node({ROUTE_COMMAND: ROUTE_EIGRP}, monkeypatch)
+    result = validate.check_route_next_hops(
+        node, "default", "10.255.0.2/32", next_hops, metric
+    )
+    assert not result.passed
+    assert result.detail == "10.255.0.2/32: via ['10.0.12.2'], metric 133376"
+
+
+def test_validate_route_next_hops_no_route(monkeypatch) -> None:
+    command = "show ip route vrf tenant 10.9.9.0 255.255.255.0"
+    node = _node({command: "\n% Subnet not in table"}, monkeypatch)
+    result = validate.check_route_next_hops(
+        node, "tenant", "10.9.9.0/24", ["10.0.12.2"], None
+    )
+    assert not result.passed
+    assert result.detail == "10.9.9.0/24: no route"
