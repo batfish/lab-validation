@@ -1795,6 +1795,69 @@ def check_bgp_route_attributes(node: NodeInfo, spec: dict[str, Any]) -> CheckRes
 
 
 # ---------------------------------------------------------------------------
+# Command output
+# ---------------------------------------------------------------------------
+
+
+# How much of a command's output a failed command_output check quotes.
+COMMAND_OUTPUT_DETAIL_CHARS = 500
+
+
+def check_command_output(node: NodeInfo, spec: dict[str, Any]) -> CheckResult:
+    """Check what a command prints, on any vendor.
+
+    Spec keys: command, matches (regular expressions that must each be found
+    in the output), and optionally excludes (ones that must not be found).
+    ^ and $ match at each line. matches must not be empty, so that a command
+    the device rejects does not pass for lack of an excluded expression.
+    """
+    check = "command_output"
+
+    def failed(detail: str) -> CheckResult:
+        return CheckResult(check, node.name, False, detail)
+
+    known = {"type", "node", "description", "command", "matches", "excludes"}
+    unknown = sorted(spec.keys() - known)
+    if unknown:
+        return failed(f"unknown keys {unknown}")
+    command = spec.get("command")
+    if not isinstance(command, str) or not command.strip():
+        return failed("command must be a non-empty string")
+    matches = spec.get("matches")
+    excludes = spec.get("excludes", [])
+    # A string is rejected here: iterating over one would search for each of
+    # its characters.
+    if not isinstance(matches, list) or not matches or not _all_expressions(matches):
+        return failed("matches must be a non-empty list of regular expressions")
+    if not isinstance(excludes, list) or not _all_expressions(excludes):
+        return failed("excludes must be a list of regular expressions")
+    patterns: dict[str, re.Pattern[str]] = {}
+    for expression in matches + excludes:
+        try:
+            patterns[expression] = re.compile(expression, re.MULTILINE)
+        except re.error as e:
+            return failed(f"invalid expression {expression!r}: {e}")
+
+    try:
+        output = run_command(node, command)
+    except Exception as e:
+        return failed(f"command failed: {e}")
+    problems = [
+        f"not found: {m!r}" for m in matches if not patterns[m].search(output)
+    ] + [f"excluded but found: {x!r}" for x in excludes if patterns[x].search(output)]
+    if problems:
+        return failed(
+            f"{command}: {'; '.join(problems)}; output:\n"
+            f"{output[:COMMAND_OUTPUT_DETAIL_CHARS]}"
+        )
+    return CheckResult(check, node.name, True, f"{command}: as expected")
+
+
+def _all_expressions(values: list[Any]) -> bool:
+    return all(isinstance(v, str) and v for v in values)
+
+
+# ---------------------------------------------------------------------------
 # Dispatch
 # ---------------------------------------------------------------------------
 
@@ -1919,6 +1982,7 @@ CHECK_FUNCTIONS = {
         node, spec["neighbor"]
     ),
     "bgp_route_attributes": check_bgp_route_attributes,
+    "command_output": check_command_output,
     "route_next_hops": lambda node, spec: check_route_next_hops(
         node, spec["table"], spec["prefix"], spec["next_hops"], spec.get("metric")
     ),

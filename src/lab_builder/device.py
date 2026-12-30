@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import codecs
 import logging
+import re
 import time
 from collections.abc import Buffer
 from pathlib import Path
@@ -83,14 +84,35 @@ def _connect_once(node: NodeInfo, timeout: int, encoding: str) -> ConnectHandler
     )
 
 
+# What a terminal can put into the echo of a command where it wraps it.
+WRAP = r"[ \r\n\x08]*"
+
+
 def run_command(node: NodeInfo, command: str, timeout: int = 60) -> str:
-    """Run a single command on a node and return the output."""
+    """Run a single command on a node and return the output.
+
+    netmiko recognizes a command's echo only when it is unbroken, and a
+    terminal breaks a long one: FortiOS wraps at 80 columns.
+    """
+    echo = WRAP.join(re.escape(c) for c in "".join(command.split()))
     conn = connect(node)
     try:
-        output: str = conn.send_command(command, read_timeout=timeout)
-        return output
+        prompt = re.escape(conn.find_prompt())
+        output: str = conn.send_command(
+            command,
+            # A prompt ends the output only after the echo, so that one left
+            # from before the command does not.
+            expect_string=rf"{echo}[^\n]*\n[\s\S]*?{prompt}",
+            read_timeout=timeout,
+            cmd_verify=False,
+            strip_command=False,
+        )
     finally:
         conn.disconnect()
+    # The expect_string matched, so the echo is there.
+    echo_line = re.search(rf"{echo}[^\n]*\n?", output)
+    assert echo_line is not None
+    return output[echo_line.end() :].replace("\x08", "")
 
 
 # Seconds to wait for a FortiGate to accept logins again after a command
