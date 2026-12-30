@@ -435,3 +435,25 @@ topology:
         {"hostname": "fw", "interfaceName": "outside"},
         {"hostname": "fw", "interfaceName": "GigabitEthernet0/1"},
     ]
+
+
+def test_build_snapshot_names_sros_config_after_node(
+    tmp_path: Path, sros_node: NodeInfo
+) -> None:
+    # An SR OS config without `system name` names no host, so Batfish takes the
+    # node's name from the file: it must be <node>.cfg.
+    collected = tmp_path / "collected"
+    node_dir = collected / sros_node.name
+    node_dir.mkdir(parents=True)
+    config_name = command_to_filename(sros_node.profile.config_command)
+    (node_dir / config_name).write_text("configure {\n}\n")
+    (node_dir / "show_version.txt").write_text("TiMOS-B-26.3.R1")
+
+    snapshot = build_snapshot("lab", [sros_node], collected, tmp_path / "snapshots")
+
+    config_dir = snapshot / "configs" / sros_node.name
+    assert [p.name for p in config_dir.iterdir()] == [f"{sros_node.name}.cfg"]
+    assert (config_dir / f"{sros_node.name}.cfg").read_text() == "configure {\n}\n"
+    assert [p.name for p in (snapshot / "show" / sros_node.name).iterdir()] == [
+        "show_version.txt"
+    ]
