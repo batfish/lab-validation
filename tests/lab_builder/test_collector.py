@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
+import yaml
 from netmiko.channel import SSHChannel
 
 import lab_builder.__main__ as cli
 import lab_builder.collector as collector
 import lab_builder.device as device
-from lab_builder.collector import collect_all, collect_node
+from lab_builder.collector import collect_all, collect_node, load_extra_commands
 from lab_builder.config import (
+    CISCO_ASAV,
     CISCO_XRV,
+    FORTIGATE,
     NOKIA_SRSIM,
     VJUNOS_ROUTER,
     VendorProfile,
@@ -632,3 +636,172 @@ def test_collect_keeps_the_bytes_the_device_sent(
     out = capsys.readouterr().out
     assert (f"{filename} is not valid UTF-8" in out) == not_utf8
     assert f"{int(not_utf8)} files not valid UTF-8" in out
+
+
+def _run_cli(monkeypatch, subcommand: str, tmp_path, nodes, checks: dict) -> int:
+    """Run collect or recollect beside a checks.yaml. Returns the exit code.
+
+    recollect takes the first node.
+    """
+    (tmp_path / "checks.yaml").write_text(yaml.safe_dump(checks))
+    monkeypatch.setattr(cli.clab, "inspect", lambda t: nodes)
+    node_args = [nodes[0].name] if subcommand == "recollect" else []
+    argv = ["lab_builder", subcommand, str(tmp_path / "topology.clab.yml")]
+    argv += [*node_args, "--output-dir", str(tmp_path / "out")]
+    monkeypatch.setattr("sys.argv", argv)
+    try:
+        cli.main()
+    except SystemExit as e:
+        assert isinstance(e.code, int)
+        return e.code
+    return 0
+
+
+def _named(name: str, profile: VendorProfile) -> NodeInfo:
+    return NodeInfo(name=name, kind="x", profile=profile, management_ip="1.2.3.4")
+
+
+@pytest.mark.parametrize("subcommand", ["collect", "recollect"])
+def test_cli_collects_the_commands_a_lab_names(
+    tmp_path, monkeypatch, subcommand
+) -> None:
+    sent: list[str] = []
+
+    def _answer(command: str) -> str:
+        sent.append(command)
+        return "text"
+
+    _fake_connect(monkeypatch, _answer)
+    profile = _text_profile("show version")
+    nodes = [_named("r1", profile), _named("r2", profile)]
+    command = "show ip bgp neighbors 10.0.12.2"
+    checks = {
+        "collect": [
+            {"node": "r1", "command": command},
+            {"node": "r2", "command": "show r2"},
+        ]
+    }
+
+    assert _run_cli(monkeypatch, subcommand, tmp_path, nodes, checks) == 0
+
+    path = tmp_path / "out" / "r1" / "show_ip_bgp_neighbors_10.0.12.2.txt"
+    assert path.read_text() == "text"
+    r2 = [] if subcommand == "recollect" else ["show version", "show r2"]
+    assert sent == ["show version", command, *r2]
+
+
+@pytest.mark.parametrize("subcommand", ["collect", "recollect"])
+@pytest.mark.parametrize(
+    "entries, node, command",
+    [
+        ([("r9", "show clock")], "r9", "show clock"),
+        ([("r1", "show version")], "r1", "show version"),
+        ([("r1", "show a b"), ("r1", "show a/b")], "r1", "show a/b"),
+        ([("r1", "show clock"), ("r1", "show clock")], "r1", "show clock"),
+        # An error on another node also stops recollect of r1.
+        ([("r2", "show version")], "r2", "show version"),
+    ],
+)
+def test_cli_rejects_a_bad_entry_before_collecting(
+    tmp_path, monkeypatch, capsys, subcommand, entries, node, command
+) -> None:
+    opened = _canned(monkeypatch, {})
+    profile = _text_profile("show version")
+    nodes = [_named("r1", profile), _named("r2", profile)]
+    checks = {"collect": [{"node": n, "command": c} for n, c in entries]}
+
+    assert _run_cli(monkeypatch, subcommand, tmp_path, nodes, checks) == 1
+
+    out = capsys.readouterr().out
+    assert f"{node}: {command}: " in out
+    assert opened == []
+
+
+def test_a_name_taken_by_a_dynamic_group_is_an_error(tmp_path, monkeypatch) -> None:
+    command = 'info json /state service vprn "RED" route-table'
+    sent: list[str] = []
+
+    def _answer(sent_command: str) -> str:
+        sent.append(sent_command)
+        if sent_command.endswith("oper-service-id"):
+            return _VPRN_DISCOVERY_JSON
+        return "{}"
+
+    _fake_connect(monkeypatch, _answer)
+
+    result = collect_node(_sros_node(), tmp_path, [command])
+
+    assert result.errors == [
+        f"{command}: {command_to_filename(command)} is already taken on r1"
+    ]
+    assert sent.count(command) == 1
+
+
+@pytest.mark.parametrize("multi_vdom", [False, True])
+def test_collect_fortios_runs_extra_commands_at_the_top_level(
+    tmp_path, monkeypatch, multi_vdom
+) -> None:
+    conn = _FortiosConnection(multi_vdom=multi_vdom)
+    monkeypatch.setattr(collector, "connect", lambda node, **kwargs: conn)
+
+    result = collect_node(_fortios_node(), tmp_path, ["get system arp"])
+
+    assert result.errors == []
+    assert (tmp_path / "fgt" / "get_system_arp.txt").read_text() == (
+        "get system arp in top"
+    )
+    assert conn.calls[-1] == ("get system arp", ())
+
+
+def test_load_extra_commands_adds_packet_checks(tmp_path) -> None:
+    packet = {
+        "type": "packet_tracer",
+        "node": "asa",
+        "interface": "outside",
+        "protocol": "tcp",
+        "source": "10.0.0.1",
+        "source_port": 1234,
+        "destination": "10.0.1.1",
+        "destination_port": 80,
+    }
+    lookup = {
+        "type": "policy_lookup",
+        "node": "fgt",
+        "interface": "port2",
+        "protocol": "tcp",
+        "source": "10.0.0.1",
+        "source_port": 1234,
+        "destination": "10.0.1.1",
+        "destination_port": 80,
+    }
+    checks = [
+        packet,
+        {**packet, "action": "drop"},
+        lookup,
+        # validate reports these as not implemented.
+        {**packet, "node": "fgt"},
+        {**lookup, "node": "asa"},
+        {**packet, "node": "absent"},
+    ]
+    (tmp_path / "checks.yaml").write_text(yaml.safe_dump({"checks": checks}))
+    nodes = [_named("asa", CISCO_ASAV), _named("fgt", FORTIGATE)]
+
+    assert load_extra_commands(tmp_path / "topology.clab.yml", nodes) == {
+        "asa": ["packet-tracer input outside tcp 10.0.0.1 1234 10.0.1.1 80"],
+        "fgt": ["diagnose firewall iprope lookup 10.0.0.1 1234 10.0.1.1 80 tcp port2"],
+    }
+
+
+def test_load_extra_commands_of_a_merged_asa_lab() -> None:
+    source = Path(__file__).parents[2] / "snapshots/asa_access_group_global/source"
+    nodes = [_named("asa1", CISCO_ASAV)]
+
+    commands = load_extra_commands(source / "topology.clab.yml", nodes)
+
+    filenames = {command_to_filename(c) for c in commands["asa1"]}
+    assert len(filenames) == 5
+    assert all(f.startswith("packet-tracer_input_") for f in filenames)
+
+
+def test_load_extra_commands_without_checks_file(tmp_path) -> None:
+    assert load_extra_commands(tmp_path / "topology.clab.yml", []) == {}

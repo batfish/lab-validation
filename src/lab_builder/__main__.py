@@ -7,10 +7,14 @@ import sys
 from pathlib import Path
 
 from lab_builder import containerlab as clab
-from lab_builder.collector import collect_all, collect_node
+from lab_builder.collector import (
+    collect_all,
+    collect_node,
+    load_extra_commands,
+)
 from lab_builder.device import push_config as device_push_config, wait_for_ssh
 from lab_builder.health import wait_for_convergence
-from lab_builder.models import HealthStatus
+from lab_builder.models import HealthStatus, NodeInfo
 from lab_builder.snapshot import build_snapshot
 from lab_builder.validate import load_checks, run_checks
 
@@ -86,10 +90,20 @@ def cmd_health_check(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def _extra_commands(topology: str, nodes: list[NodeInfo]) -> dict[str, list[str]]:
+    """load_extra_commands, exiting on a bad entry."""
+    try:
+        return load_extra_commands(Path(topology), nodes)
+    except ValueError as e:
+        print(f"Error in the collect list of checks.yaml:\n{e}")
+        sys.exit(1)
+
+
 def cmd_collect(args: argparse.Namespace) -> None:
     nodes = clab.inspect(args.topology)
     output_dir = Path(args.output_dir)
-    results = collect_all(nodes, output_dir)
+    extra = _extra_commands(args.topology, nodes)
+    results = collect_all(nodes, output_dir, extra)
     if any(r.errors for r in results):
         sys.exit(1)
 
@@ -102,7 +116,8 @@ def cmd_recollect(args: argparse.Namespace) -> None:
         names = [n.name for n in nodes]
         print(f"Error: node '{args.node}' not found. Available: {names}")
         sys.exit(1)
-    if collect_node(matches[0], output_dir).errors:
+    extra = _extra_commands(args.topology, nodes).get(args.node, [])
+    if collect_node(matches[0], output_dir, extra).errors:
         sys.exit(1)
 
 

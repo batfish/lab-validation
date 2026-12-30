@@ -1279,6 +1279,15 @@ def _sros_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
 FORTIOS_POLICY_LOOKUP_RE = re.compile(r"matches policy id: (\d+)")
 
 
+def fortios_policy_lookup_command(spec: dict[str, Any]) -> str:
+    """The command a policy_lookup check runs."""
+    return (
+        f"diagnose firewall iprope lookup {spec['source']} {spec['source_port']} "
+        f"{spec['destination']} {spec['destination_port']} {spec['protocol']} "
+        f"{spec['interface']}"
+    )
+
+
 def _fortios_check_policy_lookup(node: NodeInfo, spec: dict[str, Any]) -> CheckResult:
     """Ask FortiOS which firewall policy a packet matches and check the answer.
 
@@ -1293,11 +1302,7 @@ def _fortios_check_policy_lookup(node: NodeInfo, spec: dict[str, Any]) -> CheckR
     expected policy id, 0 for the implicit deny).
     """
     check = "policy_lookup"
-    command = (
-        f"diagnose firewall iprope lookup {spec['source']} {spec['source_port']} "
-        f"{spec['destination']} {spec['destination_port']} {spec['protocol']} "
-        f"{spec['interface']}"
-    )
+    command = fortios_policy_lookup_command(spec)
     try:
         output = run_command(node, command)
     except Exception as e:
@@ -1499,6 +1504,20 @@ def parse_asa_packet_tracer(output: str) -> tuple[str, list[AsaPacketTracerPhase
     return action, phases
 
 
+def asa_packet_tracer_command(spec: dict[str, Any]) -> str:
+    """The command a packet_tracer check runs."""
+    if spec["protocol"] == "icmp":
+        return (
+            f"packet-tracer input {spec['interface']} icmp {spec['source']} "
+            f"{spec['icmp_type']} {spec['icmp_code']} {spec['destination']}"
+        )
+    return (
+        f"packet-tracer input {spec['interface']} {spec['protocol']} "
+        f"{spec['source']} {spec['source_port']} "
+        f"{spec['destination']} {spec['destination_port']}"
+    )
+
+
 def _asa_check_packet_tracer(node: NodeInfo, spec: dict[str, Any]) -> CheckResult:
     """Run ASA packet-tracer for one packet and check the device's verdict.
 
@@ -1510,17 +1529,7 @@ def _asa_check_packet_tracer(node: NodeInfo, spec: dict[str, Any]) -> CheckResul
     takes between the source and the destination.
     """
     check = "packet_tracer"
-    if spec["protocol"] == "icmp":
-        command = (
-            f"packet-tracer input {spec['interface']} icmp {spec['source']} "
-            f"{spec['icmp_type']} {spec['icmp_code']} {spec['destination']}"
-        )
-    else:
-        command = (
-            f"packet-tracer input {spec['interface']} {spec['protocol']} "
-            f"{spec['source']} {spec['source_port']} "
-            f"{spec['destination']} {spec['destination_port']}"
-        )
+    command = asa_packet_tracer_command(spec)
     try:
         output = run_command(node, command)
     except Exception as e:
