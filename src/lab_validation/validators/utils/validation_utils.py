@@ -5,6 +5,8 @@ from typing import (
     TypeVar,
 )
 
+from lab_validation.validators.vendor_validator import ValidationError
+
 T = TypeVar("T")
 S = TypeVar("S")
 CostItem = tuple[str, float]
@@ -85,13 +87,41 @@ def match_pairs(
 
 def matched_pairs_to_failures(
     matched_pairs: Sequence[tuple[Any, Any, Any]],
+    batfish_is_left: bool = False,
 ) -> dict[str, str]:
+    """Returns one failure for each pair that differs or has only one side.
+
+    The device's element is on the left unless batfish_is_left.
+    """
     failures: dict[str, str] = {}
     for left, right, cost in matched_pairs:
-        if left is None:
-            failures[f"Right_element: {right}"] = "No_match_found_on_the_left"
-        elif right is None:
-            failures[f"Left_element: {left}"] = "No_match_found_on_the_right"
+        device, batfish = (right, left) if batfish_is_left else (left, right)
+        if device is None:
+            failures[f"Batfish only: {batfish}"] = ""
+        elif batfish is None:
+            failures[f"Device only: {device}"] = ""
         elif cost:
-            failures[f"Left_element: {left}"] = f"Right_element: {right} (cost {cost})"
+            differs = ", ".join(name for name, _ in cost)
+            failures[f"Device: {device}"] = f"Batfish: {batfish}\ndiffers: {differs}"
     return failures
+
+
+def check_failures(failures: dict[Any, Any]) -> None:
+    """Raises ValidationError listing every failure, if there are any.
+
+    pytest shortens the rendering of a failed assert, but prints an exception's
+    message in full.
+    """
+    if not failures:
+        return
+    lines: list[str] = []
+    for key, detail in failures.items():
+        lines.append(str(key))
+        if isinstance(detail, dict):
+            details = [f"{k}: {v}" for k, v in detail.items()]
+        elif isinstance(detail, list):
+            details = [str(d) for d in detail]
+        else:
+            details = str(detail).splitlines()
+        lines.extend(f"    {d}" for d in details)
+    raise ValidationError("\n".join(lines))

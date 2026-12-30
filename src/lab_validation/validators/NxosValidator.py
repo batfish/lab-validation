@@ -164,7 +164,7 @@ class NxosValidator(VendorValidator):
             validate_routes,
             NxosValidator._diff_routes_cost,
         )
-        return matched_pairs_to_failures(matched_routes)
+        return matched_pairs_to_failures(matched_routes, batfish_is_left=True)
 
     @staticmethod
     def _diff_routes_cost(
@@ -217,7 +217,7 @@ class NxosValidator(VendorValidator):
             validate_routes,
             NxosValidator._diff_bgp_routes_cost,
         )
-        return matched_pairs_to_failures(matched_routes)
+        return matched_pairs_to_failures(matched_routes, batfish_is_left=True)
 
     @staticmethod
     def _diff_bgp_routes_cost(

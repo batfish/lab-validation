@@ -594,7 +594,7 @@ def test_validate_bgp_rib_routes_distinct_ecmp_path_is_missing() -> None:
     """An ECMP path unlike any matched one still needs a Batfish path."""
     paths = [_ecmp_path(is_active=True), _ecmp_path(next_hop_ip="3.3.3.3")]
     failures = AristaValidator._validate_bgp_rib_routes(paths, [_bf_path("2.2.2.2")])
-    assert list(failures.values()) == ["No_match_found_on_the_right"]
+    assert [k.split(":")[0] for k in failures] == ["Device only"]
 
 
 def test_validate_bgp_rib_routes_ecmp_group_not_in_use() -> None:
@@ -615,7 +615,7 @@ def test_validate_bgp_rib_routes_ecmp_path_of_active_head() -> None:
         _ecmp_path(next_hop_ip="3.3.3.3"),
     ]
     failures = AristaValidator._validate_bgp_rib_routes(paths, [_bf_path("2.2.2.2")])
-    assert list(failures.values()) == ["No_match_found_on_the_right"]
+    assert [k.split(":")[0] for k in failures] == ["Device only"]
 
 
 def test_validate_bgp_rib_routes_local() -> None:

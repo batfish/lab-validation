@@ -1,15 +1,18 @@
 import math
 from typing import Any
 
+import pytest
 from pybatfish.datamodel import NextHopInterface, NextHopIp
 
 from lab_validation.parsers.ios.models.routes import IosIpRoute
 from lab_validation.validators.batfish_models.routes import MainRibRoute
 from lab_validation.validators.IosValidator import IosValidator
 from lab_validation.validators.utils.validation_utils import (
+    check_failures,
     match_pairs,
     matched_pairs_to_failures,
 )
+from lab_validation.validators.vendor_validator import ValidationError
 
 
 def test_match_pairs_same_count() -> None:
@@ -229,10 +232,56 @@ def test_matched_routes_to_failures() -> None:
 
     failures = matched_pairs_to_failures(matched_routes)
     assert failures == {
-        f"Left_element: {ios_route1}": f"Right_element: {batfish_route1} (cost {[('next_hop_ip', 1.0)]})",
-        f"Left_element: {ios_route2}": "No_match_found_on_the_right",
-        f"Right_element: {batfish_route2}": "No_match_found_on_the_left",
+        f"Device: {ios_route1}": f"Batfish: {batfish_route1}\ndiffers: next_hop_ip",
+        f"Device only: {ios_route2}": "",
+        f"Batfish only: {batfish_route2}": "",
     }
+
+
+def test_matched_pairs_to_failures_batfish_is_left() -> None:
+    matched = [
+        ("bf1", "dev1", [("metric", 1.0), ("admin", 2.0)]),
+        ("bf2", None, [("unmatched", math.inf)]),
+        (None, "dev3", [("unmatched", math.inf)]),
+    ]
+    assert matched_pairs_to_failures(matched, batfish_is_left=True) == {
+        "Device: dev1": "Batfish: bf1\ndiffers: metric, admin",
+        "Batfish only: bf2": "",
+        "Device only: dev3": "",
+    }
+
+
+def test_check_failures_passes_without_failures() -> None:
+    check_failures({})
+
+
+def test_check_failures_puts_every_failure_in_the_message() -> None:
+    long_route = "x" * 1000
+    failures: dict[object, object] = {
+        "Device: dev1": "Batfish: bf1\ndiffers: admin",
+        f"Device only: {long_route}": "",
+        ("rd", "prefix"): "Batfish is missing the route",
+        "Ethernet1": {"mtu": "device 1500, batfish 9000", "speed": "differs"},
+        "ACL": ["first", "second"],
+    }
+    with pytest.raises(ValidationError) as e:
+        check_failures(failures)
+    assert str(e.value) == "\n".join(
+        [
+            "Device: dev1",
+            "    Batfish: bf1",
+            "    differs: admin",
+            f"Device only: {long_route}",
+            "('rd', 'prefix')",
+            "    Batfish is missing the route",
+            "Ethernet1",
+            "    mtu: device 1500, batfish 9000",
+            "    speed: differs",
+            "ACL",
+            "    first",
+            "    second",
+        ]
+    )
 
 
 def test_match_pairs_perfectly_match_right() -> None:

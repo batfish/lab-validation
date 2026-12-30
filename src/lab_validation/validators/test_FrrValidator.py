@@ -185,7 +185,7 @@ def test_validate_bgp_rib_routes_as_path_mismatch(tmp_path: Path) -> None:
 def test_validate_bgp_rib_routes_missing_in_batfish(tmp_path: Path) -> None:
     routes = _batfish_bgp_routes("64500 64500")[:1]
     failures = _bgp_validator(tmp_path).validate_bgp_rib_routes(routes)
-    assert list(failures.values()) == ["No_match_found_on_the_right"]
+    assert [k.split(":")[0] for k in failures] == ["Device only"]
 
 
 def test_validate_bgp_rib_routes_not_collected(tmp_path: Path) -> None:
