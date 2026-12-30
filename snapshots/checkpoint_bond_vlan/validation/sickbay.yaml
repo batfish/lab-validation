@@ -9,4 +9,8 @@ entries:
       reason: Checkpoint not implemented
   - test_name: test_connectivity_matrix
     skip:
-      reason: Checkpoint not implemented
+      reason: >-
+        The firewall's policy is not applied to it:
+        https://github.com/batfish/lab-validation/issues/678
+    failures:
+      - "10.12.2.1 -> 172.16.0.3 (icmp)"

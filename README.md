@@ -66,6 +66,38 @@ Each lab in `snapshots/` contains:
 - **show/**: Captured device show command outputs
 - **validation/**: Expected failure definitions (sickbay.yaml)
 
+### Connectivity Matrix
+
+A lab can list in `show/connectivity.yaml` what the devices did with given
+flows. `test_connectivity_matrix` compares each entry with Batfish's
+traceroute from `src_location`, or from `src_hostname` if there is none.
+`disposition` is `success`, `failure`, or a Batfish disposition in lower
+case, such as `denied_in`.
+
+`direction` says which packets the device's answer covers:
+
+- `round_trip` (the default): the flow and its replies, as in ping or a TCP
+  connect. Batfish's return trace is compared, or the forward trace if there
+  is no return trace.
+- `forward`: only the flow, as in Cisco ASA packet-tracer.
+
+A flow has `dst_ip`, optionally `src_ip`, and either `application` or
+`headers`, which takes `HeaderConstraints` fields. This entry records
+`packet-tracer input outside tcp 10.255.1.1 40000 10.255.2.1 179` ending in
+`Action: drop`:
+
+```yaml
+entries:
+  - src_hostname: asa1
+    src_location: "@enter(asa1[outside])"
+    direction: forward
+    disposition: failure
+    flow:
+      src_ip: 10.255.1.1
+      dst_ip: 10.255.2.1
+      headers: { ipProtocols: [tcp], srcPorts: "40000", dstPorts: "179" }
+```
+
 ## How It Works
 
 The validation process implements the methodology described in the Intentionet blog post:

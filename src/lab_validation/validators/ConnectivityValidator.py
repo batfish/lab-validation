@@ -15,8 +15,8 @@ from lab_validation.parsers.vendor_agnostic.models.connectivity import Connectiv
 from lab_validation.validators.models.connectivity import (
     Connectivity as ConnectivityMatrix_Connectivity,
     ConnectivityMatrix,
+    Direction,
     Disposition,
-    Flow,
 )
 
 DISPOSITION_SUCCESS = ["ACCEPTED", "DELIVERED_TO_SUBNET", "EXITS_NETWORK"]
@@ -127,51 +127,50 @@ def bf_disposition_converter(bf_reverse_disposition: str) -> bool:
 
 def validate_connectivity_matrix(
     bf: Session, snapshot: str, matrix: ConnectivityMatrix
-) -> dict[Flow, str]:
-    # Keep track of all differences found:
-    differences: dict[Flow, str] = {}
-    for conn_entry in matrix:
-        tr_output = (
+) -> list[str]:
+    """Returns a description of each entry whose disposition Batfish contradicts."""
+    mismatches = []
+    for entry in matrix:
+        disposition = get_bf_disposition(bf, snapshot, entry)
+        if not matches_disposition(entry.disposition, disposition):
+            mismatches.append(
+                f"{entry.get_start_location()}: {entry.flow}, "
+                f"{entry.direction.value}: device {entry.disposition.value}, "
+                f"Batfish {disposition}"
+            )
+    return mismatches
+
+
+def get_bf_disposition(
+    bf: Session, snapshot: str, entry: ConnectivityMatrix_Connectivity
+) -> str:
+    """Batfish's disposition for the packets the entry's direction covers.
+
+    For a round trip, this is that of the return trace, or of the forward trace
+    if no return trace exists.
+    """
+    # Note: ECMP(multiple traces) are not being checked for now, will add support later when required
+    start_location = entry.get_start_location()
+    headers = entry.flow.header_constraints()
+    if entry.direction == Direction.FORWARD:
+        frame = (
+            bf.q.traceroute(startLocation=start_location, headers=headers)  # type: ignore
+            .answer(snapshot=snapshot)
+            .frame()
+        )
+        traces = frame.Traces[0]
+    else:
+        frame = (
             bf.q.bidirectionalTraceroute(  # type: ignore
-                startLocation=conn_entry.get_start_location(),
-                headers=HeaderConstraints(
-                    srcIps=conn_entry.flow.src_ip,
-                    dstIps=conn_entry.flow.dst_ip,
-                    applications=conn_entry.flow.application,
-                ),
+                startLocation=start_location, headers=headers
             )
             .answer(snapshot=snapshot)
             .frame()
         )
-
-        # Note: ECMP(multiple traces) are not being checked for now, will add support later when required
-        # Check reverse trace is successful
-        if len(tr_output.Reverse_Traces[0]) != 0:
-            get_traceroute_diff(
-                conn_entry, tr_output.Reverse_Traces[0][0].disposition, differences
-            )
-        # Check forward trace is successful
-        elif len(tr_output.Forward_Traces[0]) != 0:
-            get_traceroute_diff(
-                conn_entry, tr_output.Forward_Traces[0][0].disposition, differences
-            )
-        else:
-            raise ValueError("Batfish traceroute failed")
-
-    return differences
-
-
-def get_traceroute_diff(
-    real_entry: ConnectivityMatrix_Connectivity,
-    bf_disposition_raw: str,
-    differences: dict[Flow, str],
-) -> None:
-    """Get traceroute diff"""
-    traceroute_match = matches_disposition(real_entry.disposition, bf_disposition_raw)
-    if traceroute_match is False:
-        differences[real_entry.flow] = (
-            f"Real: {real_entry.disposition.value}, Batfish: {bf_disposition_raw}"
-        )
+        traces = frame.Reverse_Traces[0] or frame.Forward_Traces[0]
+    if len(traces) == 0:
+        raise ValueError("Batfish traceroute failed")
+    return str(traces[0].disposition)
 
 
 def matches_disposition(real_disposition: Disposition, bf_disposition_raw: str) -> bool:

@@ -5,6 +5,7 @@ from pathlib import Path
 import yaml
 
 from lab_validation.validators import Vendor
+from lab_validation.validators.models.connectivity import ConnectivityMatrix
 
 from .sickbay import Sickbay
 
@@ -48,6 +49,10 @@ def get_sickbay(lab_name: str) -> Sickbay:
     return Sickbay(entries=[])
 
 
-def get_connectivity_matrix(lab_name: str):  # -> Optional[ConnectivityMatrix]:
-    # TODO: Implement connectivity matrix when needed
-    return None
+def get_connectivity_matrix(lab_name: str) -> ConnectivityMatrix | None:
+    """Returns the lab's connectivity matrix, or None if it has none."""
+    path = snapshot_path(lab_name) / SHOW_DATA_PATH / CONNECTIVITY_MATRIX_FILE
+    if not path.is_file():
+        return None
+    with open(path) as f:
+        return ConnectivityMatrix.from_dict(yaml.safe_load(f))
