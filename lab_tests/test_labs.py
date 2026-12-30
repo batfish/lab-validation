@@ -697,7 +697,7 @@ def test_filter_matches(
                 f"Batfish {row.Action} (line: {row.Line_Content})"
             )
     if mismatches:
-        raise ValidationError("\n".join(mismatches))
+        raise ValidationError("\n".join(mismatches), mismatches)
 
 
 @pytest.fixture(scope="module")
