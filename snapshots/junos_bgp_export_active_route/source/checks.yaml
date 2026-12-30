@@ -1,0 +1,46 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.1.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.2.1
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.3.1
+  - type: route_next_hops
+    description: "the BGP path from s1 is the only and active route"
+    node: r1
+    table: inet.0
+    prefix: 192.0.2.128/26
+    next_hops: [10.0.1.1]
+  - type: route_next_hops
+    description: "advertise-inactive peer: r1 sends one route, the active static one"
+    node: s2
+    table: default
+    prefix: 192.0.2.0/26
+    next_hops: [10.0.2.0]
+  - type: route_next_hops
+    description: "advertise-inactive peer: r1 sends the inactive BGP route"
+    node: s2
+    table: default
+    prefix: 192.0.2.64/26
+    next_hops: [10.0.2.0]
+  - type: route_next_hops
+    description: "advertise-inactive peer: control, active BGP route"
+    node: s2
+    table: default
+    prefix: 192.0.2.128/26
+    next_hops: [10.0.2.0]
+  - type: route_next_hops
+    description: "plain peer: r1 sends the active static route"
+    node: s3
+    table: default
+    prefix: 192.0.2.0/26
+    next_hops: [10.0.3.0]
+  - type: route_next_hops
+    description: "plain peer: control, active BGP route"
+    node: s3
+    table: default
+    prefix: 192.0.2.128/26
+    next_hops: [10.0.3.0]
