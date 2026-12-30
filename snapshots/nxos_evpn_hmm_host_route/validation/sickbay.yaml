@@ -1,0 +1,24 @@
+entries:
+  # nx1 learns h1 (10.10.10.11) by ARP on its anycast-gateway SVI Vlan10 and
+  # installs an HMM route for it (show/nx1/show_ip_route_vrf_all.txt). Batfish
+  # computes the same HmmRoute, and nx1's main RIB matches. NX-OS also
+  # advertises the host as an EVPN Type 2 (MAC/IP) route with the L3 VNI
+  # 50999 (show/nx1/show_bgp_l2vpn_evpn.txt), and nx2 installs
+  # 10.10.10.11/32 in VRF TENANT as an iBGP route via 1.1.1.1 over VXLAN
+  # (show/nx2/show_ip_route_vrf_all.txt, show/nx2/show_ip_bgp_vrf_all.txt).
+  # Batfish originates no Type 2 route for an HMM host, so nx2's BGP RIB and
+  # main RIB lack the route.
+  - hostname: nx2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10787
+  - hostname: nx2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10787
+  # Each VTEP lists the other's EVPN Type 3 (IMET) route for VNI 10010 also
+  # under its own VNI's RD (<router-id>:32777), which Batfish does not.
+  - hostname: nx1|nx2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/156
