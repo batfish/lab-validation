@@ -1,0 +1,9 @@
+entries:
+  # batfish/batfish#3437: the interface-ranges set `mtu 2000` or `mtu 3000`
+  # on the port, and Junos gives family inet on the unit a protocol MTU of
+  # 1986 or 2986 (less the 14-byte Ethernet header). Batfish gives the unit
+  # the port's MTU.
+  - hostname: "r1|r2"
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3437

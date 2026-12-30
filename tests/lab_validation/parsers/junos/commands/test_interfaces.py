@@ -6,6 +6,7 @@ from lab_validation.parsers.junos.commands.interfaces import (
     _get_admin,
     _get_admin_logical,
     _get_line,
+    _inet_mtu,
     _to_bandwidth,
     parse_show_interfaces_json,
 )
@@ -1807,3 +1808,21 @@ def test_parse_show_interfaces_json_snmp_traps() -> None:
         "ge-0/0/1.0": False,
         "ge-0/0/2": None,
     }
+
+
+def test_inet_mtu() -> None:
+    """The protocol MTU of family inet, wherever it is among the families."""
+
+    def family(name: str, mtu: str) -> dict:
+        return {
+            "address-family-name": [{"data": name}],
+            "mtu": [{"data": mtu}],
+        }
+
+    assert (
+        _inet_mtu({"address-family": [family("inet6", "9178"), family("inet", "9000")]})
+        == 9000
+    )
+    assert _inet_mtu({"address-family": [family("inet6", "9178")]}) is None
+    assert _inet_mtu({"address-family": [family("inet", "Unlimited")]}) is None
+    assert _inet_mtu({}) is None
