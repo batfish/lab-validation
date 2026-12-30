@@ -39,8 +39,10 @@ Batfish keeps and the device does not is reported as extra.
 Since the two VNIs differ, no VNI floods to the other VTEP: each VNI's line
 in `show/<node>/show_nve_vni_ingress-replication.txt` lists no remote VTEP.
 `test_vxlan_vni_properties` compares that with each VNI's flood list in
-Batfish's `vxlanVniProperties`. Batfish floods each VNI to the other VTEP
-([batfish/batfish#10737](https://github.com/batfish/batfish/issues/10737)).
+Batfish's `vxlanVniProperties`. Batfish floods a VNI to the VTEP of every IMET
+route in its EVPN RIB
+([batfish/batfish#10737](https://github.com/batfish/batfish/issues/10737)),
+so a route that Batfish keeps and the device does not also shows here.
 
 If VNI 5020 is added to nx1, nx1 accepts nx2's route and lists it under
 nx2's RD and under its own RD for VNI 5020. So the route is dropped because
