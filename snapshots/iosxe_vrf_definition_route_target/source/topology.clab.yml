@@ -1,0 +1,15 @@
+# One Cisco IOS-XE (CSR1000v) router with three VRFs defined by
+# "vrf definition" with a description, an rd and route-targets
+# (batfish/batfish#8105), and one defined by the older "ip vrf" form
+# with the same kinds of lines. The VRFs exchange routes by route-target.
+#
+# r1 has no links. See README.md.
+
+name: iosxe-vrf-definition-route-target
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg

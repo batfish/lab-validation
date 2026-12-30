@@ -1,0 +1,46 @@
+# Config lines r1 accepted that Batfish must recognize (batfish/batfish#8105).
+#
+# IOS-XE accepts each line of these VRF blocks: in `vrf definition` a
+# description, an rd, and route-targets under `address-family ipv4`; in
+# `ip vrf Support` a description, an rd and route-targets directly under
+# the VRF. They are in r1's running-config and in its `show vrf detail`,
+# which is not collected (for VRF Sales: "Description: Sales", "default
+# RD 100:1000", export and import RT:10:1000; for VRF Support: "Old CLI
+# format, supports IPv4 only", "default RD 100:4000", export RT:10:4000,
+# import RT:10:1000).
+# test_recognized_lines fails if Batfish reports any of them as
+# unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "description Sales"
+  - host: r1
+    contains: "rd 100:1000"
+  - host: r1
+    contains: "route-target export 10:1000"
+  - host: r1
+    contains: "route-target import 10:1000"
+  - host: r1
+    contains: "description Marketing"
+  - host: r1
+    contains: "rd 100:2000"
+  - host: r1
+    contains: "route-target export 10:2000"
+  - host: r1
+    contains: "description Lab"
+  - host: r1
+    contains: "rd 100:3000"
+  - host: r1
+    contains: "route-target export 10:3000"
+  - host: r1
+    contains: "route-target import 10:4000"
+  - host: r1
+    contains: "ip vrf Support"
+  - host: r1
+    contains: "description Support"
+  - host: r1
+    contains: "rd 100:4000"
+  - host: r1
+    contains: "route-target export 10:4000"
+  - host: r1
+    contains: "route-target import 10:1000"
