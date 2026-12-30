@@ -1,0 +1,37 @@
+# Preconditions for the NX-OS VRF iBGP with EVPN route targets lab. The iBGP
+# session in each VRF is up on both sides, and each switch has installed the
+# other's VRF loopbacks, which it learns only over those sessions.
+
+checks:
+  - type: bgp_peer_established
+    node: nx1
+    neighbor: 10.1.12.1
+  - type: bgp_peer_established
+    node: nx2
+    neighbor: 10.1.12.0
+  - type: bgp_peer_established
+    node: nx1
+    neighbor: 10.2.12.1
+  - type: bgp_peer_established
+    node: nx2
+    neighbor: 10.2.12.0
+  - type: route_exists
+    node: nx1
+    table: RED
+    prefix: 10.9.0.2/32
+    description: nx1 learns nx2's VRF RED loopback over iBGP
+  - type: route_exists
+    node: nx2
+    table: RED
+    prefix: 10.9.0.1/32
+    description: nx2 learns nx1's VRF RED loopback over iBGP
+  - type: route_exists
+    node: nx1
+    table: BLUE
+    prefix: 10.9.1.2/32
+    description: nx1 learns nx2's VRF BLUE loopback over iBGP
+  - type: route_exists
+    node: nx2
+    table: BLUE
+    prefix: 10.9.1.1/32
+    description: nx2 learns nx1's VRF BLUE loopback over iBGP

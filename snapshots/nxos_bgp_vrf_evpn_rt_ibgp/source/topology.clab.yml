@@ -1,0 +1,22 @@
+# NX-OS iBGP inside an L3 VNI VRF that imports its own EVPN route target
+# (batfish/batfish#10698). See README.md.
+#
+#   nx1 eth1 -- nx2 eth1   10.1.12.0/31, VRF RED
+#   nx1 eth2 -- nx2 eth2   10.2.12.0/31, VRF BLUE
+
+name: nxos-bgp-vrf-evpn-rt-ibgp
+
+topology:
+  nodes:
+    nx1:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/nx1.cfg
+    nx2:
+      kind: cisco_n9kv
+      image: vrnetlab/cisco_n9kv:10.3.9.M
+      startup-config: configs/nx2.cfg
+
+  links:
+    - endpoints: ["nx1:eth1", "nx2:eth1"]
+    - endpoints: ["nx1:eth2", "nx2:eth2"]

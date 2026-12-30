@@ -1,0 +1,62 @@
+IP Route Table for VRF "default"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+192.168.255.2/32, ubest/mbest: 2/0, attached
+    *via 192.168.255.2, Lo0, [0/0], 00:00:43, local
+    *via 192.168.255.2, Lo0, [0/0], 00:00:43, direct
+
+IP Route Table for VRF "management"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+0.0.0.0/0, ubest/mbest: 1/0
+    *via 10.0.0.2, [1/0], 00:00:58, static
+10.0.0.0/24, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:00:58, direct
+10.0.0.15/32, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:00:58, local
+
+IP Route Table for VRF "RED"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+10.1.12.0/31, ubest/mbest: 1/0, attached
+    *via 10.1.12.1, Eth1/1, [0/0], 00:00:41, direct
+10.1.12.1/32, ubest/mbest: 1/0, attached
+    *via 10.1.12.1, Eth1/1, [0/0], 00:00:41, local
+10.9.0.1/32, ubest/mbest: 1/0
+    *via 10.1.12.0, [200/0], 00:00:13, bgp-65102, internal, tag 65102
+10.9.0.2/32, ubest/mbest: 2/0, attached
+    *via 10.9.0.2, Lo1, [0/0], 00:00:42, local
+    *via 10.9.0.2, Lo1, [0/0], 00:00:42, direct
+
+IP Route Table for VRF "BLUE"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+10.2.12.0/31, ubest/mbest: 1/0, attached
+    *via 10.2.12.1, Eth1/2, [0/0], 00:00:41, direct
+10.2.12.1/32, ubest/mbest: 1/0, attached
+    *via 10.2.12.1, Eth1/2, [0/0], 00:00:41, local
+10.9.1.1/32, ubest/mbest: 1/0
+    *via 10.2.12.0, [200/0], 00:00:15, bgp-65102, internal, tag 65102
+10.9.1.2/32, ubest/mbest: 2/0, attached
+    *via 10.9.1.2, Lo2, [0/0], 00:00:42, local
+    *via 10.9.1.2, Lo2, [0/0], 00:00:42, direct
+
+IP Route Table for VRF "egress-loadbalance-resolution-"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+
