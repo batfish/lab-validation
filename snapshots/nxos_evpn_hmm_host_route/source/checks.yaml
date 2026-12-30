@@ -1,0 +1,38 @@
+# Preconditions for the NX-OS HMM host route lab. Each VTEP reaches the
+# other's loopback over a static route, the iBGP session is up on both sides,
+# both VTEPs have Vlan10 up, nx1 has learned h1 by ARP on
+# its anycast gateway (its HMM route for 10.10.10.11/32), and nx2 has the
+# route for h1 that it learns from nx1's EVPN Type 2 (MAC/IP) route.
+checks:
+  - type: route_exists
+    node: nx1
+    table: default
+    prefix: 2.2.2.2/32
+    description: nx1 reaches nx2's VTEP address
+  - type: route_exists
+    node: nx2
+    table: default
+    prefix: 1.1.1.1/32
+    description: nx2 reaches nx1's VTEP address
+  - type: bgp_peer_established
+    node: nx1
+    neighbor: 2.2.2.2
+  - type: bgp_peer_established
+    node: nx2
+    neighbor: 1.1.1.1
+  - type: interface_up
+    node: nx1
+    interface: Vlan10
+  - type: interface_up
+    node: nx2
+    interface: Vlan10
+  - type: route_exists
+    node: nx1
+    table: TENANT
+    prefix: 10.10.10.11/32
+    description: nx1 has learned h1 on its anycast gateway (HMM route)
+  - type: route_exists
+    node: nx2
+    table: TENANT
+    prefix: 10.10.10.11/32
+    description: nx2 has h1's host route from nx1's Type 2 route

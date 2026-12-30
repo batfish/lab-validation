@@ -1,0 +1,49 @@
+IP Route Table for VRF "default"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+1.1.1.1/32, ubest/mbest: 2/0, attached
+    *via 1.1.1.1, Lo0, [0/0], 00:00:40, local
+    *via 1.1.1.1, Lo0, [0/0], 00:00:40, direct
+2.2.2.2/32, ubest/mbest: 1/0
+    *via 10.1.12.2, [1/0], 00:00:32, static
+10.1.12.0/30, ubest/mbest: 1/0, attached
+    *via 10.1.12.1, Eth1/1, [0/0], 00:00:39, direct
+10.1.12.1/32, ubest/mbest: 1/0, attached
+    *via 10.1.12.1, Eth1/1, [0/0], 00:00:39, local
+
+IP Route Table for VRF "management"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+0.0.0.0/0, ubest/mbest: 1/0
+    *via 10.0.0.2, [1/0], 00:00:53, static
+10.0.0.0/24, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:00:53, direct
+10.0.0.15/32, ubest/mbest: 1/0, attached
+    *via 10.0.0.15, mgmt0, [0/0], 00:00:53, local
+
+IP Route Table for VRF "TENANT"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+10.10.10.0/24, ubest/mbest: 1/0, attached
+    *via 10.10.10.1, Vlan10, [0/0], 00:00:40, direct
+10.10.10.1/32, ubest/mbest: 1/0, attached
+    *via 10.10.10.1, Vlan10, [0/0], 00:00:40, local
+10.10.10.11/32, ubest/mbest: 1/0, attached
+    *via 10.10.10.11, Vlan10, [190/0], 00:00:08, hmm
+
+IP Route Table for VRF "egress-loadbalance-resolution-"
+'*' denotes best ucast next-hop
+'**' denotes best mcast next-hop
+'[x/y]' denotes [preference/metric]
+'%<string>' in via output denotes VRF <string>
+
+
