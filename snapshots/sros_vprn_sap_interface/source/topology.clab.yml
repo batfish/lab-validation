@@ -1,0 +1,36 @@
+# VPRN interface bound by a SAP: two Nokia SR-SIM routers.
+#
+# r1's VPRN "RED" interface "to-r2" is bound to port 1/1/c1/1 by
+# `sap 1/1/c1/1` (null encapsulation; the port is in access mode), not by
+# `port`. r2's Base router interface "to-r1" is on its own port 1/1/c1/1, also
+# null-encapsulated. VPRN RED on r1 (AS 65001) peers eBGP with r2's Base router
+# (AS 65002) over 10.0.0.0/31: r1 advertises its RED loopback 172.16.1.1/32 and
+# r2 its system address 2.2.2.2/32.
+#
+#   r1 (SR-SIM) [VPRN RED: sap 1/1/c1/1] ---- [Base: port 1/1/c1/1] r2 (SR-SIM)
+#     10.0.0.0/31, lo-red 172.16.1.1/32           10.0.0.1/31, system 2.2.2.2/32
+#
+# See README.md. batfish/batfish#10709.
+#
+# REQUIRES A LICENSE: SR-SIM needs a Nokia license at /nokia/license/license.txt.
+
+name: srsim-vprn-sap
+
+topology:
+  kinds:
+    nokia_srsim:
+      image: localhost/nokia/srsim:26.3.R1
+      license: /home/ubuntu/srsim-license.txt
+
+  nodes:
+    r1:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r1.cfg
+    r2:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:e1-1-c1-1", "r2:e1-1-c1-1"]
