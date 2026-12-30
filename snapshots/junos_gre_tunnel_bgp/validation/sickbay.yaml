@@ -1,0 +1,36 @@
+entries:
+  # Each router's gr-0/0/10.101 is a GRE tunnel between the two loopbacks
+  # (tunnel source / destination), and the eBGP session between the tunnel
+  # addresses 10.1.2.3 and 10.1.2.2 is Established over it on the device:
+  # r1 has 198.51.100.2/32 and r2 has 192.0.2.1/32, BGP, with the far end
+  # of the tunnel as next hop via gr-0/0/10.101. Batfish ignores the
+  # unit's `tunnel` block and builds no tunnel, so the session does not
+  # come up and neither route is in its main or BGP RIB.
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/7061
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/7061
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/7061
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/7061
+  # The device reports gr-0/0/10 at 1000mbps, as it does lt-0/0/10 on the
+  # same tunnel-services PIC (bandwidth 1g). Batfish applies the
+  # tunnel-services bandwidth to lt- interfaces only, and gives gr-0/0/10
+  # and gr-0/0/10.101 its 1 Tbps default.
+  - hostname: r1
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10783
+  - hostname: r2
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10783

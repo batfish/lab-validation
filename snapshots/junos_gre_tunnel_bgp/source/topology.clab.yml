@@ -1,0 +1,29 @@
+# Junos GRE tunnel (gr-) lab.
+#
+# r1 (AS 10123) and r2 (AS 10122) are cabled ge-0/0/0 to ge-0/0/0. A GRE
+# tunnel, gr-0/0/10.101 on each, runs between their loopbacks, and the
+# eBGP session runs over the tunnel:
+#
+#   r1  ge-0/0/0 10.0.12.0/31  lo0 1.1.1.1  gr-0/0/10.101 10.1.2.3/31
+#   r2  ge-0/0/0 10.0.12.1/31  lo0 2.2.2.2  gr-0/0/10.101 10.1.2.2/31
+#
+# A static route on each router reaches the other's loopback (the tunnel
+# destination) over ge-0/0/0. Each router advertises one prefix over BGP:
+# r1 192.0.2.1/32, r2 198.51.100.2/32.
+
+name: junos-gre-tunnel-bgp
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    # eth1 is ge-0/0/0
+    - endpoints: ["r1:eth1", "r2:eth1"]
