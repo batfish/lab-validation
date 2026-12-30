@@ -154,8 +154,8 @@ def post_boot_configs(topology_file: str | Path) -> dict[str, Path]:
 def wait_for_healthy(topology_file: str | Path, node: str, timeout: int) -> None:
     """Wait until a node's container reports healthy, when it has a health check.
 
-    vrnetlab's FortiGate accepts SSH before it has finished its own
-    bootstrap; its container turns healthy once the bootstrap is done.
+    A vrnetlab node (e.g. FortiGate, N9Kv) accepts SSH before its bootstrap
+    is done; its container turns healthy once it is.
     """
     data = yaml.safe_load(Path(topology_file).read_text()) or {}
     container = f"clab-{data.get('name')}-{node}"
