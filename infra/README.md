@@ -2,7 +2,7 @@
 
 Tools for creating new lab-validation snapshots using
 [containerlab](https://containerlab.dev/) on AWS EC2. Supported network OSes
-include Juniper vJunos, Arista cEOS, Cisco NX-OS (N9Kv), Cisco IOS-XE
+include Juniper vJunos and vSRX, Arista cEOS, Cisco NX-OS (N9Kv), Cisco IOS-XE
 (CSR1000v), Fortinet FortiOS (FortiGate VM), and Nokia SR OS (SR-SIM) —
 see the Supported Vendor Profiles table below.
 
@@ -52,6 +52,19 @@ exchange, which paramiko 5 dropped, so ec2-setup.sh installs paramiko 4.
 XRv also refuses an SSH session opened within about a second of the
 previous one closing; lab_builder retries those and collects each node
 over one session. `examples/xr-asa-ebgp/` is a working topology.
+
+Juniper vSRX 3.0 uses the `juniper_vsrx` containerlab kind. Place
+`junos-vsrx3-x86-64-<version>.qcow2` in `infra/images/` (unzipped) and
+upload it. The first launch with `--images vsrx` builds
+`vrnetlab/juniper_vsrx:<version>` and caches it in S3. Interfaces must be
+in a security zone that allows the routing protocol under
+`host-inbound-traffic`, or sessions stay down. In startup configs, set
+passwords with `encrypted-password`. The older vSRX images
+(`junos-media-vsrx-*`) need nested virtualization inside the VM, and
+ec2-setup.sh skips them. Tested with 19.2R1.8, 20.1R1.11, and 21.3R1.9.
+On the first two, `show spanning-tree interface detail` fails with `bad
+daemon: l2cpd` when spanning tree is not configured, so `collect` exits
+non-zero. See `examples/vsrx-ebgp/`.
 
 Fortinet FortiOS uses the `fortinet_fortigate` containerlab kind and
 vrnetlab's `fortinet/fortigate`. Unzip a FortiGate VM KVM image (the zip
@@ -223,7 +236,7 @@ and inputs:
 
 ```bash
 ssh lab 'mkdir -p ~/lab/mylab/configs ~/lab/src'
-scp -r src/lab_builder lab:~/lab/src/
+scp -r src/lab_builder src/lab_validation lab:~/lab/src/
 scp topology.clab.yml lab:~/lab/mylab/
 scp configs/*.cfg lab:~/lab/mylab/configs/
 ```
@@ -946,6 +959,7 @@ services. Image builds use `docker0` and are not affected.
 | `juniper_vjunosrouter`  | Junos (MX)          | admin / admin@123  | 5-10 min  | Yes          |
 | `juniper_vjunosswitch`  | Junos (QFX)         | admin / admin@123  | 5-10 min  | Yes          |
 | `juniper_vjunosevolved` | Junos Evolved (PTX) | admin / admin@123  | ~15 min   | Yes          |
+| `juniper_vsrx`          | Junos (vSRX 3.0)    | admin / admin@123  | 2-3 min   | Yes          |
 | `juniper_crpd`          | Junos cRPD          | root / clab123     | ~1 min    | No           |
 | `arista_ceos`           | Arista EOS          | admin / admin      | ~1 min    | No           |
 | `cisco_n9kv`            | Cisco NX-OS (N9Kv)  | admin / admin      | 5-10 min  | Yes          |
