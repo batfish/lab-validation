@@ -5,8 +5,9 @@ and `ipv6 address virtual source-nat [vrf <vrf>] address <ip6>`, and whether
 anything the validator compares depends on them. Arista AVD renders the IPv4
 form on EVPN leafs for each tenant VRF that has a diagnostic loopback.
 
-Two cEOS nodes. Built with cEOS-lab 4.37.1F (arm64), not the 4.36.0.1F of the
-other EOS labs. r1 is the router under test; p1 has the same VRFs.
+Two cEOS nodes. Built with cEOS-lab 4.37.1F, not the 4.36.0.1F of the other
+EOS labs; the collected data is from x86_64. r1 is the router under test; p1
+has the same VRFs.
 
 | Link             | VRF     | Subnet      | Session                                       |
 | ---------------- | ------- | ----------- | --------------------------------------------- |
@@ -34,12 +35,13 @@ What the device does (cEOS 4.37.1F):
   defined. `show running-config` prints `vrf default` as no `vrf`, puts the
   named-VRF lines first, and prints the whole group right after the last
   interface block.
-- Nothing the validator compares changes. No source-nat address shows up in
-  `show interfaces`, `show ip route vrf all` or BGP, and that includes RED's
-  10.255.2.1, which is on no interface. `show vrf` lists default, BLUE and
-  RED, not UNDEF.
+- Nothing the validator compares changes. The lines add no address to
+  `show interfaces`, `show ip route vrf all` or BGP: RED's 10.255.2.1 and
+  UNDEF's 10.255.9.1, which are on no interface, appear in none of them.
+  `show vrf` lists default, BLUE and RED, not UNDEF.
 
-By hand, after collection (not in the collected data), with tcpdump on p1:
+By hand on arm64, after collection (not in the collected data), with tcpdump
+on p1:
 
 - A ping from r1 out of a routed port that has its own address uses that
   address as the source, in every VRF and whatever source-nat says.
