@@ -67,7 +67,9 @@ def cmd_health_check(args: argparse.Namespace) -> None:
 def cmd_collect(args: argparse.Namespace) -> None:
     nodes = clab.inspect(args.topology)
     output_dir = Path(args.output_dir)
-    collect_all(nodes, output_dir)
+    results = collect_all(nodes, output_dir)
+    if any(r.errors for r in results):
+        sys.exit(1)
 
 
 def cmd_recollect(args: argparse.Namespace) -> None:
@@ -78,7 +80,8 @@ def cmd_recollect(args: argparse.Namespace) -> None:
         names = [n.name for n in nodes]
         print(f"Error: node '{args.node}' not found. Available: {names}")
         sys.exit(1)
-    collect_node(matches[0], output_dir)
+    if collect_node(matches[0], output_dir).errors:
+        sys.exit(1)
 
 
 def cmd_push_config(args: argparse.Namespace) -> None:
