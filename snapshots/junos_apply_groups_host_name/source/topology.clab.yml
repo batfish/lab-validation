@@ -1,0 +1,23 @@
+# Junos `system host-name` set in configuration groups. See README.md and
+# batfish/batfish#6411.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   no routing protocol
+#
+# r1 has no top-level host-name and takes it from the first group that
+# apply-groups lists; r2 has a top-level host-name, which overrides its groups.
+
+name: junos-apply-groups-host-name
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
