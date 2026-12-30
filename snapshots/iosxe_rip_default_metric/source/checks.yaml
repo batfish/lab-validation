@@ -1,0 +1,29 @@
+# Preconditions for the RIP default-metric lab of batfish/batfish#936.
+# The link is up and r2 has the static route and the connected network r1
+# redistributes into RIP, via r1, which r2 can only learn over RIP. The
+# metrics are the ones the devices give these routes (see README.md):
+# `default-metric 5` sets the static route's, not the connected network's.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 GigabitEthernet2 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 GigabitEthernet2 up
+  - type: route_next_hops
+    node: r2
+    table: default
+    prefix: 192.0.2.0/24
+    next_hops: [198.51.100.1]
+    metric: 5
+    description: r2 has r1's static route over RIP, with r1's default-metric 5
+  - type: route_next_hops
+    node: r2
+    table: default
+    prefix: 203.0.113.0/24
+    next_hops: [198.51.100.1]
+    metric: 1
+    description: r2 has r1's Loopback0 network over RIP, with metric 1
