@@ -1,0 +1,31 @@
+# No routing session runs in this lab. Each of r1's four ports, and r2's
+# end of each, must be up.
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0.0
+    description: "mtu from a wildcard group"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/1.0
+    description: "mtu on the port"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/2.0
+    description: "no mtu (control)"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/3.0
+    description: "mtu on the port and on family inet"
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/0.0
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/1.0
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/2.0
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/3.0
