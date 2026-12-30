@@ -111,6 +111,11 @@ def build_snapshot(
                             "utf-8", "surrogateescape"
                         )
                     )
+                elif node.profile.name == "sros":
+                    # An SR OS config names no host unless it sets `system name`,
+                    # and Batfish then names the node after the file: keep the
+                    # config as <node>.cfg, as the SR OS labs do.
+                    shutil.copy2(config_src, config_dest_dir / f"{node.name}.cfg")
                 else:
                     shutil.copy2(config_src, config_dest_dir / dest_name)
                 print(f"  {node.name}: {src_name} -> {config_dir}/{node.name}/")

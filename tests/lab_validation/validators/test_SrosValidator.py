@@ -628,3 +628,11 @@ def test_parse_ies_interfaces_and_local_route(tmp_path) -> None:
     v = SrosValidator(tmp_path)
     assert [i.name for i in v._parse_interfaces()] == ["to-cea"]
     assert [r.next_hop_interface for r in v._parse_routes()] == ["to-cea"]
+
+
+def test_diff_bgp_routes_cost_med() -> None:
+    # A route received without a MED matches Batfish's 0.
+    diff = SrosValidator._diff_bgp_routes_cost
+    assert diff(_sros_bgp_route(), _bgp_route()) == []
+    assert diff(_sros_bgp_route(med=10), _bgp_route(metric=10)) == []
+    assert diff(_sros_bgp_route(med=10), _bgp_route(metric=50)) == [("med", 1.0)]

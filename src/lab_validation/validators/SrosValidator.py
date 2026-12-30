@@ -297,6 +297,14 @@ class SrosValidator(VendorValidator):
         if sros_route.as_path != list(batfish_route.as_path):
             cost.append(("as_path", 1.0))
 
+        # MED. The main-RIB comparison skips the metric of BGP routes because the
+        # SR OS route table does not carry the MED; this is where it is compared.
+        # A route received without a MED has none in the attr-set; Batfish models
+        # a missing MED as 0, and SR OS treats it as 0 in best-path selection.
+        sros_med = 0 if sros_route.med is None else sros_route.med
+        if sros_med != batfish_route.metric:
+            cost.append(("med", 1.0))
+
         # Communities on the learned route. SR OS carries them on the route's
         # attr-set; compare as sets against Batfish's communities. (On the current
         # labs both sides are empty for learned routes — the communities r1 *sets*
