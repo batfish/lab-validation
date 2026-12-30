@@ -14,8 +14,10 @@ entries:
     skip:
       reason: https://github.com/batfish/batfish/issues/10698
   # "show nve vni" lists L3 VNIs 15001 (VRF RED) and 15002 (VRF BLUE) as Up.
-  # Batfish's vxlanVniProperties question reports only L2 VNIs.
+  # Batfish's evpnL3VniProperties question lists an L3 VNI only for a switch
+  # with an l2vpn evpn neighbor, which these do not have, and
+  # vxlanVniProperties reports only L2 VNIs.
   - hostname: nx1|nx2
     test_name: test_vxlan_l3_vnis
     skip:
-      reason: https://github.com/batfish/batfish/issues/10773
+      reason: "no L3 VNI listed without an EVPN neighbor: https://github.com/batfish/lab-validation/issues/644"

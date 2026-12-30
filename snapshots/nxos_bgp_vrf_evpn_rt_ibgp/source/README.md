@@ -43,8 +43,9 @@ Neither switch has an `l2vpn evpn` session or address family, and each
 switch's EVPN table (`show/<node>/show_bgp_l2vpn_evpn.txt`) is empty.
 
 `test_vxlan_l3_vnis` compares the L3 VNIs that `show nve vni` lists as Up
-with Batfish's `vxlanVniProperties`, which reports only L2 VNIs
-([batfish/batfish#10773](https://github.com/batfish/batfish/issues/10773)).
+with Batfish's `evpnL3VniProperties`, which lists an L3 VNI only for a switch
+with an `l2vpn evpn` neighbor, so it is empty here
+([batfish/lab-validation#644](https://github.com/batfish/lab-validation/issues/644)).
 
 ## Checks
 
