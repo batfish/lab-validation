@@ -226,7 +226,9 @@ Invalid range at '^' marker.
 SVI_UP_JSON = """\
 {"TABLE_interface": {"ROW_interface": {"interface": "Vlan10", "svi_admin_state": "up", "svi_line_proto": "up", "svi_ip_addr": "10.10.10.1", "svi_ip_mask": "24"}}}
 """
-SVI_DOWN_JSON = SVI_UP_JSON.replace('"svi_line_proto": "up"', '"svi_line_proto": "down"')
+SVI_DOWN_JSON = SVI_UP_JSON.replace(
+    '"svi_line_proto": "up"', '"svi_line_proto": "down"'
+)
 
 
 class TestNxosValidateInterfaceUp:
