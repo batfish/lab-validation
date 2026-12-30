@@ -1,0 +1,23 @@
+# Junos `apply-groups` directly under `routing-options bmp`, and an
+# `apply-path` prefix-list over the BMP station addresses. See README.md and
+# batfish/batfish#10781.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31   eBGP 64501 -- 64502
+#
+# r1 exports to r2 the static routes that prefix-list BMP-STATIONS matches.
+
+name: junos-bmp-apply-groups
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

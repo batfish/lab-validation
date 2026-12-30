@@ -1,0 +1,20 @@
+station-port 11019;
+/* Junos refuses a station without connection-mode ("Invalid BMP
+config"). No station is reachable: each address is a discard route. */
+station S2 {
+    connection-mode active;
+    station-address 192.0.2.20;
+}
+##
+## 'S1' was inherited from group 'BMP'
+##
+station S1 {
+    ##
+    ## 'active' was inherited from group 'BMP'
+    ##
+    connection-mode active;
+    ##
+    ## '192.0.2.10' was inherited from group 'BMP'
+    ##
+    station-address 192.0.2.10;
+}

@@ -1,0 +1,36 @@
+set version 25.4R1.12
+set groups BMP routing-options bmp station S1 connection-mode active
+set groups BMP routing-options bmp station S1 station-address 192.0.2.10
+set system host-name r1
+set system root-authentication encrypted-password "$6$U4I2HjZU$h8KvkoRab9wj8V0oMaWnCueF2TNzTdAjqejYlAOZQxamJzyAP9cLrhPHGq3LqlOIihLX1gthjlAwqVtij9uzE/"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$qvbEz679$0Q7dkYMjsR9O1fVYeJIUkmOoMAZ5CYZSrcat.NT2T3tDDBYXYvocD4Haf.swMGdg57FKlGVBOtfQaGqe.M5fv1"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.0/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet address 1.1.1.1/32
+set policy-options prefix-list BMP-STATIONS apply-path "routing-options bmp station <*> station-address <*>"
+set policy-options policy-statement EXPORT-STATIONS term stations from protocol static
+set policy-options policy-statement EXPORT-STATIONS term stations from prefix-list BMP-STATIONS
+set policy-options policy-statement EXPORT-STATIONS term stations then accept
+set policy-options policy-statement EXPORT-STATIONS term rest then reject
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 1.1.1.1
+set routing-options autonomous-system 64501
+set routing-options bmp apply-groups BMP
+set routing-options bmp station-port 11019
+set routing-options bmp station S2 connection-mode active
+set routing-options bmp station S2 station-address 192.0.2.20
+set routing-options static route 192.0.2.10/32 discard
+set routing-options static route 192.0.2.20/32 discard
+set routing-options static route 192.0.2.30/32 discard
+set protocols bgp group TO_R2 type external
+set protocols bgp group TO_R2 export EXPORT-STATIONS
+set protocols bgp group TO_R2 peer-as 64502
+set protocols bgp group TO_R2 neighbor 10.0.12.1

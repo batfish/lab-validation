@@ -1,0 +1,44 @@
+# The r1--r2 eBGP session must be Established. r1 exports to r2 exactly the
+# static routes that prefix-list BMP-STATIONS matches: 192.0.2.10/32 (the
+# address of station S1, which r1 inherits from group BMP through
+# `routing-options bmp apply-groups BMP`) and 192.0.2.20/32 (station S2,
+# configured outside any group), and not 192.0.2.30/32.
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.0
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 192.0.2.10/32
+    description: "station S1's address, inherited from group BMP, exported by r1"
+  - type: route_exists
+    node: r2
+    table: inet.0
+    prefix: 192.0.2.20/32
+    description: "station S2's address, exported by r1"
+  - type: route_absent
+    node: r2
+    table: inet.0
+    prefix: 192.0.2.30/32
+    description: "no station has this address; r1's export policy rejects it"
+  - type: command_output
+    node: r1
+    command: show configuration policy-options prefix-list BMP-STATIONS | display inheritance
+    matches:
+      - '^## +192\.0\.2\.10/32;'
+      - '^## +192\.0\.2\.20/32;'
+    description: "apply-path expands to both stations' addresses"
+
+# What r1 makes of its BMP configuration and the prefix-list, and what it
+# advertises to r2.
+collect:
+  - node: r1
+    command: show configuration routing-options bmp | display inheritance
+  - node: r1
+    command: show configuration policy-options prefix-list BMP-STATIONS | display inheritance
+  - node: r1
+    command: show route advertising-protocol bgp 10.0.12.1 | display json
