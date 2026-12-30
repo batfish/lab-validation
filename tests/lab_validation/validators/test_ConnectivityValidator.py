@@ -16,8 +16,12 @@ from lab_validation.validators.ConnectivityValidator import (
     get_start_location,
     matches_disposition,
     validate_connectivity,
+    validate_connectivity_matrix,
 )
-from lab_validation.validators.models.connectivity import Disposition
+from lab_validation.validators.models.connectivity import (
+    ConnectivityMatrix,
+    Disposition,
+)
 
 from .utils.common_util import MockQuestion, MockSession, MockTableAnswer
 
@@ -346,3 +350,108 @@ def test_matches_disposition() -> None:
     bf_disposition = "NO_ROUTE"
     result = matches_disposition(real_disposition, bf_disposition)
     assert result is False
+
+
+def _answer(**columns: list[str]) -> MockQuestion:
+    """An answer of one row, with one trace of the given disposition per column."""
+    row = {
+        column: [
+            pybatfish.datamodel.flow.Trace(disposition=d, hops=[]) for d in dispositions
+        ]
+        for column, dispositions in columns.items()
+    }
+    return MockQuestion(MockTableAnswer(pd.DataFrame.from_records([row])))
+
+
+def _matrix(*entries: dict[str, Any]) -> ConnectivityMatrix:
+    return ConnectivityMatrix.from_dict({"entries": list(entries)})
+
+
+FORWARD_ENTRY = {
+    "src_hostname": "asa1",
+    "src_location": "@enter(asa1[outside])",
+    "direction": "forward",
+    "disposition": "success",
+    "flow": {
+        "src_ip": "10.255.1.1",
+        "dst_ip": "10.255.2.1",
+        "headers": {"ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "179"},
+    },
+}
+ROUND_TRIP_ENTRY = {
+    "src_hostname": "c1",
+    "disposition": "success",
+    "flow": {"dst_ip": "10.0.0.1", "application": "tcp/80"},
+}
+
+
+def test_validate_connectivity_matrix_forward(session: MockSession) -> None:
+    with patch.object(session.q, "traceroute", create=True) as traceroute:
+        traceroute.return_value = _answer(Traces=["ACCEPTED"])
+        assert validate_connectivity_matrix(session, "ss", _matrix(FORWARD_ENTRY)) == []
+    traceroute.assert_called_once_with(
+        startLocation="@enter(asa1[outside])",
+        headers=pybatfish.datamodel.flow.HeaderConstraints(
+            srcIps="10.255.1.1",
+            dstIps="10.255.2.1",
+            ipProtocols=["tcp"],
+            srcPorts="40000",
+            dstPorts="179",
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    "reverse,mismatches",
+    [
+        # The return trace decides.
+        (["ACCEPTED"], 0),
+        (["NO_ROUTE"], 1),
+        # Without one, the forward trace does.
+        ([], 1),
+    ],
+)
+def test_validate_connectivity_matrix_round_trip(
+    session: MockSession, reverse: list[str], mismatches: int
+) -> None:
+    with patch.object(
+        session.q, "bidirectionalTraceroute", create=True
+    ) as bidirectional:
+        bidirectional.return_value = _answer(
+            Forward_Traces=["ACCEPTED" if reverse else "DENIED_IN"],
+            Reverse_Traces=reverse,
+        )
+        result = validate_connectivity_matrix(session, "ss", _matrix(ROUND_TRIP_ENTRY))
+    assert len(result) == mismatches
+    bidirectional.assert_called_once_with(
+        startLocation="c1",
+        headers=pybatfish.datamodel.flow.HeaderConstraints(
+            dstIps="10.0.0.1", applications="tcp/80"
+        ),
+    )
+
+
+def test_validate_connectivity_matrix_lists_every_mismatch(
+    session: MockSession,
+) -> None:
+    # The same flow from two start locations is two mismatches.
+    other_start = {**FORWARD_ENTRY, "src_location": "@enter(asa1[inside])"}
+    with patch.object(session.q, "traceroute", create=True) as traceroute:
+        traceroute.return_value = _answer(Traces=["DENIED_IN"])
+        result = validate_connectivity_matrix(
+            session, "ss", _matrix(FORWARD_ENTRY, other_start)
+        )
+    flow = (
+        "10.255.1.1 -> 10.255.2.1 (ipProtocols=['tcp'], srcPorts=40000, dstPorts=179)"
+    )
+    assert result == [
+        f"@enter(asa1[{iface}]): {flow}, forward: device success, Batfish DENIED_IN"
+        for iface in ("outside", "inside")
+    ]
+
+
+def test_validate_connectivity_matrix_without_a_trace(session: MockSession) -> None:
+    with patch.object(session.q, "traceroute", create=True) as traceroute:
+        traceroute.return_value = _answer(Traces=[])
+        with pytest.raises(ValueError, match="Batfish traceroute failed"):
+            validate_connectivity_matrix(session, "ss", _matrix(FORWARD_ENTRY))

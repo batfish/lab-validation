@@ -1,0 +1,42 @@
+# asa1's packet-tracer verdicts, which source/checks.yaml asserts.
+entries:
+  - src_hostname: asa1
+    src_location: "@enter(asa1[outside])"
+    direction: forward
+    disposition: failure
+    flow:
+      src_ip: 10.255.1.1
+      dst_ip: 10.255.2.1
+      headers: { ipProtocols: [tcp], srcPorts: "40000", dstPorts: "179" }
+  - src_hostname: asa1
+    src_location: "@enter(asa1[outside])"
+    direction: forward
+    disposition: success
+    flow:
+      src_ip: 10.255.1.2
+      dst_ip: 10.255.2.2
+      headers: { ipProtocols: [tcp], srcPorts: "40000", dstPorts: "179" }
+  - src_hostname: asa1
+    src_location: "@enter(asa1[outside])"
+    direction: forward
+    disposition: success
+    flow:
+      src_ip: 10.255.1.3
+      dst_ip: 10.255.2.3
+      headers: { ipProtocols: [tcp], srcPorts: "40000", dstPorts: "179" }
+  - src_hostname: asa1
+    src_location: "@enter(asa1[outside])"
+    direction: forward
+    disposition: failure
+    flow:
+      src_ip: 10.255.1.4
+      dst_ip: 10.255.2.4
+      headers: { ipProtocols: [tcp], srcPorts: "40000", dstPorts: "179" }
+  - src_hostname: asa1
+    src_location: "@enter(asa1[inside])"
+    direction: forward
+    disposition: failure
+    flow:
+      src_ip: 10.255.2.3
+      dst_ip: 10.255.1.3
+      headers: { ipProtocols: [tcp], srcPorts: "40000", dstPorts: "179" }
