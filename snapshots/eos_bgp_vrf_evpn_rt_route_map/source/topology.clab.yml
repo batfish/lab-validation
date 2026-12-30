@@ -10,7 +10,7 @@
 #   vrf BLUE  L3VNI 10010, RT 10:10        vrf BLUE  L3VNI 10010, RT 10:10
 #   vrf GREEN L3VNI 10030, RT 30:30        vrf GREEN L3VNI 10030, RT 30:30
 #
-# Built with cEOS-lab 4.37.1F (arm64); other EOS labs here use 4.36.0.1F.
+# Built with cEOS-lab 4.37.1F (x86_64); other EOS labs here use 4.36.0.1F.
 
 name: eos-bgp-vrf-evpn-rt-route-map
 
@@ -18,11 +18,11 @@ topology:
   nodes:
     leaf1:
       kind: arista_ceos
-      image: ceoslab:4.37.1F
+      image: ceos:4.37.1F
       startup-config: configs/leaf1.cfg
     leaf2:
       kind: arista_ceos
-      image: ceoslab:4.37.1F
+      image: ceos:4.37.1F
       startup-config: configs/leaf2.cfg
 
   links:

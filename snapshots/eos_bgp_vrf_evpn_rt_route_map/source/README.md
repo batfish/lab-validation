@@ -15,8 +15,8 @@ Two leaves exchange EVPN Type-5 routes for VRFs BLUE and GREEN. Each
 prefix tests one case and leaves a distinct value (presence, MED,
 local preference, origin or AS path) in a RIB that the tests compare.
 
-Built with cEOS-lab 4.37.1F (arm64). The other EOS labs here use
-4.36.0.1F.
+Built with cEOS-lab 4.37.1F, not the 4.36.0.1F of the other EOS labs;
+the collected data is from x86_64.
 
 ## Topology
 
@@ -82,6 +82,9 @@ Semantics this shows, on EOS 4.37.1F:
 - A route-map that is referenced but not defined permits everything, in
   both directions.
 
+The export map setting communities, and the import map setting origin and
+AS path, were checked by hand on arm64 and are not in the collected data.
+
 Not covered here: `set extcommunity rt` in the export map. On EOS it
 replaces the configured export route targets. Batfish does not apply
 `set extcommunity rt` in Arista route-maps at all, and that is tracked
@@ -97,7 +100,7 @@ IPv4 peers. The installed Type-5 routes show they are up.
 
 ## Building
 
-`source/` holds the build inputs. The lab was deployed with
-containerlab on Podman (rootful machine), with `lab_builder` run on the
-machine's host network so the management addresses are reachable.
-Topology name used for the local deploy: `pr4-eos-bgp-vrf-evpn-rt-route-map`.
+`source/` holds the build inputs. The lab was deployed with containerlab
+on Docker, on an x86_64 Linux host with the image `ceos:4.37.1F`.
+`lab_builder` ran on that host to deploy it, check it against
+`checks.yaml`, collect the show data and build the snapshot.
