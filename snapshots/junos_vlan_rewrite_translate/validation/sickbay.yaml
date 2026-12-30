@@ -5,10 +5,9 @@
 # reports the `vlan-rewrite translate` line as unrecognized syntax.
 #
 # r1's ge-0/0/1 is a `family bridge` trunk carrying VLAN 300 (control),
-# and r1 learns 192.0.2.30/32 over it. Batfish ignores `family bridge
-# vlan-id-list`, so both trunks carry no VLAN in Batfish and neither
-# session comes up: r1 is missing both routes. 192.0.2.100/32 needs
-# VLAN translation as well.
+# and r1 learns 192.0.2.30/32 over it. Without VLAN translation the
+# session over irb.200 does not come up in Batfish: r1 is missing
+# 192.0.2.100/32.
 entries:
   - hostname: r1
     test_name: test_recognized_lines
@@ -20,23 +19,17 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: >-
-        family bridge vlan-id-list is ignored
-        (https://github.com/batfish/batfish/issues/10759), and VLAN
-        translation is not modeled:
-        https://github.com/batfish/batfish/issues/6576
+        VLAN translation is not modeled, so the session over irb.200
+        is missing: https://github.com/batfish/batfish/issues/6576
   - hostname: r1
     test_name: test_bgp_rib_routes
     skip:
       reason: >-
-        family bridge vlan-id-list is ignored
-        (https://github.com/batfish/batfish/issues/10759), and VLAN
-        translation is not modeled:
-        https://github.com/batfish/batfish/issues/6576
+        VLAN translation is not modeled, so the session over irb.200
+        is missing: https://github.com/batfish/batfish/issues/6576
   - hostname: r1|r2
     test_name: test_bgp_sessions
     skip:
       reason: >-
-        family bridge vlan-id-list is ignored
-        (https://github.com/batfish/batfish/issues/10759), and VLAN
-        translation is not modeled:
-        https://github.com/batfish/batfish/issues/6576
+        VLAN translation is not modeled, so the session over irb.200
+        is missing: https://github.com/batfish/batfish/issues/6576
