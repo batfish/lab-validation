@@ -167,6 +167,7 @@ def get_batfish_bgp_routes(routes_answer: pd.DataFrame, node: str) -> list[BgpRi
             origin_type=r["Origin_Type"],
             weight=r["Weight"],
             tag=r.get("Tag"),
+            originator_id=r.get("Originator_Id"),
         ),
         axis=1,
     ).values.tolist()

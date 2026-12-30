@@ -1,6 +1,10 @@
 import math
+from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
+import attr
+import pytest
 from pybatfish.datamodel import NextHopDiscard, NextHopIp, NextHopVrf
 
 from lab_validation.parsers.ios.models.bgp import IosBgpRoute
@@ -606,3 +610,134 @@ def test_validate_ipsec_sessions(tmp_path: Path) -> None:
 
 def test_validate_ipsec_sessions_not_collected(tmp_path: Path) -> None:
     assert IosValidator(tmp_path).validate_ipsec_sessions([]) is None
+
+
+_BGP_DETAIL = """For address family: IPv4 Unicast
+
+BGP routing table entry for 192.168.3.0/24, version 2
+  Paths: (2 available, best #1, table default)
+  Not advertised to any peer
+  Refresh Epoch 1
+  65003
+    10.0.13.3 from 10.0.13.3 (3.3.3.3)
+      Origin IGP, metric 0, localpref 200, valid, external, best
+      Community: 4259971172 no-export
+      Extended Community: RT:65003:11
+      rx pathid: 0, tx pathid: 0x0
+  Refresh Epoch 1
+  65003, (received-only)
+    10.0.13.3 from 10.0.13.3 (3.3.3.3)
+      Origin IGP, metric 0, localpref 100, valid, external
+      rx pathid: 0, tx pathid: 0
+"""
+
+
+def _bgp_detail_routes(
+    tmp_path: Path, text: str = _BGP_DETAIL
+) -> Sequence[tuple[str, IosBgpRoute]]:
+    (tmp_path / "show_ip_bgp_all_detail.txt").write_text(text)
+    # The detail file is read in place of the table.
+    (tmp_path / "show_ip_bgp_all.txt").write_text("not read")
+    return IosValidator(tmp_path)._get_bgp_rib_all_vrfs()
+
+
+def _batfish_bgp_route() -> BgpRibRoute:
+    return BgpRibRoute(
+        vrf="default",
+        network="192.168.3.0/24",
+        next_hop=NextHopIp("10.0.13.3"),
+        protocol="bgp",
+        as_path="65003",
+        metric=0,
+        local_preference=200,
+        # Batfish has extended communities here too.
+        communities=["65002:100", "65535:65281", "2:65003:11"],
+        origin_protocol=None,
+        origin_type="igp",
+        weight=0,
+        tag=None,
+        originator_id="3.3.3.3",
+    )
+
+
+def test_get_bgp_rib_all_vrfs_detail(tmp_path: Path) -> None:
+    assert _bgp_detail_routes(tmp_path) == [
+        (
+            "default",
+            IosBgpRoute(
+                network="192.168.3.0/24",
+                next_hop_ip="10.0.13.3",
+                best_path=True,
+                metric=0,
+                local_preference=200,
+                weight=0,
+                as_path=(65003,),
+                origin_type="i",
+                communities=frozenset({"65002:100", "65535:65281"}),
+                originator_id="3.3.3.3",
+            ),
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    "change,failed",
+    [
+        ({}, []),
+        ({"communities": ["65535:65281"]}, ["communities"]),
+        (
+            {"communities": ["65002:100", "65535:65281", "1:1"]},
+            ["communities"],
+        ),
+        ({"originator_id": "4.4.4.4"}, ["originator_id"]),
+        ({"local_preference": 100}, ["local_preference"]),
+    ],
+)
+def test_diff_bgp_routes_cost_detail(
+    tmp_path: Path, change: dict[str, Any], failed: list[str]
+) -> None:
+    (route,) = _bgp_detail_routes(tmp_path)
+    batfish = attr.evolve(_batfish_bgp_route(), **change)
+    assert [k for k, _ in IosValidator._diff_bgp_routes_cost(route, batfish)] == failed
+
+
+@pytest.mark.parametrize(
+    "peer,originator_id", [("0.0.0.0", None), ("10.0.0.2", "1.1.1.1")]
+)
+def test_get_bgp_rib_all_vrfs_imported_originator(
+    tmp_path: Path, peer: str, originator_id: str | None
+) -> None:
+    text = f"""For address family: VPNv4 Unicast
+
+Route Distinguisher: 1:1 (default for vrf red)
+BGP routing table entry for 1:1:10.0.0.0/24, version 2
+  Paths: (1 available, best #1, table red)
+  Refresh Epoch 1
+  Local, imported path from 1:2:10.0.0.0/24 (blue)
+    10.0.0.2 (via vrf blue) (via blue) from {peer} (1.1.1.1)
+      Origin incomplete, localpref 100, valid, external, best
+"""
+    ((vrf, route),) = _bgp_detail_routes(tmp_path, text)
+    assert (vrf, route.network) == ("red", "10.0.0.0/24")
+    assert route.originator_id == originator_id
+
+
+def test_get_bgp_rib_all_vrfs_detail_bgp_not_active(tmp_path: Path) -> None:
+    assert _bgp_detail_routes(tmp_path, "% BGP not active\n") == []
+
+
+def test_get_bgp_rib_all_vrfs_detail_rejected_command(tmp_path: Path) -> None:
+    with pytest.raises(AssertionError):
+        _bgp_detail_routes(tmp_path, "% Invalid input detected at '^' marker.\n")
+
+
+def test_get_bgp_rib_all_vrfs_detail_unknown_community(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="Unrecognized community 'other'"):
+        _bgp_detail_routes(tmp_path, _BGP_DETAIL.replace("no-export", "other"))
+
+
+def test_diff_bgp_routes_cost_table_ignores_communities(tmp_path: Path) -> None:
+    (route,) = _bgp_detail_routes(tmp_path)
+    table_route = attr.evolve(route[1], communities=None, originator_id=None)
+    batfish = attr.evolve(_batfish_bgp_route(), originator_id="4.4.4.4")
+    assert IosValidator._diff_bgp_routes_cost(("default", table_route), batfish) == []

@@ -19,6 +19,41 @@ class IosBgpRoute:
     # TODO: need show data with as-sets so we can do better parsing
     as_path = attr.ib(type=Sequence[int], kw_only=True)
     origin_type = attr.ib(type=str, kw_only=True)
+    # The table form has neither of these. None is not compared.
+    # Standard communities, as "AA:NN".
+    communities = attr.ib(type=Optional[frozenset[str]], kw_only=True, default=None)
+    originator_id = attr.ib(type=Optional[str], kw_only=True, default=None)
+
+
+@attr.s(frozen=True, auto_attribs=True, kw_only=True)
+class IosBgpPathDetail:
+    """One path in the detail form of IOS/XE BGP output, as printed.
+
+    None is an attribute the device did not print.
+    """
+
+    # None in the output of a one-prefix command.
+    address_family: Optional[str]
+    vrf: str
+    # A VPNv4 prefix has its route distinguisher in front.
+    prefix: str
+    # "" is an empty path.
+    as_path: str
+    # Whether the path is imported from another VRF.
+    imported: bool
+    next_hop: str
+    # The address after "from", and the router ID in parentheses after it.
+    peer: str
+    router_id: str
+    originator: Optional[str]
+    origin: str
+    metric: Optional[int]
+    local_preference: Optional[int]
+    weight: Optional[int]
+    # Standard communities only.
+    communities: tuple[str, ...]
+    best: bool
+    multipath: bool
 
 
 @attr.s(frozen=True)
