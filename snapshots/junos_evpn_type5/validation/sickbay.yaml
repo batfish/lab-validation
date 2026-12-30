@@ -3,16 +3,10 @@ entries:
   # auto-export leaks between TENANT-A and TENANT-B (lab-validation#117), and
   # the /32 host routes from EVPN type 2 routes (lab-validation#671). edge1
   # lacks the routes router1 would advertise to it.
-  - hostname: edge1|router1
+  - hostname: edge1|node1-1|node1-2|router1
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/lab-validation/issues/671
-  # The same, and TENANT-A routes carry a tag the device does not show
-  # (lab-validation#672).
-  - hostname: node1-1|node1-2
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/lab-validation/issues/671; https://github.com/batfish/lab-validation/issues/672
   - hostname: edge1
     test_name: test_bgp_rib_routes
     skip:

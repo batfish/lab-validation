@@ -123,6 +123,7 @@ class JunosValidator(VendorValidator):
             or (r.vrf, r.network) in local_rejects
         ]
         real_routes = _merge_underlay_ecmp(real_routes, batfish_routes)
+        real_routes = self._add_bgp_tags(real_routes)
 
         matched_routes = match_pairs(
             real_routes,
@@ -564,6 +565,31 @@ class JunosValidator(VendorValidator):
             routes_text = fp.read()
         return parse_show_route_display_json(routes_text)
 
+    def _add_bgp_tags(
+        self, routes: Sequence[JunosMainRibRoute]
+    ) -> list[JunosMainRibRoute]:
+        """Sets the tags of BGP routes from the BGP detail output.
+
+        `show route` omits them. A route in the detail output without a tag
+        gets 0; a route that is not there keeps None.
+        """
+        detail_path = path.join(
+            self.device_path, JunosValidator.SHOW_BGP_ROUTE_DETAIL_FILENAME
+        )
+        if not path.isfile(detail_path):
+            return list(routes)
+        tags = {
+            (r.vrf, r.network): r.tag or 0
+            for r in self._parse_bgp_routes()
+            if r.is_active
+        }
+        return [
+            attr.evolve(r, tag=tags.get((r.vrf, r.network)))
+            if r.protocol == "BGP" and r.tag is None
+            else r
+            for r in routes
+        ]
+
     def _parse_evpn_routes(self) -> Sequence[JunosEvpnRoute]:
         show_route_path = path.join(
             self.device_path, JunosValidator.SHOW_ROUTE_FILENAME
@@ -868,7 +894,13 @@ def _routes_cost(
         cost.append(("metric", 1.0))
     if expected_route.admin != batfish_route.admin:
         cost.append(("admin", 1.0))
-    if (expected_route.tag or 0) != (batfish_route.tag or 0):
+    # A missing tag means no tag, except on BGP and EVPN routes: `show route`
+    # omits their tags.
+    tag_unknown = expected_route.tag is None and expected_route.protocol in (
+        "BGP",
+        "EVPN",
+    )
+    if not tag_unknown and (expected_route.tag or 0) != (batfish_route.tag or 0):
         cost.append(("tag", 1.0))
 
     return cost
