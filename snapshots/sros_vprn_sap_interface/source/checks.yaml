@@ -1,0 +1,15 @@
+# Preconditions for the VPRN SAP-interface lab. The SR OS checks read r2's Base
+# router, so they are written from r2's side: the eBGP session to r1's VPRN RED
+# (whose only path to r2 is the SAP-bound interface "to-r2") is established, and
+# r2 has learned RED's loopback over it.
+
+checks:
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.0
+    description: r2 eBGP to r1 VPRN RED over the SAP-bound interface established
+  - type: route_exists
+    node: r2
+    table: Base
+    prefix: 172.16.1.1/32
+    description: r2 learned r1 VPRN RED loopback over the SAP-bound interface
