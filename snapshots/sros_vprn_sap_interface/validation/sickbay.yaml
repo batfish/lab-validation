@@ -1,23 +1,5 @@
-# r1's VPRN "RED" interface "to-r2" is bound to port 1/1/c1/1 by `sap 1/1/c1/1`.
-# On the device it is a working layer-3 interface: RED's eBGP session to r2
-# comes up over it and each side learns the other's loopback. Batfish reads only
-# `port` as a VPRN interface's binding, so it converts "RED.to-r2" to a
-# LOOPBACK. There is then no layer-3 edge between r1 and r2, the eBGP session
-# is not established in Batfish, and the BGP-learned routes are missing:
-#   - r1 VRF RED: 2.2.2.2/32 via 10.0.0.1 (from r2)
-#   - r2 default: 172.16.1.1/32 via 10.0.0.0 (from r1's VPRN RED), in both the
-#     main RIB and the BGP RIB.
-# Tracked in https://github.com/batfish/batfish/issues/10709.
 entries:
   - hostname: r1
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10709
-  - hostname: r2
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10709
-  - hostname: r2
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10709
+      reason: The validator compares VPRN RED's BGP route with the Base BGP RIB, https://github.com/batfish/lab-validation/issues/647
