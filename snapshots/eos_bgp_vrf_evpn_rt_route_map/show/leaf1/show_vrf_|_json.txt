@@ -1,0 +1,105 @@
+{
+    "vrfs": {
+        "default": {
+            "routeDistinguisher": "",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback0",
+                "Management0",
+                "Loopback1",
+                "Ethernet1"
+            ],
+            "interfacesV6": [
+                "Management0"
+            ],
+            "interfaces": [
+                "Loopback0",
+                "Management0",
+                "Loopback1",
+                "Ethernet1"
+            ],
+            "description": "",
+            "vrfId": 0
+        },
+        "BLUE": {
+            "routeDistinguisher": "10.255.0.1:10",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback15",
+                "Vlan4097",
+                "Loopback14",
+                "Loopback11",
+                "Loopback12",
+                "Loopback16",
+                "Loopback13"
+            ],
+            "interfacesV6": [
+                "Vlan4097"
+            ],
+            "interfaces": [
+                "Loopback15",
+                "Vlan4097",
+                "Loopback14",
+                "Loopback11",
+                "Loopback12",
+                "Loopback16",
+                "Loopback13"
+            ],
+            "description": "",
+            "vrfId": 2
+        },
+        "GREEN": {
+            "routeDistinguisher": "10.255.0.1:30",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback31",
+                "Vlan4098"
+            ],
+            "interfacesV6": [
+                "Vlan4098"
+            ],
+            "interfaces": [
+                "Loopback31",
+                "Vlan4098"
+            ],
+            "description": "",
+            "vrfId": 1
+        }
+    }
+}

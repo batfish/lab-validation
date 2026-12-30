@@ -1,4 +1,7 @@
-from lab_validation.parsers.arista.commands.evpn_routes import parse_show_bgp_evpn_json
+from lab_validation.parsers.arista.commands.evpn_routes import (
+    _get_as_path,
+    parse_show_bgp_evpn_json,
+)
 from lab_validation.parsers.arista.models.routes import AristaEvpnRoute
 
 
@@ -149,3 +152,10 @@ def test_parse_show_bgp_evpn_json() -> None:
             origin_protocol="bgp",
         ),
     ]
+
+
+def test_get_as_path() -> None:
+    assert _get_as_path("i") == ()
+    assert _get_as_path("65101 i") == (65101,)
+    assert _get_as_path("65101 e") == (65101,)
+    assert _get_as_path("65101 65102 ?") == (65101, 65102)

@@ -1,0 +1,13 @@
+entries:
+  - hostname: leaf1|leaf2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10777
+  - hostname: leaf2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10777
+  - hostname: leaf2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10777
