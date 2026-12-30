@@ -1,0 +1,108 @@
+# Preconditions for the ASA global access-group lab (batfish/batfish#10683).
+#
+# asa1 binds OUTSIDE_IN in on interface outside and GLOBAL_IN global. The
+# packet_tracer checks run the ASA's own packet-tracer for the first packet
+# of each BGP session, as r1 sends it into outside, and require the verdict
+# and the deciding rule the README records: the interface list first, then
+# the global list, then the implicit deny. The BGP checks require the two
+# sessions the device lets up, and the routes r2 learns over them.
+
+checks:
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/0
+    description: outside link to r1 up
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/1
+    description: inside link to r2 up
+
+  # Session 1: OUTSIDE_IN denies it; GLOBAL_IN would permit it, but is not
+  # reached.
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 10.255.1.1
+    source_port: 40000
+    destination: 10.255.2.1
+    destination_port: 179
+    action: drop
+    rule: access-list OUTSIDE_IN extended deny tcp any host 10.255.2.1 eq bgp
+    description: session 1 dropped by the interface list's deny
+  # Session 2: OUTSIDE_IN permits it; GLOBAL_IN does not match it.
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 10.255.1.2
+    source_port: 40000
+    destination: 10.255.2.2
+    destination_port: 179
+    action: allow
+    rule: access-list OUTSIDE_IN extended permit tcp any host 10.255.2.2 eq bgp
+    description: session 2 allowed by the interface list's permit
+  # Session 3: OUTSIDE_IN does not match it; GLOBAL_IN permits it.
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 10.255.1.3
+    source_port: 40000
+    destination: 10.255.2.3
+    destination_port: 179
+    action: allow
+    rule: access-list GLOBAL_IN extended permit tcp any host 10.255.2.3 eq bgp
+    description: session 3 allowed by the global list after the interface list
+  # Session 4: neither list matches it.
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 10.255.1.4
+    source_port: 40000
+    destination: 10.255.2.4
+    destination_port: 179
+    action: drop
+    rule: Implicit Rule
+    description: session 4 dropped by the implicit deny after the global list
+
+  # r2 has no interface list on inside, so GLOBAL_IN filters what it sends:
+  # it permits nothing to 10.255.1.0/24, so r2 cannot open any session and
+  # each session that comes up is one r1 opened through outside.
+  - type: packet_tracer
+    node: asa1
+    interface: inside
+    protocol: tcp
+    source: 10.255.2.3
+    source_port: 40000
+    destination: 10.255.1.3
+    destination_port: 179
+    action: drop
+    rule: Implicit Rule
+    description: r2 cannot open a session through inside
+
+  - type: bgp_peer_established
+    description: session 2, permitted by OUTSIDE_IN
+    node: r1
+    neighbor: 10.255.2.2
+  - type: bgp_peer_established
+    description: session 3, permitted by GLOBAL_IN
+    node: r1
+    neighbor: 10.255.2.3
+  - type: route_next_hops
+    description: route learned over session 2
+    node: r2
+    table: default
+    prefix: 10.1.2.0/24
+    next_hops: [10.0.2.1, 10.255.1.2]
+  - type: route_next_hops
+    description: route learned over session 3
+    node: r2
+    table: default
+    prefix: 10.1.3.0/24
+    next_hops: [10.0.2.1, 10.255.1.3]
+  # No check type asserts that a BGP session is down or that a prefix is
+  # absent. Sessions 1 and 4 stay down by design; the collected BGP
+  # summaries of r1 and r2 show they are not established and r2's routes
+  # show no 10.1.1.0/24 or 10.1.4.0/24.
