@@ -1,4 +1,5 @@
 import math
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import AbstractSet, Any
@@ -18,9 +19,15 @@ from lab_validation.parsers.ios.commands.access_lists import (
 from lab_validation.parsers.ios.commands.bgp_neighbors import (
     parse_show_ip_bgp_all_neighbor,
 )
+from lab_validation.parsers.ios.commands.eigrp import (
+    parse_show_ip_eigrp_neighbors,
+)
 from lab_validation.parsers.ios.commands.interfaces import parse_show_interfaces
 from lab_validation.parsers.ios.commands.local_policy import (
     parse_show_ip_local_policy,
+)
+from lab_validation.parsers.ios.commands.ospf import (
+    parse_show_ip_ospf_neighbor,
 )
 from lab_validation.parsers.ios.commands.route import parse_show_ip_route
 from lab_validation.parsers.ios.commands.show_bgp_all import parse_show_bgp_all
@@ -28,6 +35,7 @@ from lab_validation.parsers.ios.commands.vrf import parse_show_vrf
 from lab_validation.parsers.ios.models.bgp import IosBgpRoute
 from lab_validation.parsers.ios.models.routes import IosIpRoute
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
+from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -41,6 +49,11 @@ from lab_validation.validators.batfish_models.unused_structures import (
 )
 
 from .utils.bgp_sessions import compare_bgp_sessions
+from .utils.igp_adjacencies import (
+    MANAGEMENT_VRFS,
+    DeviceIgpNeighbor,
+    compare_igp_adjacencies,
+)
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -57,6 +70,10 @@ _IPV4_ACL_STRUCTURE_TYPES = frozenset(
         "standard ipv4 access-list",
     }
 )
+
+
+# "show ip eigrp vrf NAME [neighbors]", as a lab's file is named.
+_EIGRP_VRF_FILE = re.compile(r"show_ip_eigrp_vrf_(.+?)(?:_neighbors)?\.txt")
 
 
 class IosValidator(VendorValidator):
@@ -121,6 +138,82 @@ class IosValidator(VendorValidator):
             for n in parse_show_ip_bgp_all_neighbor(path.read_text())
         ]
         return compare_bgp_sessions(device, sessions)
+
+    def validate_igp_adjacencies(
+        self, adjacencies: Sequence[IgpAdjacency]
+    ) -> dict[Any, Any] | None:
+        """Compares OSPF neighbors that are Full, and EIGRP neighbors that
+        are listed, with Batfish's edges.
+
+        EIGRP is compared in the VRFs whose neighbors were collected.
+        """
+        ospf = self._get_ospf_neighbors()
+        eigrp, eigrp_vrfs = self._get_eigrp_neighbors()
+        if ospf is None and not eigrp_vrfs:
+            return None
+        batfish = [
+            a
+            for a in adjacencies
+            if (a.protocol == "OSPF" and ospf is not None)
+            or (a.protocol == "EIGRP" and a.vrf in eigrp_vrfs)
+        ]
+        return compare_igp_adjacencies((ospf or []) + eigrp, batfish)
+
+    def _get_ospf_neighbors(self) -> list[DeviceIgpNeighbor] | None:
+        path = self.device_path / "show_ip_ospf_neighbor.txt"
+        if not path.exists():
+            return None
+        # "show ip ospf neighbor" does not say which VRF an interface is in.
+        management: set[str] = set()
+        vrfs_path = self.device_path / "show_vrf.txt"
+        if vrfs_path.exists():
+            management = {
+                iface.lower()
+                for v in parse_show_vrf(vrfs_path.read_text())
+                if v.name in MANAGEMENT_VRFS
+                for iface in v.interfaces
+            }
+        return [
+            DeviceIgpNeighbor(
+                protocol="OSPF",
+                interface=n.interface,
+                address=n.address,
+                state=f"{n.state}/{n.role}",
+                # Two DROTHERs on a segment stay in 2WAY, and Batfish has an
+                # edge between them.
+                adjacent=(
+                    None
+                    if (n.state, n.role) == ("2WAY", "DROTHER")
+                    else n.state == "FULL"
+                ),
+            )
+            for n in parse_show_ip_ospf_neighbor(path.read_text())
+            if n.interface.lower() not in management
+        ]
+
+    def _get_eigrp_neighbors(self) -> tuple[list[DeviceIgpNeighbor], set[str]]:
+        """Returns the EIGRP neighbors, and the VRFs they were collected in."""
+        files: dict[str, Path] = {}
+        default_path = self.device_path / "show_ip_eigrp_neighbors.txt"
+        if default_path.exists():
+            files["default"] = default_path
+        for path in sorted(self.device_path.glob("show_ip_eigrp_vrf_*.txt")):
+            m = _EIGRP_VRF_FILE.fullmatch(path.name)
+            assert m is not None, path
+            files[m[1]] = path
+        neighbors = [
+            DeviceIgpNeighbor(
+                protocol="EIGRP",
+                interface=n.interface,
+                address=n.address,
+                state="listed",
+                adjacent=True,
+            )
+            for path in files.values()
+            for n in parse_show_ip_eigrp_neighbors(path.read_text())
+            if n.vrf not in MANAGEMENT_VRFS
+        ]
+        return neighbors, set(files)
 
     def validate_bgp_rib_routes(self, routes: Sequence[BgpRibRoute]) -> dict[Any, Any]:
         """Validating BGP RIB routes from all VRFs"""

@@ -22,6 +22,7 @@ from lab_tests.bf_getters import (
     get_batfish_bgp_sessions,
     get_batfish_evpn_l3_vnis,
     get_batfish_evpn_routes,
+    get_batfish_igp_adjacencies,
     get_batfish_interfaces,
     get_batfish_isis_interface_timers,
     get_batfish_main_rib_routes,
@@ -316,6 +317,24 @@ def bgp_session_status(bf: Session, snapshot: str) -> pd.DataFrame:
 
 
 @pytest.fixture(scope="module")
+def ospf_edges(bf: Session, snapshot: str) -> pd.DataFrame:
+    """Batfish's OSPF adjacencies."""
+    frame: pd.DataFrame = answer_or_validation_error(
+        bf.q.ospfEdges(question_name="ospf_edges"), snapshot
+    ).frame()
+    return frame
+
+
+@pytest.fixture(scope="module")
+def eigrp_edges(bf: Session, snapshot: str) -> pd.DataFrame:
+    """Batfish's EIGRP adjacencies."""
+    frame: pd.DataFrame = answer_or_validation_error(
+        bf.q.eigrpEdges(question_name="eigrp_edges"), snapshot
+    ).frame()
+    return frame
+
+
+@pytest.fixture(scope="module")
 def vxlan_vni_properties(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's L2 VNIs, with the flood list each is left with after the data plane."""
     frame: pd.DataFrame = answer_or_validation_error(
@@ -483,6 +502,37 @@ def test_bgp_sessions(
     result = validator.validate_bgp_sessions(batfish_sessions)
     if result is None:
         pytest.skip(f"No BGP neighbor data for {hostname}")
+        return
+    check_failures(result)
+
+
+def test_igp_adjacencies(
+    hostname: str,
+    vendor: Vendor,
+    validators: dict[str, VendorValidator | None],
+    request: pytest.FixtureRequest,
+) -> None:
+    """The device and Batfish have the same OSPF and EIGRP adjacencies."""
+    validator = validators[hostname]
+    # ospfEdges fails when Batfish cannot compute the snapshot's data plane,
+    # so other vendors skip before asking.
+    if validator is None or vendor not in (
+        Vendor.CISCO_IOS,
+        Vendor.CISCO_IOS_XE,
+        Vendor.CISCO_NX,
+    ):
+        pytest.skip(f"OSPF and EIGRP neighbors are not compared for {vendor}")
+        return
+
+    batfish = get_batfish_igp_adjacencies(
+        request.getfixturevalue("ospf_edges"),
+        request.getfixturevalue("eigrp_edges"),
+        request.getfixturevalue("interface_properties"),
+        hostname.lower(),
+    )
+    result = validator.validate_igp_adjacencies(batfish)
+    if result is None:
+        pytest.skip(f"No OSPF or EIGRP neighbor data for {hostname}")
         return
     check_failures(result)
 

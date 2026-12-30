@@ -4,6 +4,8 @@ from unittest.mock import MagicMock
 import pandas as pd
 import requests
 from pybatfish.datamodel import FileLines
+from pybatfish.datamodel.answer import TableAnswer
+from pybatfish.datamodel.primitives import Interface
 from pybatfish.exception import BatfishException
 
 from lab_tests.bf_getters import (
@@ -11,10 +13,12 @@ from lab_tests.bf_getters import (
     answer_or_validation_error,
     get_batfish_bgp_sessions,
     get_batfish_evpn_l3_vnis,
+    get_batfish_igp_adjacencies,
     get_batfish_isis_interface_timers,
     get_batfish_unused_structures,
 )
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
+from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
 from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
@@ -157,3 +161,44 @@ def test_get_batfish_unused_structures() -> None:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_get_batfish_igp_adjacencies() -> None:
+    def edges(*pairs: tuple[Interface, Interface]) -> pd.DataFrame:
+        return pd.DataFrame(pairs, columns=["Interface", "Remote_Interface"])
+
+    r1 = Interface(hostname="r1", interface="GigabitEthernet2")
+    r2 = Interface(hostname="r2", interface="GigabitEthernet3")
+    interface_properties = TableAnswer(
+        {
+            "answerElements": [
+                {
+                    "metadata": {"columnMetadata": []},
+                    "rows": [
+                        {
+                            "Interface": {"hostname": "r1", "interface": r1.interface},
+                            "VRF": "red",
+                            "All_Prefixes": ["10.0.0.1/24"],
+                        },
+                        {
+                            "Interface": {"hostname": "r2", "interface": r2.interface},
+                            "VRF": "blue",
+                            "All_Prefixes": ["10.0.0.2/24", "10.1.0.2/24"],
+                        },
+                    ],
+                }
+            ]
+        }
+    )
+
+    assert get_batfish_igp_adjacencies(
+        edges((r1, r2), (r2, r1)), edges((r1, r2)), interface_properties, "r1"
+    ) == [
+        IgpAdjacency(
+            protocol=protocol,
+            vrf="red",
+            interface="GigabitEthernet2",
+            neighbor_ips=("10.0.0.2", "10.1.0.2"),
+        )
+        for protocol in ("OSPF", "EIGRP")
+    ]

@@ -297,6 +297,10 @@ CISCO_N9KV = VendorProfile(
         # root guard, which Batfish does not model.
         "show spanning-tree",
         "show spanning-tree detail",
+        # EIGRP neighbors (NxosValidator.validate_igp_adjacencies) and
+        # topology, in every VRF.
+        "show ip eigrp neighbors detail vrf all",
+        "show ip eigrp topology vrf all",
     ],
     config_command="show running-config",
     boot_timeout_seconds=900,
@@ -342,7 +346,11 @@ CISCO_CSR1000V = VendorProfile(
     dynamic_command_groups=[
         DynamicCommandGroup(
             discovery_command="show vrf",
-            command_templates=["show ip route vrf {name}"],
+            # "show ip eigrp neighbors" lists the default VRF only.
+            command_templates=[
+                "show ip route vrf {name}",
+                "show ip eigrp vrf {name} neighbors",
+            ],
             discovery_regex=r"^  (?!Name\s)(\S+)\s+\S",
         ),
     ],

@@ -16,3 +16,18 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/5119
+
+  # r1 and r2 leave each other DOWN on Gi2; Batfish has the edge.
+  - hostname: r1
+    test_name: test_igp_adjacencies
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5119
+    failures:
+      - "OSPF neighbor 10.12.12.2 on gigabitethernet2"
+
+  - hostname: r2
+    test_name: test_igp_adjacencies
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5119
+    failures:
+      - "OSPF neighbor 10.12.12.1 on gigabitethernet2"
