@@ -18,14 +18,20 @@ import yaml
 
 from lab_builder.device import run_command
 from lab_builder.health import (
+    ASA_BGP_NEIGHBOR_COMMAND,
     FORTIOS_BGP_SUMMARY_COMMAND,
     FRR_BGP_SUMMARY_COMMAND,
     IOSXE_BGP_NEIGHBOR_COMMAND,
+    IOSXR_BGP_NEIGHBOR_COMMAND,
     fortios_bgp_neighbor_states,
     iosxe_bgp_neighbor_states,
 )
 from lab_builder.models import NodeInfo
+from lab_validation.parsers.common.utils import convert_cisco_intf_name
 from lab_validation.parsers.ios.commands.show_bgp_detail import parse_show_bgp_detail
+from lab_validation.parsers.iosxr.commands.interfaces import (
+    parse_show_interfaces as parse_iosxr_show_interfaces,
+)
 from lab_validation.parsers.nxos.commands.spanning_tree import (
     parse_show_spanning_tree_types,
 )
@@ -1119,15 +1125,23 @@ def _iosxe_check_route_next_hops(
     return CheckResult(check, node.name, passed, detail)
 
 
-def _iosxe_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
-    """Check that a BGP peer is Established in every address family on IOS-XE."""
-    check = "bgp_peer_established"
-    try:
-        output = run_command(node, IOSXE_BGP_NEIGHBOR_COMMAND)
-    except Exception as e:
-        return CheckResult(check, node.name, False, f"command failed: {e}")
+def _cisco_check_bgp_peer(
+    node: NodeInfo, neighbor: str, commands: tuple[str, ...]
+) -> CheckResult:
+    """Check that a BGP peer is Established wherever the commands list it.
 
-    states = iosxe_bgp_neighbor_states(output).get(neighbor)
+    A peer is listed once per address family, and once per VRF that has a
+    neighbor of that address.
+    """
+    check = "bgp_peer_established"
+    states: list[str] = []
+    for command in commands:
+        try:
+            output = run_command(node, command)
+        except Exception as e:
+            return CheckResult(check, node.name, False, f"command failed: {e}")
+        states += iosxe_bgp_neighbor_states(output).get(neighbor, [])
+
     if not states:
         return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
     passed = all(s == "Established" for s in states)
@@ -1137,6 +1151,76 @@ def _iosxe_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
         passed,
         f"{neighbor}: {', '.join(states)}",
         negative="Established" not in states,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Cisco IOS XR checks
+# ---------------------------------------------------------------------------
+
+
+# "show bgp all all neighbors" leaves out the neighbors in VRFs.
+_IOSXR_BGP_NEIGHBOR_COMMANDS = (
+    IOSXR_BGP_NEIGHBOR_COMMAND,
+    "show bgp vrf all neighbors",
+)
+
+
+def _iosxr_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
+    """Check that an IOS XR interface and its line protocol are up."""
+    check = "interface_up"
+    try:
+        output = run_command(node, f"show interfaces {interface}")
+        interfaces = parse_iosxr_show_interfaces(output)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    name = convert_cisco_intf_name(interface)
+    for i in interfaces:
+        if i.name != name:
+            continue
+        if i.admin_state == "up" and i.line_protocol == "up":
+            return CheckResult(check, node.name, True, f"{interface}: up")
+        return CheckResult(
+            check,
+            node.name,
+            False,
+            f"{interface}: admin {i.admin_state}, line protocol {i.line_protocol}",
+        )
+    return CheckResult(check, node.name, False, f"{interface}: not found")
+
+
+def _iosxr_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
+    """Check that a route to an IPv4 prefix is in an IOS XR routing table.
+
+    *table* is the VRF name, ``default`` for the global table. ``show route
+    vrf all`` starts each VRF's table with ``VRF: <name>``. A route's line
+    has its codes, then its prefix. The lines are matched here because the
+    route parser does not read every protocol.
+    """
+    check = "route_exists"
+    command = "show route" if table == "default" else "show route vrf all"
+    try:
+        output = run_command(node, command)
+    except Exception as e:
+        return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    if table != "default":
+        # [text before the first VRF, name, table, name, table, ...]
+        parts = re.split(r"^VRF: (\S+)[^\n]*$", output, flags=re.MULTILINE)
+        output = dict(zip(parts[1::2], parts[2::2])).get(table, "")
+    if re.search(
+        rf"^[A-Za-z][A-Za-z0-9* ]* {re.escape(prefix)} ", output, re.MULTILINE
+    ):
+        return CheckResult(check, node.name, True, f"{prefix} in {table}: found")
+    # A rejected command or a VRF that is not listed has neither.
+    answered = "Codes:" in output or "% No matching routes found" in output
+    return CheckResult(
+        check,
+        node.name,
+        False,
+        f"{prefix} in {table}: not found",
+        negative=answered and ipaddress.ip_network(prefix).version == 4,
     )
 
 
@@ -1832,6 +1916,15 @@ def _all_expressions(values: list[Any]) -> bool:
 # ---------------------------------------------------------------------------
 
 
+def _not_implemented(check_type: str, node: NodeInfo) -> CheckResult:
+    return CheckResult(
+        check_type,
+        node.name,
+        False,
+        f"{check_type} is not implemented for {node.profile.name}",
+    )
+
+
 def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     if node.profile.name == "aoscx":
         return _aoscx_check_interface_up(node, interface)
@@ -1851,7 +1944,11 @@ def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
         return _asa_check_interface_up(node, interface)
     if node.profile.name == "nx":
         return _nxos_check_interface_up(node, interface)
-    return _junos_check_interface_up(node, interface)
+    if node.profile.name == "iosxr":
+        return _iosxr_check_interface_up(node, interface)
+    if node.profile.name == "junos":
+        return _junos_check_interface_up(node, interface)
+    return _not_implemented("interface_up", node)
 
 
 def check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
@@ -1871,7 +1968,11 @@ def check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
         return _fortios_check_route_exists(node, table, prefix)
     if node.profile.name == "asa":
         return _asa_check_route_exists(node, table, prefix)
-    return _junos_check_route_exists(node, table, prefix)
+    if node.profile.name == "iosxr":
+        return _iosxr_check_route_exists(node, table, prefix)
+    if node.profile.name == "junos":
+        return _junos_check_route_exists(node, table, prefix)
+    return _not_implemented("route_exists", node)
 
 
 def check_bgp_peer_established(node: NodeInfo, neighbor: str) -> CheckResult:
@@ -1884,10 +1985,16 @@ def check_bgp_peer_established(node: NodeInfo, neighbor: str) -> CheckResult:
     if node.profile.name == "nx":
         return _nxos_check_bgp_peer(node, neighbor)
     if node.profile.name == "iosxe":
-        return _iosxe_check_bgp_peer(node, neighbor)
+        return _cisco_check_bgp_peer(node, neighbor, (IOSXE_BGP_NEIGHBOR_COMMAND,))
+    if node.profile.name == "iosxr":
+        return _cisco_check_bgp_peer(node, neighbor, _IOSXR_BGP_NEIGHBOR_COMMANDS)
+    if node.profile.name == "asa":
+        return _cisco_check_bgp_peer(node, neighbor, (ASA_BGP_NEIGHBOR_COMMAND,))
     if node.profile.name == "fortios":
         return _fortios_check_bgp_peer(node, neighbor)
-    return _junos_check_bgp_peer(node, neighbor)
+    if node.profile.name == "junos":
+        return _junos_check_bgp_peer(node, neighbor)
+    return _not_implemented("bgp_peer_established", node)
 
 
 def _negated(check_type: str, result: CheckResult) -> CheckResult:
@@ -1926,12 +2033,7 @@ def check_route_next_hops(
         return _junos_check_route_next_hops(node, table, prefix, next_hops, metric)
     if node.profile.name == "iosxe":
         return _iosxe_check_route_next_hops(node, table, prefix, next_hops, metric)
-    return CheckResult(
-        "route_next_hops",
-        node.name,
-        False,
-        f"route_next_hops is not implemented for {node.profile.name}",
-    )
+    return _not_implemented("route_next_hops", node)
 
 
 CHECK_FUNCTIONS = {

@@ -1,6 +1,14 @@
-# validate has no IOS XR checks, so the sessions and the redistributed
-# routes are checked from the FRR side.
 checks:
+  - type: route_exists
+    node: xr
+    table: CUST
+    prefix: 198.51.100.0/24
+    description: VRF CUST learns frr's route
+  - type: route_exists
+    node: xr
+    table: CUST2
+    prefix: 198.51.100.0/24
+    description: VRF CUST2 learns frr's route
   - type: bgp_peer_established
     node: frr
     neighbor: 10.1.1.0
