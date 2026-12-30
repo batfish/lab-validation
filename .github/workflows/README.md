@@ -8,6 +8,8 @@ The main continuous integration workflow that runs on pull requests and pushes t
 - Unit tests with coverage reporting
 - Lab discovery and integration testing, with the labs split across at most 10
   parallel jobs
+- On a pull request whose changed files are all under `snapshots/<lab>/`, only
+  those labs' integration tests run; every other run tests every lab
 - Batfish JAR building and caching
 
 ## daily-ci.yml

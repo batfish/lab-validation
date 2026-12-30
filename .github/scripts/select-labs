@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Print the names of the labs that the run for the event named in $1 has to
+# test, one per line, and log why on stderr. Run from the repository root.
+#
+# A pull request that changes files only under snapshots/<lab>/ tests only those
+# labs. Everything else tests every lab. For a pull request, HEAD must be its
+# merge commit, with both parents' trees available.
+
+set -eu -o pipefail
+
+all_labs() {
+  echo "Running every lab: $1" >&2
+  ls -1 snapshots/
+  exit 0
+}
+
+[[ $1 == pull_request ]] || all_labs "the event is $1, not pull_request"
+
+git rev-parse --verify --quiet 'HEAD^2' >/dev/null ||
+  all_labs "cannot determine the changed files, HEAD is not a merge commit"
+
+# The first parent is the base branch, so this is what the pull request changes,
+# without what the base gained since it branched. --no-renames lists a moved file
+# under both its old and its new path.
+changed=$(git diff --name-only --no-renames 'HEAD^1' HEAD) ||
+  all_labs "cannot determine the changed files, git diff failed"
+
+labs=()
+while IFS= read -r path; do
+  [[ $path =~ ^snapshots/([^/]+)/ ]] ||
+    all_labs "the pull request changes '$path', which is not in a lab"
+  lab=${BASH_REMATCH[1]}
+  # A lab that the pull request deletes has nothing left to run.
+  [[ ! -d snapshots/$lab ]] || labs+=("$lab")
+done <<<"$changed"
+
+[[ ${#labs[@]} -gt 0 ]] || all_labs "the pull request leaves no changed lab to run"
+
+selected=$(printf '%s\n' "${labs[@]}" | sort -u)
+echo "Running only the labs that the pull request changes:" $selected >&2
+echo "$selected"

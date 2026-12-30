@@ -1,7 +1,11 @@
 import json
 import os
+import shutil
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
+
+import pytest
 
 SCRIPTS = Path(__file__).resolve().parent.parent / ".github" / "scripts"
 
@@ -59,3 +63,109 @@ def test_run_lab_shard_runs_every_lab_and_reports_failures(tmp_path: Path) -> No
 
     assert run("first", "last").returncode == 0
     assert run().returncode == 2
+
+
+def _git(repo: Path, *args: str) -> None:
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run(["git", *identity, *args], cwd=repo, check=True, capture_output=True)
+
+
+def _write(repo: Path, path: str, content: str) -> None:
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (repo / path).write_text(content)
+
+
+def _commit(repo: Path) -> None:
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "c")
+
+
+def _pr_repo(repo: Path, change: Callable[[Path], None]) -> Path:
+    """A checkout of a pull request's merge commit, as actions/checkout makes it.
+
+    Main gains a change to src/ after the pull request branches from it.
+    """
+    _git(repo, "init", "-q", "-b", "main")
+    for path in [
+        "snapshots/a/f",
+        "snapshots/b/f",
+        "snapshots/c/f",
+        "src/x.py",
+        "src/y.py",
+    ]:
+        _write(repo, path, f"{path}\n")
+    _commit(repo)
+    _git(repo, "switch", "-q", "-c", "pr")
+    change(repo)
+    _commit(repo)
+    _git(repo, "switch", "-q", "main")
+    _write(repo, "src/main_only.py", "")
+    _commit(repo)
+    _git(repo, "merge", "-q", "--no-ff", "-m", "merge", "pr")
+    return repo
+
+
+def _select(repo: Path, event: str = "pull_request") -> list[str]:
+    result = subprocess.run(
+        ["bash", str(SCRIPTS / "select-labs"), event],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stderr, "the choice of labs is logged"
+    return result.stdout.split()
+
+
+ALL_LABS = ["a", "b", "c"]
+
+
+@pytest.mark.parametrize(
+    "changes,expected",
+    [
+        (["snapshots/a/f"], ["a"]),
+        (["snapshots/a/f", "snapshots/b/new"], ["a", "b"]),
+        (["snapshots/a/f", "src/x.py"], ALL_LABS),
+        (["README.md"], ALL_LABS),
+        ([], ALL_LABS),
+    ],
+)
+def test_select_labs_by_changed_files(
+    tmp_path: Path, changes: list[str], expected: list[str]
+) -> None:
+    def change(repo: Path) -> None:
+        for path in changes:
+            _write(repo, path, "changed\n")
+
+    assert _select(_pr_repo(tmp_path, change)) == expected
+
+
+def test_select_labs_runs_all_when_a_lab_is_only_deleted(tmp_path: Path) -> None:
+    repo = _pr_repo(tmp_path, lambda repo: shutil.rmtree(repo / "snapshots/a"))
+    assert _select(repo) == ["b", "c"]  # every lab that is left
+
+
+def test_select_labs_counts_both_ends_of_a_move(tmp_path: Path) -> None:
+    def change(repo: Path) -> None:
+        (repo / "snapshots/a/f").rename(repo / "snapshots/b/moved")
+        _write(repo, "snapshots/a/other", "")
+
+    assert _select(_pr_repo(tmp_path, change)) == ["a", "b"]
+
+
+def test_select_labs_runs_all_for_a_file_moved_into_a_lab(tmp_path: Path) -> None:
+    def change(repo: Path) -> None:
+        (repo / "src/x.py").rename(repo / "snapshots/a/x.py")
+
+    assert _select(_pr_repo(tmp_path, change)) == ALL_LABS
+
+
+def test_select_labs_runs_all_for_other_events(tmp_path: Path) -> None:
+    repo = _pr_repo(tmp_path, lambda repo: _write(repo, "snapshots/a/f", "new\n"))
+    assert _select(repo, "push") == ALL_LABS
+
+
+def test_select_labs_runs_all_without_a_merge_commit(tmp_path: Path) -> None:
+    repo = _pr_repo(tmp_path, lambda repo: _write(repo, "snapshots/a/f", "new\n"))
+    _git(repo, "switch", "-q", "pr")
+    assert _select(repo) == ALL_LABS

@@ -2,7 +2,10 @@ name: CI
 
 # NOTE: The lab validation job in this workflow is kept in sync with
 # reusable-lab-validation.yml. Changes to lab validation logic should be
-# applied to both files to maintain consistency.
+# applied to both files to maintain consistency. One difference is intended:
+# only this file skips the labs that a pull request does not change. The
+# reusable workflow tests Batfish for its callers, whose pull requests do not
+# change labs here.
 
 on:
   push:
@@ -114,12 +117,21 @@ jobs:
     steps:
       - name: Checkout lab-validation
         uses: actions/checkout@v7
+        with:
+          # On pull_request, also fetch the parents of the merge commit, which
+          # select-labs compares to find the changed files.
+          fetch-depth: 2
 
       - name: Discover available labs
         id: discover
+        env:
+          # A called workflow sees its caller's event name. Only workflow_call
+          # sets the inputs' defaults.
+          EVENT: ${{ inputs.batfish_ref != '' && 'workflow_call' || github.event_name }}
         run: |
+          labs=$(bash .github/scripts/select-labs "$EVENT")
           # At most 10 lab jobs, so one run leaves runners for other runs.
-          shards=$(ls -1 snapshots/ | bash .github/scripts/shard-labs 10)
+          shards=$(echo "$labs" | bash .github/scripts/shard-labs 10)
           echo "shards=$shards" >> $GITHUB_OUTPUT
           echo "Lab shards: $shards"
 
