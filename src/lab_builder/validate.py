@@ -985,7 +985,9 @@ def _nxos_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
 
     ``show interface <name> | json`` gives its operational state in
     ``state``: ``up``, or ``down`` with the reason in ``state_rsn_desc``.
-    NX-OS answers a name it does not have with an error, not JSON.
+    An SVI (``VlanN``) has no ``state``; its line protocol is in
+    ``svi_line_proto``. NX-OS answers a name it does not have with an error,
+    not JSON.
     """
     check = "interface_up"
     try:
@@ -996,9 +998,10 @@ def _nxos_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
 
     for row in rows:
         if row["interface"].lower() == interface.lower():
-            if row["state"] == "up":
+            state = row["state"] if "state" in row else row["svi_line_proto"]
+            if state == "up":
                 return CheckResult(check, node.name, True, f"{interface}: up")
-            detail = row["state"]
+            detail = state
             if "state_rsn_desc" in row:
                 detail += f" ({row['state_rsn_desc']})"
             return CheckResult(check, node.name, False, f"{interface}: {detail}")
