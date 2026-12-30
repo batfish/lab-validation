@@ -836,14 +836,15 @@ def test_tacacs_servers(
 ) -> None:
     """Compare the device's TACACS+ servers with Batfish's TACACS_Servers.
 
-    Runs for Arista nodes whose `show tacacs | json` was collected.
+    Runs for Arista nodes whose `show tacacs | json` was collected and Cisco
+    ASA nodes whose `show aaa-server` was collected.
     """
-    if vendor is not Vendor.ARISTA:
+    if vendor not in (Vendor.ARISTA, Vendor.CISCO_ASA):
         pytest.skip(f"TACACS+ servers are not collected for {vendor}")
     lab = pytestconfig.getoption(LAB_NAME_CONFIG_OPTION)
     device = device_tacacs_servers(snapshot_path(lab) / "show" / hostname)
     if device is None:
-        pytest.skip(f"show tacacs | json was not collected for {hostname}")
+        pytest.skip(f"the TACACS+ servers were not collected for {hostname}")
     rows = node_properties[node_properties.Node == hostname.lower()]
     if rows.empty:
         raise ValidationError(f"Host {hostname} is not available in batfish")
