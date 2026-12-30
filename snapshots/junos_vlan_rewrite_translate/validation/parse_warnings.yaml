@@ -1,0 +1,12 @@
+# Config lines r1 accepted that Batfish must recognize (batfish/batfish#6576).
+#
+# Junos accepts `vlan-rewrite translate 100 200` under
+# `interfaces ge-0/0/0 unit 0 family bridge` and applies it: r2's frames
+# tagged VLAN 100 are bridged in BD200 (VLAN 200), and the eBGP session
+# between r2's ge-0/0/0.100 and r1's irb.200 is Established.
+# test_recognized_lines fails if Batfish reports the line as unrecognized
+# syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "vlan-rewrite translate 100 200"

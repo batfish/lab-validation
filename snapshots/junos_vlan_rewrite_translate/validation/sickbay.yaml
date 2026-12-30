@@ -1,0 +1,34 @@
+# r1's ge-0/0/0 is a `family bridge` trunk carrying VLAN 200 with
+# `vlan-rewrite translate 100 200`; r2 tags that link VLAN 100. Junos
+# bridges r2's VLAN 100 frames in BD200, and r1 learns 192.0.2.100/32
+# over the session between irb.200 and r2's ge-0/0/0.100. Batfish
+# reports the `vlan-rewrite translate` line as unrecognized syntax.
+#
+# r1's ge-0/0/1 is a `family bridge` trunk carrying VLAN 300 (control),
+# and r1 learns 192.0.2.30/32 over it. Batfish ignores `family bridge
+# vlan-id-list`, so both trunks carry no VLAN in Batfish and neither
+# session comes up: r1 is missing both routes. 192.0.2.100/32 needs
+# VLAN translation as well.
+entries:
+  - hostname: r1
+    test_name: test_recognized_lines
+    skip:
+      reason: >-
+        vlan-rewrite translate is not recognized:
+        https://github.com/batfish/batfish/issues/6576
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: >-
+        family bridge vlan-id-list is ignored
+        (https://github.com/batfish/batfish/issues/10759), and VLAN
+        translation is not modeled:
+        https://github.com/batfish/batfish/issues/6576
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: >-
+        family bridge vlan-id-list is ignored
+        (https://github.com/batfish/batfish/issues/10759), and VLAN
+        translation is not modeled:
+        https://github.com/batfish/batfish/issues/6576
