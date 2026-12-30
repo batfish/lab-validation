@@ -1,0 +1,261 @@
+Building configuration...
+
+Current configuration : 6849 bytes
+!
+! Last configuration change at 04:44:28 UTC Wed Dec 30 2026
+!
+version 17.3
+service timestamps debug datetime msec
+service timestamps log datetime msec
+! Call-home is enabled by Smart-Licensing.
+service call-home
+platform qfp utilization monitor load 80
+platform punt-keepalive disable-kernel-core
+platform console serial
+!
+hostname csr1
+!
+boot-start-marker
+boot-end-marker
+!
+!
+vrf definition clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ !
+ address-family ipv4
+ exit-address-family
+ !
+ address-family ipv6
+ exit-address-family
+!
+!
+no aaa new-model
+!
+!
+!
+!
+!
+!
+!
+ip domain name example.com
+!
+!
+!
+login on-success log
+ipv6 unicast-routing
+!
+!
+!
+!
+!
+!
+!
+subscriber templating
+! 
+! 
+! 
+! 
+!
+!
+multilink bundle-name authenticated
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+crypto pki trustpoint TP-self-signed-1495809572
+ enrollment selfsigned
+ subject-name cn=IOS-Self-Signed-Certificate-1495809572
+ revocation-check none
+ rsakeypair TP-self-signed-1495809572
+!
+crypto pki trustpoint SLA-TrustPoint
+ enrollment pkcs12
+ revocation-check crl
+!
+!
+crypto pki certificate chain TP-self-signed-1495809572
+ certificate self-signed 01
+  30820330 30820218 A0030201 02020101 300D0609 2A864886 F70D0101 05050030 
+  31312F30 2D060355 04031326 494F532D 53656C66 2D536967 6E65642D 43657274 
+  69666963 6174652D 31343935 38303935 3732301E 170D3236 31323330 30343434 
+  34325A17 0D333631 32323930 34343434 325A3031 312F302D 06035504 03132649 
+  4F532D53 656C662D 5369676E 65642D43 65727469 66696361 74652D31 34393538 
+  30393537 32308201 22300D06 092A8648 86F70D01 01010500 0382010F 00308201 
+  0A028201 0100912A 7788ECCA F1173185 440A1F7B C060DCAE 8A198371 3EA0FDC3 
+  BC850768 1B86F5FE 8554CC27 B4F1F936 8BAE2423 EDDB119D F5FFCB52 97639EB4 
+  A1BDEF5B B14A4BF5 9CDA8B22 3AAF26C9 7C926454 4D8A18E4 344AE68B 878DC118 
+  63E3F304 FB498307 E4B19659 295B5DC0 94FF26B8 623EB631 F2C1570C F58D8924 
+  03B7631B 7B650EF9 708242D9 8D62B5BB 025B9698 87F96310 19FEFCA6 A9AB6BCB 
+  9F04DC22 AB60A5D2 9A86C7D3 BCA9E9C1 2079C644 25EE07A9 D72A9E6E A22D7869 
+  70470A65 942E6317 393FB324 54FF53F4 EC22AC3C 04DB7DD1 A2A604B8 193FA3C7 
+  D1F1C2BD C95AA0E6 C6FB06E0 ADC60DAE AA4820B5 3446513E 6A1EC25B 1EC51100 
+  14372BAB 3E510203 010001A3 53305130 0F060355 1D130101 FF040530 030101FF 
+  301F0603 551D2304 18301680 14F4DD81 0118F308 6C82794C 689E3496 998D5D03 
+  27301D06 03551D0E 04160414 F4DD8101 18F3086C 82794C68 9E349699 8D5D0327 
+  300D0609 2A864886 F70D0101 05050003 82010100 446040C9 A060AAC0 B639ECEB 
+  68B73FB8 D6B67039 594B9323 C5E9AB59 F94BAE99 9D8546E7 7225DBD2 5C0F92DC 
+  6A5D057B A00C72FF B33A9136 33A9BB0B 406824B7 A9F65ACA 908FA635 226E3130 
+  F4B50891 F0EB62FB 1119AD3E 5C375230 E4ECB602 2C292930 727FFB47 8FB97C52 
+  3AC17B1A A4D92914 2D9F26C6 4373B03B 66E3D37A 06F5290C 745D3CFF 1E1EE244 
+  777619B0 B7C3231B 7A5113D7 3E4F87D9 36BCD4CA F5A32980 2AA1BCF6 E613B436 
+  AD17FDCA 29195B19 77327FA8 B21676F6 732EC0D3 17C24F4E 5B8A0C79 7A2FC8D1 
+  73315F86 4993F01C 631781F0 68B688FD 78C42BE4 F62EB366 DF1ED685 A3F3EA02 
+  9FE56306 1AB2E77D 79A7E980 BF85D059 222FB8F4
+  	quit
+crypto pki certificate chain SLA-TrustPoint
+ certificate ca 01
+  30820321 30820209 A0030201 02020101 300D0609 2A864886 F70D0101 0B050030 
+  32310E30 0C060355 040A1305 43697363 6F312030 1E060355 04031317 43697363 
+  6F204C69 63656E73 696E6720 526F6F74 20434130 1E170D31 33303533 30313934 
+  3834375A 170D3338 30353330 31393438 34375A30 32310E30 0C060355 040A1305 
+  43697363 6F312030 1E060355 04031317 43697363 6F204C69 63656E73 696E6720 
+  526F6F74 20434130 82012230 0D06092A 864886F7 0D010101 05000382 010F0030 
+  82010A02 82010100 A6BCBD96 131E05F7 145EA72C 2CD686E6 17222EA1 F1EFF64D 
+  CBB4C798 212AA147 C655D8D7 9471380D 8711441E 1AAF071A 9CAE6388 8A38E520 
+  1C394D78 462EF239 C659F715 B98C0A59 5BBB5CBD 0CFEBEA3 700A8BF7 D8F256EE 
+  4AA4E80D DB6FD1C9 60B1FD18 FFC69C96 6FA68957 A2617DE7 104FDC5F EA2956AC 
+  7390A3EB 2B5436AD C847A2C5 DAB553EB 69A9A535 58E9F3E3 C0BD23CF 58BD7188 
+  68E69491 20F320E7 948E71D7 AE3BCC84 F10684C7 4BC8E00F 539BA42B 42C68BB7 
+  C7479096 B4CB2D62 EA2F505D C7B062A4 6811D95B E8250FC4 5D5D5FB8 8F27D191 
+  C55F0D76 61F9A4CD 3D992327 A8BB03BD 4E6D7069 7CBADF8B DF5F4368 95135E44 
+  DFC7C6CF 04DD7FD1 02030100 01A34230 40300E06 03551D0F 0101FF04 04030201 
+  06300F06 03551D13 0101FF04 05300301 01FF301D 0603551D 0E041604 1449DC85 
+  4B3D31E5 1B3E6A17 606AF333 3D3B4C73 E8300D06 092A8648 86F70D01 010B0500 
+  03820101 00507F24 D3932A66 86025D9F E838AE5C 6D4DF6B0 49631C78 240DA905 
+  604EDCDE FF4FED2B 77FC460E CD636FDB DD44681E 3A5673AB 9093D3B1 6C9E3D8B 
+  D98987BF E40CBD9E 1AECA0C2 2189BB5C 8FA85686 CD98B646 5575B146 8DFC66A8 
+  467A3DF4 4D565700 6ADF0F0D CF835015 3C04FF7C 21E878AC 11BA9CD2 55A9232C 
+  7CA7B7E6 C1AF74F6 152E99B7 B1FCF9BB E973DE7F 5BDDEB86 C71E3B49 1765308B 
+  5FB0DA06 B92AFE7F 494E8A9E 07B85737 F3A58BE1 1A48A229 C37C1E69 39F08678 
+  80DDCD16 D6BACECA EEBC7CF9 8428787B 35202CDC 60E4616A B623CDBD 230E3AFB 
+  418616A9 4093E049 4D10AB75 27E86F73 932E35B5 8862FDAE 0275156F 719BB2F0 
+  D697DF7F 28
+  	quit
+!
+license udi pid CSR1000V sn 9WEF62XWMXP
+diagnostic bootup level minimal
+memory free low-watermark processor 71464
+!
+!
+spanning-tree extend system-id
+!
+username admin privilege 15 password 0 admin
+!
+redundancy
+!
+!
+!
+!
+!
+!
+!
+! 
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+! 
+! 
+!
+!
+interface GigabitEthernet1
+ description Containerlab management interface
+ vrf forwarding clab-mgmt
+ ip address 10.0.0.15 255.255.255.0
+ negotiation auto
+ ipv6 address 2001:DB8::2/64
+ no mop enabled
+ no mop sysid
+!
+interface GigabitEthernet2
+ description outside, to r1
+ ip address 203.0.113.2 255.255.255.0
+ ip nat outside
+ negotiation auto
+ no mop enabled
+ no mop sysid
+!
+interface GigabitEthernet3
+ description inside, to r2
+ ip address 10.1.2.1 255.255.255.0
+ ip nat inside
+ negotiation auto
+ no mop enabled
+ no mop sysid
+!
+ip forward-protocol nd
+no ip http server
+ip http secure-server
+!
+ip nat inside source static 10.20.0.2 198.51.100.2
+ip nat inside source static 10.20.0.1 203.0.113.5
+ip nat inside source static 10.20.0.3 203.0.113.6 no-alias
+ip route 10.20.0.0 255.255.255.0 10.1.2.10
+ip route vrf clab-mgmt 0.0.0.0 0.0.0.0 10.0.0.2
+!
+!
+ipv6 route vrf clab-mgmt ::/0 2001:DB8::1
+!
+!
+!
+!
+!
+control-plane
+!
+!
+!
+!
+!
+!
+line con 0
+ logging synchronous
+ stopbits 1
+line vty 0
+ logging synchronous
+ login local
+ transport input all
+line vty 1
+ logging synchronous
+ login local
+ length 0
+ transport input all
+line vty 2 4
+ logging synchronous
+ login local
+ transport input all
+!
+call-home
+ ! If contact email address in call-home is configured as sch-smart-licensing@cisco.com
+ ! the email address configured in Cisco Smart License Portal will be used as contact email address to send SCH notifications.
+ contact-email-addr sch-smart-licensing@cisco.com
+ profile "CiscoTAC-1"
+  active
+  destination transport-method http
+!
+!
+!
+!
+!
+netconf-yang
+restconf
+end

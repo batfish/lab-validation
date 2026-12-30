@@ -1,0 +1,23 @@
+# csr1 (IOS-XE 17.3.8a) adds the inside global address 203.0.113.5 of
+# `ip nat inside source static 10.20.0.1 203.0.113.5`, which lies on the
+# subnet of its outside interface GigabitEthernet2, as an IP alias: it has
+# a local route 203.0.113.5/32 on GigabitEthernet2 and answers ARP for the
+# address. Batfish gives 203.0.113.5 no owner, so r1's replies to it end
+# on r1's connected subnet (DELIVERED_TO_SUBNET) and session 1 does not
+# come up. r1 misses 10.30.1.0/24, r2 misses 192.0.2.1/32 via
+# 203.0.113.11, and csr1 misses the local route. Session 2, through a
+# static NAT to an address off the subnet, comes up in Batfish as on the
+# device.
+entries:
+  - hostname: csr1
+    test_name: test_main_rib_routes
+    skip:
+      reason: "Batfish does not install the local route for the inside global address of an IOS static NAT on the outside interface's subnet (the NAT alias). https://github.com/batfish/batfish/issues/8272"
+  - hostname: r1|r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: "Batfish gives no ARP owner to csr1's static NAT inside global address on its outside subnet, so the session through it and its routes are missing. https://github.com/batfish/batfish/issues/8272"
+  - hostname: r1|r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "Batfish gives no ARP owner to csr1's static NAT inside global address on its outside subnet, so the session through it and its routes are missing. https://github.com/batfish/batfish/issues/8272"
