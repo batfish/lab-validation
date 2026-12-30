@@ -1,0 +1,35 @@
+# Preconditions for the NX-OS ingress-replication flood list lab. Each VTEP
+# reaches the other's loopback over a static route, the iBGP session that
+# carries the EVPN Type 3 (IMET) routes is up on both sides, and VNI 5020,
+# which both VTEPs have, floods to the other VTEP on both. What VNI 5010 on
+# nx1 floods to is what the lab records, so no check reads it.
+
+checks:
+  - type: route_exists
+    node: nx1
+    table: default
+    prefix: 2.2.2.2/32
+    description: nx1 reaches nx2's VTEP address
+  - type: route_exists
+    node: nx2
+    table: default
+    prefix: 1.1.1.1/32
+    description: nx2 reaches nx1's VTEP address
+  - type: bgp_peer_established
+    node: nx1
+    neighbor: 2.2.2.2
+  - type: bgp_peer_established
+    node: nx2
+    neighbor: 1.1.1.1
+  - type: command_output
+    node: nx1
+    command: show nve vni ingress-replication
+    description: nx1's VNI 5020 floods to nx2, learned from nx2's IMET route
+    matches:
+      - '^nve1 +5020 +2\.2\.2\.2 +BGP'
+  - type: command_output
+    node: nx2
+    command: show nve vni ingress-replication
+    description: nx2's VNI 5020 floods to nx1, learned from nx1's IMET route
+    matches:
+      - '^nve1 +5020 +1\.1\.1\.1 +BGP'

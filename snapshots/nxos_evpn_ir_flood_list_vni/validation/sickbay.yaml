@@ -1,0 +1,16 @@
+entries:
+  # nx1's VNI 5010 lists no replication peer (show/nx1/
+  # show_nve_vni_ingress-replication.txt): nx2's only IMET route carries
+  # route target 65000:5020, which nx1 imports for VNI 5020 alone. Batfish
+  # floods VNI 5010 to 2.2.2.2 as well, since it adds the VTEP of every IMET
+  # route in the EVPN RIB to every L2 VNI that floods by ingress replication.
+  - hostname: nx1
+    test_name: test_vxlan_vni_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10737
+  # Each VTEP lists the other's IMET route for VNI 5020 also under its own
+  # VNI's RD (<router-id>:32787), which Batfish does not.
+  - hostname: nx1|nx2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/156
