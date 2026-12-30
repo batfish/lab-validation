@@ -19,6 +19,7 @@ from pybatfish.util import escape_name
 from lab_tests.bf_getters import (
     answer_or_validation_error,
     get_batfish_bgp_routes,
+    get_batfish_bgp_sessions,
     get_batfish_evpn_l3_vnis,
     get_batfish_evpn_routes,
     get_batfish_interfaces,
@@ -299,6 +300,15 @@ def bgp_rib_routes(bf, snapshot) -> pd.DataFrame:
 
 
 @pytest.fixture(scope="module")
+def bgp_session_status(bf: Session, snapshot: str) -> pd.DataFrame:
+    """Batfish's BGP sessions and whether each is established."""
+    frame: pd.DataFrame = answer_or_validation_error(
+        bf.q.bgpSessionStatus(question_name="bgp_sessions"), snapshot
+    ).frame()
+    return frame
+
+
+@pytest.fixture(scope="module")
 def vxlan_vni_properties(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's L2 VNIs, with the flood list each is left with after the data plane."""
     frame: pd.DataFrame = answer_or_validation_error(
@@ -446,6 +456,27 @@ def test_bgp_rib_routes(
     batfish_routes = get_batfish_bgp_routes(bgp_rib_routes, hostname.lower())
 
     result = validator.validate_bgp_rib_routes(batfish_routes)
+    check_failures(result)
+
+
+def test_bgp_sessions(
+    hostname: str,
+    vendor: Vendor,
+    bgp_session_status: pd.DataFrame,
+    validators: dict[str, VendorValidator | None],
+) -> None:
+    """Each BGP session is established in Batfish if and only if it is on the
+    device."""
+    validator = validators[hostname]
+    if validator is None:
+        pytest.skip(f"Vendor {vendor} has no validator")
+        return
+
+    batfish_sessions = get_batfish_bgp_sessions(bgp_session_status, hostname.lower())
+    result = validator.validate_bgp_sessions(batfish_sessions)
+    if result is None:
+        pytest.skip(f"No BGP neighbor data for {hostname}")
+        return
     check_failures(result)
 
 

@@ -15,6 +15,9 @@ from pybatfish.datamodel.route import (
     NextHopVtep,
 )
 
+from lab_validation.parsers.junos.commands.bgp_neighbors import (
+    parse_show_bgp_neighbor_display_json,
+)
 from lab_validation.parsers.junos.commands.bgp_routes import (
     parse_show_route_protocol_bgp_display_json,
 )
@@ -42,6 +45,7 @@ from lab_validation.parsers.junos.models.routes import (
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
+from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -59,6 +63,7 @@ from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
 
+from .utils.bgp_sessions import compare_bgp_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -110,6 +115,26 @@ class JunosValidator(VendorValidator):
             _routes_cost,
         )
         return matched_pairs_to_failures(matched_routes)
+
+    def validate_bgp_sessions(
+        self, sessions: Sequence[BgpSessionState]
+    ) -> dict[Any, Any] | None:
+        neighbors_path = path.join(
+            self.device_path, "show_bgp_neighbor_|_display_json.txt"
+        )
+        if not path.isfile(neighbors_path):
+            return None
+        with open(neighbors_path) as fp:
+            neighbors = parse_show_bgp_neighbor_display_json(fp.read())
+        device = [
+            BgpSessionState(
+                vrf=n.vrf,
+                remote_ip=n.peer_address,
+                established=n.state == "Established",
+            )
+            for n in neighbors
+        ]
+        return compare_bgp_sessions(device, sessions)
 
     def validate_bgp_rib_routes(
         self, batfish_routes: Sequence[BgpRibRoute]

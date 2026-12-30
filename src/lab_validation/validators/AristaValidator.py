@@ -13,6 +13,9 @@ from pybatfish.datamodel import (
     NextHopVtep,
 )
 
+from lab_validation.parsers.arista.commands.bgp_neighbors import (
+    parse_show_ip_bgp_neighbors_vrf_all_json,
+)
 from lab_validation.parsers.arista.commands.bgp_routes import (
     parse_show_ip_bgp_vrf_all_json,
 )
@@ -31,9 +34,11 @@ from lab_validation.parsers.arista.models.routes import (
     AristaIpRoute,
 )
 
+from .batfish_models.bgp_session import BgpSessionState
 from .batfish_models.interface_properties import InterfaceProperties
 from .batfish_models.routes import BgpRibRoute, EvpnRibRoute, MainRibRoute
 from .batfish_models.runtime_data import InterfaceRuntimeData, NodeRuntimeData
+from .utils.bgp_sessions import compare_bgp_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -108,6 +113,8 @@ class AristaValidator(VendorValidator):
     SHOW_ROUTE_FILENAME_TXT = "show_ip_route_vrf_all_|_json.json"
     SHOW_BGP_ROUTE_FILENAME = "show_ip_bgp_vrf_all_|_json.txt"
     SHOW_BGP_ROUTE_FILENAME_TXT = "show_ip_bgp_vrf_all_|_json.json"
+    SHOW_BGP_NEIGHBORS_FILENAME = "show_ip_bgp_neighbors_vrf_all_|_json.txt"
+    SHOW_BGP_NEIGHBORS_FILENAME_TXT = "show_ip_bgp_neighbors_vrf_all_|_json.json"
     SHOW_INTERFACES_FILENAME = "show_interfaces_|_json.txt"
     SHOW_INTERFACES_FILENAME_TXT = "show_interfaces_|_json.json"
     SHOW_EVPN_FILENAME = "show_bgp_evpn_|_json.txt"
@@ -142,6 +149,28 @@ class AristaValidator(VendorValidator):
         return AristaValidator._validate_bgp_rib_routes(
             self._parse_bgp_routes(), bgp_routes
         )
+
+    def validate_bgp_sessions(
+        self, sessions: Sequence[BgpSessionState]
+    ) -> dict[Any, Any] | None:
+        path = self._first_file(
+            AristaValidator.SHOW_BGP_NEIGHBORS_FILENAME,
+            AristaValidator.SHOW_BGP_NEIGHBORS_FILENAME_TXT,
+        )
+        if not path.is_file():
+            return None
+        neighbors = parse_show_ip_bgp_neighbors_vrf_all_json(path.read_text())
+        if neighbors is None:
+            return None
+        device = [
+            BgpSessionState(
+                vrf=n.vrf,
+                remote_ip=n.peer_address,
+                established=n.state == "Established",
+            )
+            for n in neighbors
+        ]
+        return compare_bgp_sessions(device, sessions)
 
     def validate_interface_properties(
         self,

@@ -14,6 +14,9 @@ from lab_builder.device import (
     wait_for_ssh,
 )
 from lab_builder.models import HealthStatus, NodeInfo
+from lab_validation.parsers.ios.commands.bgp_neighbors import (
+    parse_show_ip_bgp_all_neighbor,
+)
 
 # ---------------------------------------------------------------------------
 # Junos health checks
@@ -287,22 +290,12 @@ IOSXE_BGP_NEIGHBOR_COMMAND = "show ip bgp all neighbor"
 def iosxe_bgp_neighbor_states(output: str) -> dict[str, list[str]]:
     """Map each neighbor in IOS-XE 'show ip bgp all neighbor' to its states.
 
-    A neighbor configured in several address families appears once per
-    family, so it may have several states. Also parses IOS XR 'show bgp all
-    all neighbors' (no comma after the address) and ASA 'show bgp
-    neighbors'.
+    A neighbor may have several states: one per address family, and one per
+    VRF that has a neighbor of that address.
     """
     states: dict[str, list[str]] = {}
-    neighbor = None
-    for line in output.splitlines():
-        m = re.match(r"BGP neighbor is ([^\s,]+)", line)
-        if m:
-            neighbor = m.group(1)
-            continue
-        m = re.match(r"\s+BGP state = (\w+)", line)
-        if m:
-            assert neighbor is not None, line
-            states.setdefault(neighbor, []).append(m.group(1))
+    for n in parse_show_ip_bgp_all_neighbor(output):
+        states.setdefault(n.neighbor, []).append(n.state)
     return states
 
 

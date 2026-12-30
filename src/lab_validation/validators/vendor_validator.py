@@ -8,6 +8,7 @@ from abc import ABC
 from collections.abc import Sequence
 from typing import AbstractSet, Any
 
+from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -74,6 +75,17 @@ class VendorValidator(ABC):
         if not evpn_routes:
             return {}
         return {"Problem": "Time to implement EVPN validation"}
+
+    def validate_bgp_sessions(
+        self, sessions: Sequence[BgpSessionState]
+    ) -> dict[Any, Any] | None:
+        """Checks that each BGP session is established in Batfish if and only
+        if it is on the device.
+
+        Returns None when the vendor's validator does not implement the
+        comparison or the lab has no device data for it; the test skips.
+        """
+        return None
 
     def validate_vxlan_vni_properties(
         self, vnis: Sequence[VxlanVniProperties]
