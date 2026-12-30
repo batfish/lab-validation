@@ -1,0 +1,24 @@
+# Junos VLAN translation: whether r1 bridges frames r2 sends tagged
+# VLAN 100 into its VLAN 200 bridge domain, as the trunk's
+# `vlan-rewrite translate 100 200` asks (batfish/batfish#6576).
+# See README.md.
+#
+#   r1 ge-0/0/0 -- r2 ge-0/0/0   r1 trunk VLAN 200, translate 100 200; r2 tags 100
+#   r1 ge-0/0/1 -- r2 ge-0/0/1   r1 trunk VLAN 300; r2 tags 300 (control)
+
+name: junos-vlan-rewrite-translate
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
