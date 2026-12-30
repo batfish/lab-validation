@@ -7,6 +7,7 @@ from pybatfish.datamodel.answer import TableAnswer
 from pybatfish.exception import BatfishException
 
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
+from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -208,6 +209,39 @@ def get_batfish_bgp_sessions(
         for _, row in bgp_session_status.iterrows()
         if row["Node"] == hostname and pd.notna(row["Remote_IP"])
     ]
+
+
+def get_batfish_igp_adjacencies(
+    ospf_edges: pd.DataFrame,
+    eigrp_edges: pd.DataFrame,
+    interface_properties: TableAnswer,
+    hostname: str,
+) -> list[IgpAdjacency]:
+    """The edges of Batfish's ospfEdges and eigrpEdges answers that start at
+    one node, with the local VRF and the remote addresses each needs from
+    interfaceProperties."""
+    interfaces = {
+        (r["Interface"]["hostname"], r["Interface"]["interface"]): r
+        for r in interface_properties.rows
+    }
+    adjacencies = []
+    for protocol, edges in (("OSPF", ospf_edges), ("EIGRP", eigrp_edges)):
+        for _, row in edges.iterrows():
+            local, remote = row["Interface"], row["Remote_Interface"]
+            if local.hostname != hostname:
+                continue
+            remote_prefixes = interfaces[remote.hostname, remote.interface].get(
+                "All_Prefixes", []
+            )
+            adjacencies.append(
+                IgpAdjacency(
+                    protocol=protocol,
+                    vrf=interfaces[local.hostname, local.interface]["VRF"],
+                    interface=local.interface,
+                    neighbor_ips=tuple(p.split("/")[0] for p in remote_prefixes),
+                )
+            )
+    return adjacencies
 
 
 def get_batfish_vxlan_vnis(

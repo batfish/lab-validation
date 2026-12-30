@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from typing import AbstractSet, Any
 
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
+from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -81,6 +82,17 @@ class VendorValidator(ABC):
     ) -> dict[Any, Any] | None:
         """Checks that each BGP session is established in Batfish if and only
         if it is on the device.
+
+        Returns None when the vendor's validator does not implement the
+        comparison or the lab has no device data for it; the test skips.
+        """
+        return None
+
+    def validate_igp_adjacencies(
+        self, adjacencies: Sequence[IgpAdjacency]
+    ) -> dict[Any, Any] | None:
+        """Checks that the OSPF and EIGRP adjacencies of the device and of
+        Batfish are the same ones.
 
         Returns None when the vendor's validator does not implement the
         comparison or the lab has no device data for it; the test skips.

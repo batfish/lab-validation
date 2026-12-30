@@ -13,6 +13,9 @@ from pybatfish.datamodel.route import (
 )
 
 from lab_validation.parsers.nxos.commands.bgp_route import parse_show_ip_bgp_all
+from lab_validation.parsers.nxos.commands.eigrp import (
+    parse_show_ip_eigrp_neighbors_detail,
+)
 from lab_validation.parsers.nxos.commands.evpn_routes import parse_show_bgp_l2vpn_evpn
 from lab_validation.parsers.nxos.commands.interfaces import parse_show_interface
 from lab_validation.parsers.nxos.commands.nve import (
@@ -30,6 +33,7 @@ from lab_validation.parsers.nxos.models.routes import (
     NxosEvpnRoute,
     NxosMainRibRoute,
 )
+from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -47,6 +51,11 @@ from lab_validation.validators.batfish_models.vxlan import (
     VxlanVniProperties,
 )
 
+from .utils.igp_adjacencies import (
+    MANAGEMENT_VRFS,
+    DeviceIgpNeighbor,
+    compare_igp_adjacencies,
+)
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -74,6 +83,43 @@ class NxosValidator(VendorValidator):
                 for iface in interfaces
                 if iface.is_physical()
             }
+        )
+
+    def validate_igp_adjacencies(
+        self, adjacencies: Sequence[IgpAdjacency]
+    ) -> dict[Any, Any] | None:
+        """Compares the listed EIGRP neighbors with Batfish's eigrpEdges."""
+        # "vrf all" is "vrf_ALL" in the file names of older labs.
+        paths = [
+            path
+            for suffix in ("all", "ALL")
+            if (
+                path := self.device_path
+                / f"show_ip_eigrp_neighbors_detail_vrf_{suffix}.txt"
+            ).exists()
+        ]
+        if not paths:
+            return None
+        text = paths[0].read_text()
+        # NX-OS rejects the command when "feature eigrp" is not enabled.
+        neighbors = (
+            []
+            if _INVALID_COMMAND.fullmatch(text)
+            else parse_show_ip_eigrp_neighbors_detail(text)
+        )
+        device = [
+            DeviceIgpNeighbor(
+                protocol="EIGRP",
+                interface=n.interface,
+                address=n.address,
+                state="listed",
+                adjacent=True,
+            )
+            for n in neighbors
+            if n.vrf not in MANAGEMENT_VRFS
+        ]
+        return compare_igp_adjacencies(
+            device, [a for a in adjacencies if a.protocol == "EIGRP"]
         )
 
     def validate_interface_properties(

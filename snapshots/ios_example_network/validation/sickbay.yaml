@@ -8,3 +8,35 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: BF has some extra routes, need to investigate more?
+
+  # as2core2 sets an MTU of 1600 to 1800 on three links whose far ends have
+  # 1500. Those adjacencies stay in EXSTART or EXCHANGE; Batfish has them.
+  - hostname: as2border1
+    test_name: test_igp_adjacencies
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/39
+    failures:
+      - "OSPF neighbor 2.12.12.2 on gigabitethernet2/0"
+
+  - hostname: as2border2
+    test_name: test_igp_adjacencies
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/39
+    failures:
+      - "OSPF neighbor 2.12.22.2 on gigabitethernet1/0"
+
+  - hostname: as2core2
+    test_name: test_igp_adjacencies
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/39
+    failures:
+      - "OSPF neighbor 2.12.12.1 on gigabitethernet1/0"
+      - "OSPF neighbor 2.12.22.1 on gigabitethernet0/0"
+      - "OSPF neighbor 2.23.22.3 on gigabitethernet2/0"
+
+  - hostname: as2dist2
+    test_name: test_igp_adjacencies
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/39
+    failures:
+      - "OSPF neighbor 2.23.22.2 on gigabitethernet0/0"

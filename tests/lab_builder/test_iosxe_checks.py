@@ -214,6 +214,8 @@ def test_collect_routes_per_vrf(tmp_path, monkeypatch) -> None:
     outputs["show vrf"] = SHOW_VRF
     outputs["show ip route vrf vrf1"] = "vrf1 routes"
     outputs["show ip route vrf vrf2"] = "vrf2 routes"
+    outputs["show ip eigrp vrf vrf1 neighbors"] = "vrf1 neighbors"
+    outputs["show ip eigrp vrf vrf2 neighbors"] = "vrf2 neighbors"
     node = _node(outputs, monkeypatch)
 
     result = collect_node(node, tmp_path)
@@ -223,6 +225,9 @@ def test_collect_routes_per_vrf(tmp_path, monkeypatch) -> None:
     assert (node_dir / "show_vrf.txt").read_text() == SHOW_VRF
     assert (node_dir / "show_ip_route_vrf_vrf1.txt").read_text() == "vrf1 routes"
     assert (node_dir / "show_ip_route_vrf_vrf2.txt").read_text() == "vrf2 routes"
+    for name in ("vrf1", "vrf2"):
+        path = node_dir / f"show_ip_eigrp_vrf_{name}_neighbors.txt"
+        assert path.read_text() == f"{name} neighbors"
 
 
 def test_vrf_discovery_17_3() -> None:
