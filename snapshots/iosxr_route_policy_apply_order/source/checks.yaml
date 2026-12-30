@@ -1,0 +1,20 @@
+# validate has no IOS XR checks, so the sessions and xrv's policies are
+# checked from the FRR side: each FRR node must receive, through xrv, the
+# prefix that only the other FRR node originates. That holds only if xrv
+# accepted it with A_CALLER or B_CONDITION, and sent it with Z_PASS or
+# Z_WRAP.
+checks:
+  - type: bgp_peer_established
+    node: frr-a
+    neighbor: 172.16.1.0
+  - type: bgp_peer_established
+    node: frr-b
+    neighbor: 172.16.2.0
+  - type: route_exists
+    node: frr-a
+    table: default
+    prefix: 203.0.113.0/24
+  - type: route_exists
+    node: frr-b
+    table: default
+    prefix: 198.51.100.0/24

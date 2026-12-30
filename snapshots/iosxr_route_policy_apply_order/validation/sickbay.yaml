@@ -1,0 +1,20 @@
+# xrv accepts 10.0.0.0/8 and 198.51.100.0/24 from frr-a with A_CALLER
+# (`apply Z_PASS`), and 10.0.0.0/8 and 203.0.113.0/24 from frr-b with
+# B_CONDITION (`if apply Z_PASS then pass`). Batfish drops an `apply` of a
+# route-policy whose name sorts after the caller's, so it evaluates both
+# policies as DENY: xrv has no BGP routes, and neither FRR node receives
+# the other's prefix. Z_WRAP, which sorts after Z_PASS, is evaluated
+# correctly.
+entries:
+  - hostname: xrv|frr-a|frr-b
+    test_name: test_main_rib_routes
+    skip:
+      reason: >-
+        IOS XR apply of a route-policy that sorts after the caller is ignored:
+        https://github.com/batfish/batfish/issues/10752
+  - hostname: xrv|frr-a|frr-b
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: >-
+        IOS XR apply of a route-policy that sorts after the caller is ignored:
+        https://github.com/batfish/batfish/issues/10752
