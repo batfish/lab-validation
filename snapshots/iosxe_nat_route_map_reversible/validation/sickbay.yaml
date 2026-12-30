@@ -1,0 +1,18 @@
+# Batfish does not recognize `ip nat inside source route-map NAT_RM pool
+# NAT_POOL reversible` on csr1 and drops the line, so it has no NAT on csr1.
+# Without the translation r2's session to r1 does not come up, and r1 and r2
+# miss the routes they learned over it on the device. With the keyword
+# `reversible` removed from csr1's config, Batfish passes every test.
+entries:
+  - hostname: csr1
+    test_name: test_recognized_lines
+    skip:
+      reason: "Batfish does not recognize the `reversible` keyword of `ip nat inside source route-map ... pool ...`. https://github.com/batfish/batfish/issues/7137"
+  - hostname: r1|r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: "Batfish drops csr1's `ip nat inside source route-map ... reversible`, so the session through the NAT and its routes are missing. https://github.com/batfish/batfish/issues/7137"
+  - hostname: r1|r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "Batfish drops csr1's `ip nat inside source route-map ... reversible`, so the session through the NAT and its routes are missing. https://github.com/batfish/batfish/issues/7137"
