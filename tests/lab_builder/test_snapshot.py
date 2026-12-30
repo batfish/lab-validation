@@ -343,6 +343,21 @@ class TestFrrConcatenatedConfig:
         host_nos = json.loads((snapshot / "show" / "host_nos.txt").read_text())
         assert host_nos == {"r0": "frr"}
 
+    def test_build_snapshot_keeps_bytes_that_are_not_utf8(self, tmp_path: Path) -> None:
+        node = NodeInfo(name="r0", kind="frr", profile=FRR, management_ip="1.2.3.8")
+        node_dir = tmp_path / "collected" / "r0"
+        node_dir.mkdir(parents=True)
+        (node_dir / command_to_filename(FRR.config_command)).write_bytes(
+            b"frr version 10.7.1\ninterface eth1\n description \xe2\nexit\n"
+        )
+
+        snapshot = build_snapshot(
+            "lab", [node], tmp_path / "collected", tmp_path / "snapshots"
+        )
+
+        cfg = (snapshot / "configs" / "r0" / "r0.cfg").read_bytes()
+        assert b" description \xe2\n" in cfg
+
     def test_build_snapshot_wraps_startup_config(self, tmp_path: Path) -> None:
         node = NodeInfo(name="r0", kind="frr", profile=FRR, management_ip="1.2.3.8")
         lab = tmp_path / "lab"

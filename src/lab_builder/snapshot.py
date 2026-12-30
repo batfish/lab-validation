@@ -105,8 +105,11 @@ def build_snapshot(
                 config_dest_dir = snapshot_dir / config_dir / node.name
                 config_dest_dir.mkdir(parents=True, exist_ok=True)
                 if node.profile.name == "frr":
-                    (config_dest_dir / f"{node.name}.cfg").write_text(
-                        frr_concatenated_config(node.name, config_src.read_text())
+                    running = config_src.read_bytes().decode("utf-8", "surrogateescape")
+                    (config_dest_dir / f"{node.name}.cfg").write_bytes(
+                        frr_concatenated_config(node.name, running).encode(
+                            "utf-8", "surrogateescape"
+                        )
                     )
                 else:
                     shutil.copy2(config_src, config_dest_dir / dest_name)

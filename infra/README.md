@@ -330,6 +330,10 @@ A command that fails, or returns empty or non-JSON output where neither is
 valid, is run again over a new SSH session. `collect` and `recollect` exit
 non-zero when a command still fails; its file is not kept.
 
+A file holds the bytes the device sent. `collect` and `recollect` print a
+warning for a file that is not valid UTF-8, which the validators cannot
+read as text.
+
 ### Step 6: Build Snapshot
 
 ```bash

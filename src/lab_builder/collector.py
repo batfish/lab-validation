@@ -9,7 +9,7 @@ from pathlib import Path
 from netmiko import BaseConnection
 
 from lab_builder.config import DynamicCommandGroup, command_to_filename
-from lab_builder.device import connect
+from lab_builder.device import KEEP_BYTES, connect
 from lab_builder.models import CollectedData, NodeInfo
 
 # Times a command is run before its bad output is reported as an error.
@@ -32,7 +32,7 @@ class _Session:
     def __init__(self, node: NodeInfo) -> None:
         self.node = node
         self._context: list[str] = []
-        self.conn: BaseConnection = connect(node)
+        self.conn: BaseConnection = connect(node, encoding=KEEP_BYTES)
         # False while a reconnect() is incomplete.
         self.ready = True
 
@@ -55,7 +55,7 @@ class _Session:
     def reconnect(self) -> None:
         self.ready = False
         self.conn.disconnect()
-        self.conn = connect(self.node)
+        self.conn = connect(self.node, encoding=KEEP_BYTES)
         self.start()
         for command in self._context:
             self.conn.send_command_timing(command)
@@ -121,6 +121,9 @@ def _collect_command(
 ) -> str | None:
     """Run one command, write its output, and record it. Returns the output.
 
+    The file holds the bytes the device sent. When they are not valid UTF-8,
+    a line says so and the file is listed in result.non_utf8_files.
+
     When send_command raises or the output is bad (see _check_output), the
     command is run again on a new session, up to COMMAND_ATTEMPTS times in
     all. If every attempt fails, the error is recorded, no file is left for
@@ -155,15 +158,21 @@ def _collect_command(
                     command, read_timeout=60, expect_string=expect_string
                 )
             assert isinstance(output, str)
+            data = output.encode("utf-8", "surrogateescape")
+            # Rejoins a character that was split across two reads.
+            output = data.decode("utf-8", "surrogateescape")
             problem = _check_output(command, output)
             if problem == "empty output" and may_be_empty:
                 if was_empty:
                     problem = None
                 was_empty = True
             if problem is None:
-                filepath.write_text(output)
+                filepath.write_bytes(data)
                 result.files.append(filename)
                 print(f"  {node.name}: collected {filename}")
+                if not _is_utf8(data):
+                    result.non_utf8_files.append(filename)
+                    print(f"  {node.name}: WARNING {filename} is not valid UTF-8")
                 return output
             error = problem
         except Exception as e:
@@ -175,6 +184,14 @@ def _collect_command(
     result.errors.append(f"{command}: {error}")
     print(f"  {node.name}: FAILED {filename} - {error}")
     return None
+
+
+def _is_utf8(data: bytes) -> bool:
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
 
 
 def _check_output(command: str, output: str) -> str | None:
@@ -308,6 +325,10 @@ def collect_all(nodes: list[NodeInfo], output_dir: Path) -> list[CollectedData]:
 
     total_files = sum(len(r.files) for r in results)
     total_errors = sum(len(r.errors) for r in results)
-    print(f"Collection complete: {total_files} files, {total_errors} errors")
+    total_non_utf8 = sum(len(r.non_utf8_files) for r in results)
+    print(
+        f"Collection complete: {total_files} files, {total_errors} errors, "
+        f"{total_non_utf8} files not valid UTF-8"
+    )
 
     return results
