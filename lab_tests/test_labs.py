@@ -30,7 +30,11 @@ from lab_tests.bf_getters import (
     get_batfish_vxlan_vnis,
     get_vni_backed_ifaces,
 )
-from lab_tests.lab_getters import get_host_nos, snapshot_path
+from lab_tests.lab_getters import (
+    get_connectivity_matrix,
+    get_host_nos,
+    snapshot_path,
+)
 from lab_tests.parse_warnings import (
     validate_parse_warnings,
     validate_recognized_lines,
@@ -54,6 +58,7 @@ from lab_validation.validators import (
     Vendor,
 )
 from lab_validation.validators.batfish_models.runtime_data import SnapshotRuntimeData
+from lab_validation.validators.ConnectivityValidator import validate_connectivity_matrix
 from lab_validation.validators.utils.validation_utils import check_failures
 from lab_validation.validators.vendor_validator import ValidationError, VendorValidator
 
@@ -627,8 +632,17 @@ def test_isis_interface_timers(
 # def test_connectivity(...):
 #     pass
 
-# def test_connectivity_matrix(...):
-#     pass
+
+def test_connectivity_matrix(bf: Session, pytestconfig: Config, request) -> None:
+    """Each flow in show/connectivity.yaml has the device's disposition in
+    Batfish's traceroute."""
+    matrix = get_connectivity_matrix(pytestconfig.getoption(LAB_NAME_CONFIG_OPTION))
+    if matrix is None:
+        pytest.skip("No connectivity matrix")
+    snapshot = request.getfixturevalue("snapshot")
+    mismatches = validate_connectivity_matrix(bf, snapshot, matrix)
+    if mismatches:
+        raise ValidationError("\n".join(mismatches), mismatches)
 
 
 def test_vi_model(bf: Session, snapshot: str) -> None:
