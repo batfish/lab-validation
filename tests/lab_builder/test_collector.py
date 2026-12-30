@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
+import pytest
+
+import lab_builder.__main__ as cli
 import lab_builder.collector as collector
 from lab_builder.collector import collect_node
 from lab_builder.config import (
+    CISCO_XRV,
     NOKIA_SRSIM,
+    VJUNOS_ROUTER,
     VendorProfile,
     command_to_filename,
 )
@@ -372,3 +378,205 @@ def test_collect_fortios_without_vdoms(tmp_path, monkeypatch) -> None:
     ).read_text() == "get router info routing-table all in top"
     assert not list(node_dir.glob("vdom_*"))
     assert all(context == () for _, context in conn.calls)
+
+
+def _node(profile: VendorProfile) -> NodeInfo:
+    return NodeInfo(name="n", kind="x", profile=profile, management_ip="1.2.3.4")
+
+
+def _text_profile(*commands: str) -> VendorProfile:
+    return VendorProfile(
+        name="x",
+        containerlab_kind="x",
+        default_username="u",
+        default_password="p",
+        netmiko_device_type="t",
+        interface_prefix="",
+        interface_offset=0,
+        show_commands=list(commands),
+        config_command="show running-config",
+    )
+
+
+def _script(monkeypatch, outputs: dict[str, list]) -> list[_FakeConnection]:
+    """Answer each command with its next scripted output; the last one repeats.
+
+    An exception in the script is raised instead of returned. Unlisted
+    commands return "{}".
+    """
+
+    def _answer(command: str) -> str:
+        queue = outputs.get(command, ["{}"])
+        output = queue.pop(0) if len(queue) > 1 else queue[0]
+        if isinstance(output, Exception):
+            raise output
+        return output
+
+    return _fake_connect(monkeypatch, _answer)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "",
+        "{master:0}",
+        "set system host-name r1",
+        '{"route-information": [',
+        RuntimeError("The command echo was not detected"),
+    ],
+)
+def test_bad_output_is_collected_again_on_a_new_connection(
+    tmp_path, monkeypatch, bad
+) -> None:
+    command = "show route | display json"
+    opened = _script(monkeypatch, {command: [bad, '{"ok": 1}']})
+
+    result = collect_node(_node(_text_profile(command)), tmp_path)
+
+    assert result.errors == []
+    assert (tmp_path / "n" / command_to_filename(command)).read_text() == '{"ok": 1}'
+    assert len(opened) == 2
+    assert all(conn.disconnected for conn in opened)
+
+
+def test_json_followed_by_routing_engine_banner_is_accepted(
+    tmp_path, monkeypatch
+) -> None:
+    command = "show version | display json"
+    opened = _script(monkeypatch, {command: ['{"ok": 1}\n\n{master:0}']})
+
+    result = collect_node(_node(_text_profile(command)), tmp_path)
+
+    assert result.errors == []
+    assert result.files == [command_to_filename(command)]
+    assert len(opened) == 1
+
+
+@pytest.mark.parametrize(
+    "command, bad",
+    [
+        ("show route | display json", "error: syntax error"),
+        ("show route | display json", RuntimeError("boom")),
+        ("show running-config", ""),
+    ],
+)
+def test_output_that_stays_bad_is_an_error_and_not_kept(
+    tmp_path, monkeypatch, command, bad
+) -> None:
+    opened = _script(monkeypatch, {command: [bad]})
+    # Left by an earlier collection into the same directory.
+    stale = tmp_path / "n" / command_to_filename(command)
+    stale.parent.mkdir()
+    stale.write_text("stale")
+
+    result = collect_node(_node(_text_profile(command, "show version")), tmp_path)
+
+    assert len(result.errors) == 1
+    assert result.errors[0].startswith(f"{command}: ")
+    assert not stale.exists()
+    assert result.files == ["show_version.txt"]
+    assert len(opened) == collector.COMMAND_ATTEMPTS
+
+
+def test_text_output_that_stays_empty_is_kept(tmp_path, monkeypatch) -> None:
+    # "show ip ospf neighbor" prints nothing on a device without OSPF.
+    command = "show ip ospf neighbor"
+    opened = _script(monkeypatch, {command: [""]})
+
+    result = collect_node(_node(_text_profile(command)), tmp_path)
+
+    assert result.errors == []
+    assert (tmp_path / "n" / command_to_filename(command)).read_text() == ""
+    assert len(opened) == 2
+
+
+def test_new_connection_runs_session_commands_again(tmp_path, monkeypatch) -> None:
+    sent: list[str] = []
+    outputs = iter(["", "version"])
+
+    def _answer(command: str) -> str:
+        sent.append(command)
+        return next(outputs) if command == "show version" else "text"
+
+    _fake_connect(monkeypatch, _answer)
+
+    result = collect_node(_node(CISCO_XRV), tmp_path)
+
+    assert result.errors == []
+    session = "terminal exec prompt no-timestamp"
+    assert sent[:5] == [
+        session,
+        "show running-config",
+        "show version",
+        session,
+        "show version",
+    ]
+
+
+def test_failed_reconnect_is_finished_before_the_next_command(
+    tmp_path, monkeypatch
+) -> None:
+    sent: list[str] = []
+
+    def _answer(command: str) -> str:
+        sent.append(command)
+        # The session command fails on every session but the first and last.
+        if command == "terminal length 0" and 1 < len(opened) < 4:
+            raise RuntimeError("boom")
+        if command == "show one":
+            raise RuntimeError("boom")
+        return "text"
+
+    opened = _fake_connect(monkeypatch, _answer)
+    profile = replace(
+        _text_profile("show one", "show two"),
+        session_commands=["terminal length 0"],
+    )
+
+    result = collect_node(_node(profile), tmp_path)
+
+    assert result.errors == ["show one: terminal length 0: boom"]
+    assert sent[-2:] == ["terminal length 0", "show two"]
+
+
+def test_new_connection_reenters_fortios_vdom(tmp_path, monkeypatch) -> None:
+    command = "get router info bgp summary"
+    opened: list[_FortiosConnection] = []
+
+    class _DropsOnce(_FortiosConnection):
+        def _run(self, sent: str) -> str:
+            output = super()._run(sent)
+            if len(opened) == 1 and sent == command and "vd2" in self.context:
+                raise OSError("Socket is closed")
+            return output
+
+    def _connect(node: NodeInfo) -> _FortiosConnection:
+        opened.append(_DropsOnce(multi_vdom=True))
+        return opened[-1]
+
+    monkeypatch.setattr(collector, "connect", _connect)
+
+    result = collect_node(_fortios_node(), tmp_path)
+
+    assert result.errors == []
+    path = tmp_path / "fgt" / f"vdom_vd2_{command_to_filename(command)}"
+    assert path.read_text() == f"{command} in vdom/vd2"
+    assert len(opened) == 2
+
+
+@pytest.mark.parametrize("subcommand", ["collect", "recollect"])
+def test_cli_exits_nonzero_on_collection_errors(
+    tmp_path, monkeypatch, subcommand
+) -> None:
+    _script(monkeypatch, {"show route | display json": [""]})
+    monkeypatch.setattr(cli.clab, "inspect", lambda t: [_node(VJUNOS_ROUTER)])
+    node_args = ["n"] if subcommand == "recollect" else []
+    monkeypatch.setattr(
+        "sys.argv",
+        ["lab_builder", subcommand, "t.yml", *node_args, "--output-dir", str(tmp_path)],
+    )
+
+    with pytest.raises(SystemExit) as e:
+        cli.main()
+
+    assert e.value.code == 1

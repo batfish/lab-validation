@@ -308,6 +308,10 @@ ssh lab \
 Collects 10 show commands per Junos node (see "Show Commands Collected" below).
 Files are named to match the lab-validation parser conventions.
 
+A command that fails, or returns empty or non-JSON output where neither is
+valid, is run again over a new SSH session. `collect` and `recollect` exit
+non-zero when a command still fails; its file is not kept.
+
 ### Step 6: Build Snapshot
 
 ```bash
