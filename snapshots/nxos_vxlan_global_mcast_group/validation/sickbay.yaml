@@ -1,23 +1,7 @@
 entries:
-  # The NVE has "global mcast-group 239.1.1.30 L2". VNI 10020 has
-  # "ingress-replication protocol bgp" and no group of its own. NX-OS lists it
-  # in "show nve vni" with the group "UnicastBGP" and replicates its BUM
-  # traffic to the other VTEP, learned from that VTEP's IMET route
-  # ("show nve vni ingress-replication", source BGP-IMET). Batfish gives VNI
-  # 10020 the global group 239.1.1.30 and no flood list.
-  - hostname: nx1|nx2
-    test_name: test_vxlan_vni_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10739
-  # NX-OS originates an EVPN Type 3 (IMET) route only for VNI 10020, the VNI
-  # that uses ingress replication; it originates none for the multicast VNIs
-  # 10010 and 10030. Batfish originates one for each of the three VNIs, so it
-  # has four Type 3 routes (RDs <router-id>:32777 and :32797, its own and the
-  # other VTEP's) that the device does not.
   # NX-OS also lists the other VTEP's IMET route for VNI 10020 under the local
-  # VNI's RD, which Batfish does not (batfish/lab-validation#156); that
-  # difference remains when this one is fixed.
+  # VNI's RD, which Batfish does not.
   - hostname: nx1|nx2
     test_name: test_evpn_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10739
+      reason: https://github.com/batfish/lab-validation/issues/156
