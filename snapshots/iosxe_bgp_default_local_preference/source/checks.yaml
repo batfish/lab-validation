@@ -1,0 +1,66 @@
+# Preconditions for iosxe_bgp_default_local_preference: all three links
+# and BGP sessions up, and each router has the other two routers' prefixes.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet2
+    description: r1 link to r2 up
+  - type: interface_up
+    node: r1
+    interface: GigabitEthernet3
+    description: r1 link to r3 up
+  - type: interface_up
+    node: r2
+    interface: GigabitEthernet2
+    description: r2 link to r1 up
+  - type: interface_up
+    node: r3
+    interface: GigabitEthernet2
+    description: r3 link to r1 up
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.2
+    description: r1 iBGP to r2
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.3
+    description: r1 eBGP to r3
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.1
+    description: r2 iBGP to r1
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.0.13.1
+    description: r3 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.2.0/24
+    description: r1 learned r2's prefix over iBGP
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.3.0/24
+    description: r1 learned r3's prefix over eBGP
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 learned r1's prefix over iBGP
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.3.0/24
+    description: r2 learned r3's prefix from r1 over iBGP
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 192.168.1.0/24
+    description: r3 learned r1's prefix over eBGP
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 192.168.2.0/24
+    description: r3 learned r2's prefix from r1 over eBGP

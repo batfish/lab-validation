@@ -1,0 +1,31 @@
+# Three-router Cisco IOS-XE (CSR1000v) lab for `bgp default local-preference`.
+#
+# Topology:
+#   r2 ---[Gi2]---[Gi2]--- r1 ---[Gi3]---[Gi2]--- r3
+#   10.0.12.2/24  10.0.12.1/24  10.0.13.1/24  10.0.13.3/24
+#   AS 65001      AS 65001                    AS 65002
+#                 bgp default local-preference 200
+#
+# r1 sets its default local preference to 200. Each router originates one
+# /24 from a loopback.
+
+name: iosxe-bgp-default-local-preference
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+    r3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth1"]
