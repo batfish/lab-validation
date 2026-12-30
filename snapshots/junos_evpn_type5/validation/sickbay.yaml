@@ -17,16 +17,12 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/lab-validation/issues/671
-  # node2-1 and node2-2 learn each other's loopback over the EVPN-only overlay
-  # sessions (see test_bgp_sessions below).
-  - hostname: node2-1|node2-2
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10821
-  - hostname: node2-1|node2-2
+  # The validator counts the multipath next hops of the active BGP entry as
+  # extra routes.
+  - hostname: node1-1|node1-2|router1
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10821
+      reason: https://github.com/batfish/lab-validation/issues/721
   # Missing type 5 routes: irb.200 and irb.400, and on router1 every IRB,
   # are inactive in Batfish (lab-validation#656), and routes that auto-export
   # leaks between TENANT-A and TENANT-B are not originated
@@ -37,11 +33,3 @@ entries:
     test_name: test_evpn_rib_routes
     skip:
       reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/lab-validation/issues/657
-  # The overlay group has only `family evpn signaling`, but Batfish also
-  # sends IPv4 unicast over it. node2-1 and node2-2 learn each other's
-  # loopback that way and establish a session that stays Active on the
-  # devices, which have no route between the loopbacks.
-  - hostname: node2-1|node2-2
-    test_name: test_bgp_sessions
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10821
