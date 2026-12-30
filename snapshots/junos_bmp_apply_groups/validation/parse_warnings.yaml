@@ -1,0 +1,12 @@
+# The `apply-groups` line r1 committed directly under `routing-options bmp`,
+# which Batfish must recognize (batfish/batfish#10781).
+#
+# Junos accepts it and applies the group: r1 has station S1 from group BMP
+# (`show configuration routing-options bmp | display inheritance`), and the
+# apply-path of prefix-list BMP-STATIONS expands to S1's address.
+# test_recognized_lines fails if Batfish reports the line as unrecognized
+# syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "set routing-options bmp apply-groups BMP"

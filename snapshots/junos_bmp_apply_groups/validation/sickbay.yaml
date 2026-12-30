@@ -1,0 +1,20 @@
+# r1 applies group BMP directly at `routing-options bmp`, inherits station S1
+# (192.0.2.10) from it, and its apply-path prefix-list BMP-STATIONS expands to
+# 192.0.2.10/32 and 192.0.2.20/32, so r1 exports both routes to r2. Batfish
+# accepts `apply-groups` under `routing-options bmp` only inside `station`: it
+# reports `set routing-options bmp apply-groups BMP` as unrecognized, has no
+# station S1, leaves 192.0.2.10/32 out of BMP-STATIONS, and does not predict
+# that route on r2 (batfish/batfish#10781).
+entries:
+  - hostname: r1
+    test_name: test_recognized_lines
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10781
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10781
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10781
