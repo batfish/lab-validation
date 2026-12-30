@@ -1,0 +1,24 @@
+# Config lines r1 accepted that Batfish must recognize (batfish/batfish#10774).
+#
+# EOS accepts the global `ip address virtual source-nat [vrf <vrf>] address
+# <ip>` lines, keeps them in `show running-config`, and sends r1's BGP
+# session out of Vlan10 (which has only `ip address virtual`) from VRF
+# BLUE's source-nat address 10.255.1.1. test_recognized_lines fails if
+# Batfish reports any of these lines as unrecognized syntax.
+#
+# In the running config r1 prints, these lines follow the global
+# `ip virtual-router mac-address` line, not an interface, so Batfish
+# reports the IPv6 lines as unrecognized too. (After an interface stanza,
+# Batfish's interface `ipv6 address` rule would consume them silently.)
+
+expects_recognized:
+  - host: r1
+    contains: "ip address virtual source-nat vrf BLUE address 10.255.1.1"
+  - host: r1
+    contains: "ip address virtual source-nat vrf UNDEF address 10.255.9.1"
+  - host: r1
+    contains: "ip address virtual source-nat address 10.255.0.1"
+  - host: r1
+    contains: "ipv6 address virtual source-nat vrf BLUE address 2001:db8:ff:1::1"
+  - host: r1
+    contains: "ipv6 address virtual source-nat address 2001:db8:ff::1"

@@ -1,0 +1,30 @@
+# Preconditions for the EOS source-nat lab (batfish/batfish#10774): r1's
+# Vlan10 up, h1's route to the source-nat address, the eBGP session
+# between r1 (VRF BLUE) and h1, and the routes it carries. The session is
+# checked from h1's side: on EOS bgp_peer_established reads only the
+# default VRF, and r1's end is in VRF BLUE.
+checks:
+  - type: interface_up
+    node: r1
+    interface: Vlan10
+    description: r1 SVI with only the virtual address 10.0.0.1/24
+  - type: route_next_hops
+    node: h1
+    table: default
+    prefix: 10.255.1.1/32
+    next_hops: ["10.0.0.1"]
+    description: h1 reaches r1's source-nat address via the virtual address
+  - type: bgp_peer_established
+    node: h1
+    neighbor: 10.255.1.1
+    description: h1 eBGP to r1's source-nat address
+  - type: route_exists
+    node: h1
+    table: default
+    prefix: 192.0.2.1/32
+    description: h1 learned r1 Loopback1
+  - type: route_exists
+    node: r1
+    table: BLUE
+    prefix: 198.51.100.0/24
+    description: r1 learned h1's prefix in VRF BLUE
