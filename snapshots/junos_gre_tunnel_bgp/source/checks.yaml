@@ -1,0 +1,41 @@
+# Lab-state checks for junos_gre_tunnel_bgp.
+#
+# The GRE tunnel gr-0/0/10 must be up on both routers, the eBGP session
+# over it (10.1.2.2 <-> 10.1.2.3) must be Established, and each router
+# must have the other's advertised prefix with the far end of the tunnel
+# as its next hop.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: gr-0/0/10
+    description: "GRE interface created by tunnel-services"
+
+  - type: interface_up
+    node: r2
+    interface: gr-0/0/10
+    description: "GRE interface created by tunnel-services"
+
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.1.2.2
+    description: "eBGP to r2 over the GRE tunnel"
+
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.1.2.3
+    description: "eBGP to r1 over the GRE tunnel"
+
+  - type: route_next_hops
+    node: r1
+    table: inet.0
+    prefix: 198.51.100.2/32
+    next_hops: [10.1.2.2]
+    description: "r2's prefix learned by BGP over gr-0/0/10.101"
+
+  - type: route_next_hops
+    node: r2
+    table: inet.0
+    prefix: 192.0.2.1/32
+    next_hops: [10.1.2.3]
+    description: "r1's prefix learned by BGP over gr-0/0/10.101"
