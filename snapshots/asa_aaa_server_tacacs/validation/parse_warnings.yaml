@@ -1,0 +1,10 @@
+# Config lines asa1 accepted that Batfish must recognize (batfish/batfish#6421).
+#
+# asa1 accepts the `key` line under each `aaa-server <group> (<interface>)
+# host <ip>` stanza and prints it back, masked, as ` key *****` in its
+# running config. test_recognized_lines fails if Batfish reports it as
+# unrecognized syntax.
+
+expects_recognized:
+  - host: asa1
+    contains: "key *****"
