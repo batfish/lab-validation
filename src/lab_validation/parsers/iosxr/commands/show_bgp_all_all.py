@@ -251,7 +251,9 @@ def _af_table_routes_vrf_route() -> ParserElement:
     record = Group(
         Optional(White(" ", max=1)).suppress()
         + Optional(route_status)
-        + Optional(White(" ", max=1).suppress())
+        # The network starts in the fourth column, so a one-character status
+        # such as "*" (valid, not best) is followed by two spaces.
+        + Optional(White(" ", max=2).suppress())
         + Optional(prefix.set_results_name("network"))
         + White(" ", min=1).suppress()
         + route_data
