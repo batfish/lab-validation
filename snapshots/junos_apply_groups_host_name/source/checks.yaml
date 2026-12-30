@@ -1,0 +1,12 @@
+# The lab runs no routing protocol. Its one link must be up on both ends.
+# The host-name each router takes from its configuration is what the lab
+# shows; no check type reads it, so read it in show_version_|_display_json.txt.
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0.0
+    description: "r1 side of the r1--r2 link"
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/0.0
+    description: "r2 side of the r1--r2 link"
