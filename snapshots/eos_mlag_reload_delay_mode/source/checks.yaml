@@ -1,0 +1,56 @@
+# Preconditions for the MLAG reload-delay mode lab: on each switch both
+# peer-link members, Port-Channel10 and the MLAG peering SVI Vlan4094 are up,
+# the iBGP session over Vlan4094 is established, and each switch has the
+# other's Loopback0.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: Ethernet1
+    description: "r1 Ethernet1 up"
+  - type: interface_up
+    node: r1
+    interface: Ethernet2
+    description: "r1 Ethernet2 up"
+  - type: interface_up
+    node: r1
+    interface: Port-Channel10
+    description: "r1 Port-Channel10 up"
+  - type: interface_up
+    node: r1
+    interface: Vlan4094
+    description: "r1 Vlan4094 up"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.2
+    description: "r1 -> r2 iBGP over Vlan4094"
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 2.2.2.2/32
+    description: "r2 Loopback0 learned on r1"
+  - type: interface_up
+    node: r2
+    interface: Ethernet1
+    description: "r2 Ethernet1 up"
+  - type: interface_up
+    node: r2
+    interface: Ethernet2
+    description: "r2 Ethernet2 up"
+  - type: interface_up
+    node: r2
+    interface: Port-Channel10
+    description: "r2 Port-Channel10 up"
+  - type: interface_up
+    node: r2
+    interface: Vlan4094
+    description: "r2 Vlan4094 up"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.1
+    description: "r2 -> r1 iBGP over Vlan4094"
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 1.1.1.1/32
+    description: "r1 Loopback0 learned on r2"

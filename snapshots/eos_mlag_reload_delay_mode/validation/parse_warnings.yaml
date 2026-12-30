@@ -1,0 +1,14 @@
+# Config lines r1 and r2 accepted that Batfish must recognize
+# (batfish/batfish#10089).
+#
+# Both switches accept `reload-delay mode lacp standby` under
+# `mlag configuration` and print it back in their running configs, and
+# `show mlag detail` on each reports "Lacp standby: True".
+# test_recognized_lines fails if Batfish reports the line as unrecognized
+# syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "reload-delay mode lacp standby"
+  - host: r2
+    contains: "reload-delay mode lacp standby"

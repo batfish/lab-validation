@@ -1,0 +1,336 @@
+{
+    "interfaces": {
+        "Ethernet2": {
+            "name": "Ethernet2",
+            "forwardingModel": "dataLink",
+            "lineProtocolStatus": "up",
+            "interfaceStatus": "connected",
+            "hardware": "ethernet",
+            "interfaceAddress": [],
+            "physicalAddress": "aa:c1:ab:5a:95:75",
+            "burnedInAddress": "aa:c1:ab:5a:95:75",
+            "description": "to r1 Ethernet2",
+            "bandwidth": 1000000000,
+            "mtu": 9214,
+            "l3MtuConfigured": false,
+            "l2Mru": 0,
+            "lastStatusChangeTimestamp": 1798604996.6489234,
+            "interfaceMembership": "Member of Port-Channel10",
+            "interfaceStatistics": {
+                "updateInterval": 300.0,
+                "inBitsRate": 255.1981965431431,
+                "inPktsRate": 0.34213700653731977,
+                "outBitsRate": 182.1241323147903,
+                "outPktsRate": 0.21467485674841708
+            },
+            "interfaceCounters": {
+                "inOctets": 10781,
+                "inUcastPkts": 107,
+                "inMulticastPkts": 8,
+                "inBroadcastPkts": 0,
+                "inDiscards": 0,
+                "inTotalPkts": 115,
+                "outOctets": 7787,
+                "outUcastPkts": 72,
+                "outMulticastPkts": 0,
+                "outBroadcastPkts": 1,
+                "outDiscards": 0,
+                "outTotalPkts": 73,
+                "linkStatusChanges": 2,
+                "totalInErrors": 0,
+                "inputErrorsDetail": {
+                    "runtFrames": 0,
+                    "giantFrames": 0,
+                    "fcsErrors": 0,
+                    "alignmentErrors": 0,
+                    "symbolErrors": 0,
+                    "rxPause": 0
+                },
+                "totalOutErrors": 0,
+                "outputErrorsDetail": {
+                    "collisions": 0,
+                    "lateCollisions": 0,
+                    "deferredTransmissions": 0,
+                    "txPause": 0
+                },
+                "counterRefreshTime": 1798605059.6310854
+            },
+            "duplex": "duplexFull",
+            "autoNegotiate": "unknown",
+            "loopbackMode": "loopbackNone",
+            "lanes": 0
+        },
+        "Ethernet1": {
+            "name": "Ethernet1",
+            "forwardingModel": "dataLink",
+            "lineProtocolStatus": "up",
+            "interfaceStatus": "connected",
+            "hardware": "ethernet",
+            "interfaceAddress": [],
+            "physicalAddress": "aa:c1:ab:12:1b:b8",
+            "burnedInAddress": "aa:c1:ab:12:1b:b8",
+            "description": "to r1 Ethernet1",
+            "bandwidth": 1000000000,
+            "mtu": 9214,
+            "l3MtuConfigured": false,
+            "l2Mru": 0,
+            "lastStatusChangeTimestamp": 1798604996.6487167,
+            "interfaceMembership": "Member of Port-Channel10",
+            "interfaceStatistics": {
+                "updateInterval": 300.0,
+                "inBitsRate": 948.861542036193,
+                "inPktsRate": 0.29120686396509027,
+                "outBitsRate": 963.7035093702918,
+                "outPktsRate": 0.37618060156947636
+            },
+            "interfaceCounters": {
+                "inOctets": 42082,
+                "inUcastPkts": 92,
+                "inMulticastPkts": 8,
+                "inBroadcastPkts": 0,
+                "inDiscards": 0,
+                "inTotalPkts": 100,
+                "outOctets": 42460,
+                "outUcastPkts": 127,
+                "outMulticastPkts": 0,
+                "outBroadcastPkts": 0,
+                "outDiscards": 0,
+                "outTotalPkts": 127,
+                "linkStatusChanges": 2,
+                "totalInErrors": 0,
+                "inputErrorsDetail": {
+                    "runtFrames": 0,
+                    "giantFrames": 0,
+                    "fcsErrors": 0,
+                    "alignmentErrors": 0,
+                    "symbolErrors": 0,
+                    "rxPause": 0
+                },
+                "totalOutErrors": 0,
+                "outputErrorsDetail": {
+                    "collisions": 0,
+                    "lateCollisions": 0,
+                    "deferredTransmissions": 0,
+                    "txPause": 0
+                },
+                "counterRefreshTime": 1798605059.631583
+            },
+            "duplex": "duplexFull",
+            "autoNegotiate": "unknown",
+            "loopbackMode": "loopbackNone",
+            "lanes": 0
+        },
+        "Management0": {
+            "name": "Management0",
+            "forwardingModel": "routed",
+            "lineProtocolStatus": "up",
+            "interfaceStatus": "connected",
+            "hardware": "ethernet",
+            "interfaceAddress": [
+                {
+                    "primaryIp": {
+                        "address": "172.20.20.3",
+                        "maskLen": 24
+                    },
+                    "secondaryIps": {},
+                    "secondaryIpsOrderedList": [],
+                    "virtualIp": {
+                        "address": "0.0.0.0",
+                        "maskLen": 0
+                    },
+                    "virtualSecondaryIps": {},
+                    "virtualSecondaryIpsOrderedList": [],
+                    "broadcastAddress": "255.255.255.255",
+                    "dhcp": false
+                }
+            ],
+            "interfaceAddressIp6": {
+                "linkLocalIp6": {
+                    "address": "fe80::21c:73ff:fed1:3d0f",
+                    "subnet": "fe80::/64",
+                    "active": true,
+                    "leastpref": false,
+                    "dadfailed": false
+                },
+                "globalUnicastIp6s": [
+                    {
+                        "address": "3fff:172:20:20::3",
+                        "subnet": "3fff:172:20:20::/64",
+                        "active": true,
+                        "leastpref": false,
+                        "dadfailed": false
+                    }
+                ],
+                "globalAddressesAreVirtual": false,
+                "addrSource": "manual"
+            },
+            "physicalAddress": "00:1c:73:d1:3d:0f",
+            "burnedInAddress": "00:1c:73:d1:3d:0f",
+            "description": "",
+            "bandwidth": 1000000000,
+            "mtu": 1500,
+            "l3MtuConfigured": false,
+            "l2Mru": 0,
+            "lastStatusChangeTimestamp": 1798604995.3546083,
+            "interfaceStatistics": {
+                "updateInterval": 300.0,
+                "inBitsRate": 1579.895178916021,
+                "inPktsRate": 1.447458748081132,
+                "outBitsRate": 2364.2077966964093,
+                "outPktsRate": 1.6244445184095666
+            },
+            "interfaceCounters": {
+                "inOctets": 64374,
+                "inUcastPkts": 474,
+                "inMulticastPkts": 0,
+                "inBroadcastPkts": 0,
+                "inDiscards": 0,
+                "inTotalPkts": 474,
+                "outOctets": 94718,
+                "outUcastPkts": 525,
+                "outMulticastPkts": 0,
+                "outBroadcastPkts": 0,
+                "outDiscards": 0,
+                "outTotalPkts": 525,
+                "linkStatusChanges": 3,
+                "totalInErrors": 0,
+                "inputErrorsDetail": {
+                    "runtFrames": 0,
+                    "giantFrames": 0,
+                    "fcsErrors": 0,
+                    "alignmentErrors": 0,
+                    "symbolErrors": 0,
+                    "rxPause": 0
+                },
+                "totalOutErrors": 0,
+                "outputErrorsDetail": {
+                    "collisions": 0,
+                    "lateCollisions": 0,
+                    "deferredTransmissions": 0,
+                    "txPause": 0
+                },
+                "counterRefreshTime": 1798605059.67787
+            },
+            "duplex": "duplexFull",
+            "autoNegotiate": "success",
+            "loopbackMode": "loopbackNone",
+            "lanes": 0
+        },
+        "Vlan4094": {
+            "name": "Vlan4094",
+            "forwardingModel": "routed",
+            "lineProtocolStatus": "up",
+            "interfaceStatus": "connected",
+            "hardware": "vlan",
+            "interfaceAddress": [
+                {
+                    "primaryIp": {
+                        "address": "10.0.0.2",
+                        "maskLen": 30
+                    },
+                    "secondaryIps": {},
+                    "secondaryIpsOrderedList": [],
+                    "virtualIp": {
+                        "address": "0.0.0.0",
+                        "maskLen": 0
+                    },
+                    "virtualSecondaryIps": {},
+                    "virtualSecondaryIpsOrderedList": [],
+                    "broadcastAddress": "255.255.255.255",
+                    "dhcp": false
+                }
+            ],
+            "physicalAddress": "00:1c:73:d1:3d:10",
+            "burnedInAddress": "00:1c:73:d1:3d:10",
+            "description": "MLAG peering",
+            "bandwidth": 0,
+            "mtu": 1500,
+            "l3MtuConfigured": false,
+            "l2Mru": 0,
+            "lastStatusChangeTimestamp": 1798605002.8791304
+        },
+        "Port-Channel10": {
+            "name": "Port-Channel10",
+            "forwardingModel": "bridged",
+            "lineProtocolStatus": "up",
+            "interfaceStatus": "connected",
+            "hardware": "portChannel",
+            "interfaceAddress": [],
+            "physicalAddress": "aa:c1:ab:12:1b:b8",
+            "description": "MLAG peer link to r1",
+            "bandwidth": 2000000000,
+            "mtu": 9214,
+            "l3MtuConfigured": false,
+            "l2Mru": 0,
+            "lastStatusChangeTimestamp": 1798605002.8764312,
+            "interfaceStatistics": {
+                "updateInterval": 300.0,
+                "inBitsRate": 1194.0197493743199,
+                "inPktsRate": 0.61757840467302,
+                "outBitsRate": 1146.6282632170046,
+                "outPktsRate": 0.5859089876737165
+            },
+            "interfaceCounters": {
+                "inOctets": 52203,
+                "inUcastPkts": 197,
+                "inMulticastPkts": 12,
+                "inBroadcastPkts": 0,
+                "inDiscards": 0,
+                "inTotalPkts": 209,
+                "outOctets": 50094,
+                "outUcastPkts": 197,
+                "outMulticastPkts": 0,
+                "outBroadcastPkts": 1,
+                "outDiscards": 0,
+                "outTotalPkts": 198,
+                "linkStatusChanges": 2,
+                "totalInErrors": 0,
+                "totalOutErrors": 0,
+                "counterRefreshTime": 1798605059.6790636
+            },
+            "memberInterfaces": {
+                "Ethernet1": {
+                    "duplex": "duplexFull",
+                    "bandwidth": 1000000000
+                },
+                "Ethernet2": {
+                    "duplex": "duplexFull",
+                    "bandwidth": 1000000000
+                }
+            },
+            "fallbackEnabled": false,
+            "fallbackEnabledType": "fallbackNone"
+        },
+        "Loopback0": {
+            "name": "Loopback0",
+            "forwardingModel": "routed",
+            "lineProtocolStatus": "up",
+            "interfaceStatus": "connected",
+            "hardware": "loopback",
+            "interfaceAddress": [
+                {
+                    "primaryIp": {
+                        "address": "2.2.2.2",
+                        "maskLen": 32
+                    },
+                    "secondaryIps": {},
+                    "secondaryIpsOrderedList": [],
+                    "virtualIp": {
+                        "address": "0.0.0.0",
+                        "maskLen": 0
+                    },
+                    "virtualSecondaryIps": {},
+                    "virtualSecondaryIpsOrderedList": [],
+                    "broadcastAddress": "255.255.255.255",
+                    "dhcp": false
+                }
+            ],
+            "description": "",
+            "bandwidth": 0,
+            "mtu": 65535,
+            "l3MtuConfigured": false,
+            "l2Mru": 0,
+            "lastStatusChangeTimestamp": 1798604995.6448169
+        }
+    }
+}
