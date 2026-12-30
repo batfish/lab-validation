@@ -1,0 +1,55 @@
+# Preconditions for the BGP MED / main-RIB selection lab. Every session must be
+# up and every prefix present in r1's route table before collecting.
+#
+# route_exists does not say which protocol supplied the route, and lab_builder
+# has no route_next_hops check for SR OS, so the BGP routes that r1 may hide
+# behind its preference-170 static routes are not asserted here: the session
+# checks stand in for them. Which route r1 selected is what the lab collects.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.1
+    description: r1 eBGP to r2 established
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.1.1
+    description: r1 eBGP to r3 established
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.0
+    description: r2 eBGP to r1 established
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.0.1.0
+    description: r3 eBGP to r1 established
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 2.2.2.2/32
+    description: r1 learned r2 system address via eBGP
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 3.3.3.3/32
+    description: r1 learned r3 system address via eBGP
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 100.64.1.0/24
+    description: r1 selected a BGP route for the MED tie-break prefix
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 198.51.100.0/24
+    description: r1 has a route for the MED 0 prefix
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 192.0.2.0/24
+    description: r1 has a route for the MED 1 prefix
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 203.0.113.0/24
+    description: r1 has a route for the MED 2 prefix

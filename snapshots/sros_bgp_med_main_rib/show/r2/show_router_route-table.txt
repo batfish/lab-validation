@@ -1,0 +1,27 @@
+
+===============================================================================
+Route Table (Router: Base)
+===============================================================================
+Dest Prefix[Flags]                            Type    Proto     Age        Pref
+      Next Hop[Interface Name]                                    Metric   
+-------------------------------------------------------------------------------
+2.2.2.2/32                                    Local   Local     00h04m05s  0
+       system                                                       0
+10.0.0.0/31                                   Local   Local     00h03m52s  0
+       to-r1                                                        0
+100.64.1.0/24                                 Blackh* Static    00h04m05s  5
+       Black Hole                                                   1
+192.0.2.0/24                                  Blackh* Static    00h04m05s  5
+       Black Hole                                                   1
+198.51.100.0/24                               Blackh* Static    00h04m05s  5
+       Black Hole                                                   1
+203.0.113.0/24                                Blackh* Static    00h04m05s  5
+       Black Hole                                                   1
+-------------------------------------------------------------------------------
+No. of Routes: 6
+Flags: n = Number of times nexthop is repeated
+       B = BGP backup route available
+       L = LFA nexthop available
+       S = Sticky ECMP requested
+===============================================================================
+* indicates that the corresponding row element may have been truncated.
