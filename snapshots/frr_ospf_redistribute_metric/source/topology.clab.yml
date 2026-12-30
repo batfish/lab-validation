@@ -1,0 +1,31 @@
+# Two FRR routers on one OSPF point-to-point link (cost 10).
+#
+#   asbr eth1 10.0.12.0/31 ---- 10.0.12.1/31 eth1 nbr
+#   asbr lo 10.255.0.1/32         nbr lo 10.255.0.2/32
+#
+# asbr redistributes three blackhole static routes with
+# "redistribute static metric 50 metric-type 1 route-map STATIC_TO_OSPF"
+# (batfish/batfish#10797); nbr learns them as external routes.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: frr-ospf-redistribute-metric
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
+
+  nodes:
+    asbr:
+      kind: frr
+      startup-config: configs/asbr.conf
+    nbr:
+      kind: frr
+      startup-config: configs/nbr.conf
+
+  links:
+    - endpoints: ["asbr:eth1", "nbr:eth1"]
+      mtu: 1500

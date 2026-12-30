@@ -1,0 +1,52 @@
+checks:
+  - type: interface_up
+    node: asbr
+    interface: eth1
+  - type: interface_up
+    node: nbr
+    interface: eth1
+  - type: command_output
+    description: nbr's OSPF adjacency with asbr is Full
+    node: nbr
+    command: vtysh -c 'show ip ospf neighbor'
+    matches:
+      - '^10\.255\.0\.1 +\d+ +Full/'
+  # The route-map's metric and metric type win over the redistribute line's.
+  - type: route_next_hops
+    description: 10.100.1.0/24 is E1, route-map metric 20 plus link cost 10
+    node: nbr
+    table: default
+    prefix: 10.100.1.0/24
+    next_hops: [10.0.12.0]
+    metric: 30
+  - type: route_next_hops
+    description: 10.100.2.0/24 is E2 with the route-map's metric 20
+    node: nbr
+    table: default
+    prefix: 10.100.2.0/24
+    next_hops: [10.0.12.0]
+    metric: 20
+  # Entry 30 sets nothing: the line's "metric 50 metric-type 1" applies.
+  - type: route_next_hops
+    description: 10.100.3.0/24 is E1, line metric 50 plus link cost 10
+    node: nbr
+    table: default
+    prefix: 10.100.3.0/24
+    next_hops: [10.0.12.0]
+    metric: 60
+  - type: command_output
+    description: asbr originates 10.100.3.0/24 as type 1 with metric 50
+    node: nbr
+    command: vtysh -c 'show ip ospf database external 10.100.3.0'
+    matches:
+      - 'Advertising Router: 10\.255\.0\.1'
+      - "Metric Type: 1$"
+      - "Metric: 50$"
+  - type: command_output
+    description: asbr originates 10.100.2.0/24 as type 2 with metric 20
+    node: nbr
+    command: vtysh -c 'show ip ospf database external 10.100.2.0'
+    matches:
+      - 'Advertising Router: 10\.255\.0\.1'
+      - "Metric Type: 2 "
+      - "Metric: 20$"

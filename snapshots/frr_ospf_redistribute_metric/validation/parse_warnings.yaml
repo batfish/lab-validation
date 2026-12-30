@@ -1,0 +1,10 @@
+# Config lines FRR accepts that Batfish must recognize
+# (https://github.com/batfish/batfish/issues/10797).
+#
+# FRR accepts `metric` and `metric-type` on `redistribute` under
+# `router ospf` and prints the line back in its running config.
+# test_recognized_lines fails if Batfish reports it as unrecognized syntax.
+
+expects_recognized:
+  - host: asbr
+    contains: "redistribute static metric 50 metric-type 1 route-map STATIC_TO_OSPF"
