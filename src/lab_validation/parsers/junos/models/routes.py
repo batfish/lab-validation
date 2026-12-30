@@ -79,3 +79,6 @@ class JunosBgpRoute:
     # The BGP AGGREGATOR attribute (AS, router ID) Junos prints after the AS
     # path ("Aggregator: 65001 1.1.1.1"); None when the route has none.
     aggregator: tuple[int, str] | None = None
+    # Only the detail form of `show route protocol bgp` has rt-tag; None when
+    # the route has none or the output is the brief form.
+    tag: int | None = attr.ib(default=None, converter=optional_int_converter)

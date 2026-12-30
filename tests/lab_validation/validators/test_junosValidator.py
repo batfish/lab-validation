@@ -52,6 +52,7 @@ def test_routes_cost() -> None:
         vrf="vrf",
         nh_type=None,
         active=True,
+        tag=0,
     )
     batfish_route = MainRibRoute(
         network="1.1.1.1/32",
@@ -103,6 +104,97 @@ def test_routes_cost() -> None:
         )
         == []
     )
+
+
+@pytest.mark.parametrize(
+    "protocol,batfish_protocol,expected",
+    [
+        ("BGP", "bgp", []),
+        ("EVPN", "ibgp", []),
+        ("Static", "static", [("tag", 1.0)]),
+    ],
+)
+def test_routes_cost_missing_tag(
+    protocol: str, batfish_protocol: str, expected: list[tuple[str, float]]
+) -> None:
+    """`show route` omits the tag of BGP and EVPN routes."""
+    junos_route = JunosMainRibRoute(
+        network="1.1.1.1/32",
+        protocol=protocol,
+        next_hop_ip="1.1.1.2",
+        next_hop_int="iface",
+        admin=1,
+        metric=2,
+        vrf="vrf",
+        nh_type=None,
+        active=True,
+    )
+    batfish_route = MainRibRoute(
+        network="1.1.1.1/32",
+        protocol=batfish_protocol,
+        next_hop=NextHopIp(ip="1.1.1.2"),
+        admin=1,
+        metric=2,
+        tag=999,
+        vrf="vrf",
+    )
+    assert _routes_cost(junos_route, batfish_route) == expected
+
+
+@pytest.mark.parametrize(
+    "detail_tag,batfish_tag,matches",
+    [
+        ("100", 100, True),
+        ("100", 200, False),
+        (None, None, True),
+        (None, 200, False),
+    ],
+)
+def test_main_rib_bgp_tag_from_detail(
+    tmp_path: Path,
+    detail_tag: str | None,
+    batfish_tag: int | None,
+    matches: bool,
+) -> None:
+    entry = {
+        "active-tag": [{"data": "*"}],
+        "protocol-name": [{"data": "BGP"}],
+        "preference": [{"data": "170"}],
+        "local-preference": [{"data": "100"}],
+        "nh": [{"to": [{"data": "10.0.0.1"}], "via": [{"data": "ge-0/0/0.0"}]}],
+    }
+    detail_entry = entry | {"as-path": [{"data": "AS path: 65001 I"}]}
+    if detail_tag is not None:
+        detail_entry["rt-tag"] = [{"data": detail_tag}]
+    for filename, rt_entry in (
+        (JunosValidator.SHOW_ROUTE_FILENAME, entry),
+        (JunosValidator.SHOW_BGP_ROUTE_DETAIL_FILENAME, detail_entry),
+    ):
+        table = {
+            "table-name": [{"data": "inet.0"}],
+            "rt": [
+                {
+                    "rt-destination": [{"data": "10.1.0.0/24"}],
+                    "rt-entry": [rt_entry],
+                }
+            ],
+        }
+        (tmp_path / filename).write_text(
+            json.dumps({"route-information": [{"route-table": [table]}]})
+        )
+    batfish_route = MainRibRoute(
+        network="10.1.0.0/24",
+        protocol="bgp",
+        next_hop=NextHopIp(ip="10.0.0.1"),
+        admin=170,
+        metric=0,
+        tag=batfish_tag,
+        vrf="default",
+    )
+
+    failures = JunosValidator(tmp_path).validate_main_rib_routes([batfish_route])
+
+    assert (failures == {}) == matches
 
 
 def test_nexthop_cost_static_routes() -> None:

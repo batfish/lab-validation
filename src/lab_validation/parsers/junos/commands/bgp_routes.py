@@ -31,6 +31,7 @@ EXTENDED_COMMUNITY = "extended-community"
 RT_PREFIX_LENGTH = "rt-prefix-length"
 PEER_AS = "peer-as"
 LOCAL_AS = "local-as"
+TAG = "rt-tag"
 
 
 def _merge_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -100,6 +101,7 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
                 metric = None
             as_path_str = entry[AS_PATH][0][DATA]
             local_pref = entry[LOCAL_PREFERENCE][0][DATA]
+            tag = entry.get(TAG, [{}])[0].get(DATA)
             comms = entry.get(COMMUNITIES, [{}])[0]
             # Standard and large communities live under "community" (repeated
             # key; see _merge_duplicate_keys); extended communities
@@ -140,6 +142,7 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
                         communities=communities,
                         is_ibgp=is_ibgp,
                         aggregator=_get_aggregator(as_path_str),
+                        tag=tag,
                     )
                 )
                 continue
@@ -167,6 +170,7 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
                         communities=communities,
                         is_ibgp=is_ibgp,
                         aggregator=_get_aggregator(as_path_str),
+                        tag=tag,
                     )
                 )
     return bgp_routes
