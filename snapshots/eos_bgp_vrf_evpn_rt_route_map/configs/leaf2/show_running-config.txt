@@ -3,7 +3,7 @@
 !
 no aaa root
 !
-username admin privilege 15 role network-admin secret sha512 $6$IHRgYqOahsCzP.NO$gUchvo/M5ZC98JFlzfmy9GZPNobnPKYbD5w3ofpVsI/eQa0GuR6RrLd9NQ8lnl6ht/hHOmkFs0wC242OB4FHM1
+username admin privilege 15 role network-admin secret sha512 $6$rarlqgA1jUZdeS1C$lOquyhaF0Y4s4Coe33QgwkuxHO/Rx/Sj//9.ZijdF8ZAI80wwTN8Ve8k.5AZwwiRFiaXJ.WCQYVurgQZ59Ub9/
 !
 no service interface inactive port-id allocation disabled
 !
@@ -44,8 +44,8 @@ interface Loopback32
    ip address 10.32.2.2/32
 !
 interface Management0
-   ip address 172.20.20.5/24
-   ipv6 address 3fff:172:20:20::5/64
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
 !
 interface Vxlan1
    vxlan source-interface Loopback1

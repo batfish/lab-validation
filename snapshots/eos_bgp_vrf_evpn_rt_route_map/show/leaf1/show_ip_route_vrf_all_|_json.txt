@@ -4,8 +4,24 @@
             "routingDisabled": false,
             "allRoutesProgrammedHardware": true,
             "allRoutesProgrammedKernel": true,
-            "defaultRouteState": "notSet",
+            "defaultRouteState": "reachable",
             "routes": {
+                "0.0.0.0/0": {
+                    "hardwareProgrammed": true,
+                    "routeType": "kernel",
+                    "routeLeaked": false,
+                    "kernelProgrammed": true,
+                    "preference": 40,
+                    "metric": 0,
+                    "routeAction": "forward",
+                    "directlyConnected": false,
+                    "vias": [
+                        {
+                            "nexthopAddr": "172.20.20.1",
+                            "interface": "Management0"
+                        }
+                    ]
+                },
                 "10.0.0.0/31": {
                     "hardwareProgrammed": true,
                     "routeType": "connected",
@@ -190,7 +206,7 @@
                             "nexthopAddr": "",
                             "vtepAddr": "10.254.0.2",
                             "vni": 10010,
-                            "routerMac": "00:1c:73:7d:af:d3",
+                            "routerMac": "00:1c:73:b4:58:0f",
                             "localInterface": "Vxlan1"
                         }
                     ]
@@ -230,7 +246,7 @@
                             "nexthopAddr": "",
                             "vtepAddr": "10.254.0.2",
                             "vni": 10030,
-                            "routerMac": "00:1c:73:7d:af:d3",
+                            "routerMac": "00:1c:73:b4:58:0f",
                             "localInterface": "Vxlan1"
                         }
                     ]
