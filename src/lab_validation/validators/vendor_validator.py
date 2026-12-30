@@ -13,6 +13,7 @@ from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.ipsec import IpsecSession
 from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
 from lab_validation.validators.batfish_models.routes import (
     BgpRibRoute,
@@ -93,6 +94,17 @@ class VendorValidator(ABC):
     ) -> dict[Any, Any] | None:
         """Checks that the OSPF and EIGRP adjacencies of the device and of
         Batfish are the same ones.
+
+        Returns None when the vendor's validator does not implement the
+        comparison or the lab has no device data for it; the test skips.
+        """
+        return None
+
+    def validate_ipsec_sessions(
+        self, sessions: Sequence[IpsecSession]
+    ) -> dict[Any, Any] | None:
+        """Checks that each IPsec tunnel is up in Batfish if and only if it is
+        on the device.
 
         Returns None when the vendor's validator does not implement the
         comparison or the lab has no device data for it; the test skips.

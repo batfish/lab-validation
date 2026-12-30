@@ -338,6 +338,9 @@ CISCO_CSR1000V = VendorProfile(
         # the router originates; IosValidator checks Batfish's unused
         # structures against it.
         "show ip local policy",
+        # IosValidator compares each tunnel interface's session status with
+        # Batfish's ipsecSessionStatus. It prints no keys.
+        "show crypto session detail",
     ],
     # IosValidator reads show_ip_route_vrf_<name>.txt for each VRF listed in
     # show_vrf.txt. "show vrf" has no JSON form on IOS-XE 17.3. The header

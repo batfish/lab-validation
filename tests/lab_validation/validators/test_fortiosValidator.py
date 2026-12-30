@@ -10,6 +10,7 @@ from lab_validation.parsers.fortios.models.interfaces import (
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.ipsec import IpsecSession
 from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRibRoute
 from lab_validation.validators.FortiosValidator import (
     FortiosValidator,
@@ -423,3 +424,51 @@ def test_validate_bgp_rib_routes_multi_vdom(tmp_path: Path) -> None:
         ),
     ]
     assert validator.validate_bgp_rib_routes(routes) == {}
+
+
+_IPSEC_FILE = "get_vpn_ipsec_tunnel_summary.txt"
+
+
+def _ipsec_summary(name: str, total: int, up: int) -> str:
+    return (
+        f"'{name}'  10.0.12.2:0  selectors(total,up): {total}/{up}  "
+        "rx(pkt,err): 0/0  tx(pkt,err): 0/0\n"
+    )
+
+
+def _ipsec_session(name: str) -> IpsecSession:
+    return IpsecSession(tunnel_interface=name, status="IPSEC_SESSION_ESTABLISHED")
+
+
+def test_validate_ipsec_sessions_partly_up(tmp_path: Path) -> None:
+    (tmp_path / _IPSEC_FILE).write_text(_ipsec_summary("to_peer", 2, 1))
+    validator = FortiosValidator(tmp_path)
+    assert validator.validate_ipsec_sessions([_ipsec_session("to_peer")]) == {
+        "IPsec tunnel to_peer": "device: 1 of 2 selectors up, "
+        "Batfish: IPSEC_SESSION_ESTABLISHED"
+    }
+
+
+def test_validate_ipsec_sessions_no_selectors(tmp_path: Path) -> None:
+    (tmp_path / _IPSEC_FILE).write_text(_ipsec_summary("to_peer", 0, 0))
+    validator = FortiosValidator(tmp_path)
+    assert validator.validate_ipsec_sessions([]) == {}
+
+
+def test_validate_ipsec_sessions_vdoms(tmp_path: Path) -> None:
+    (tmp_path / f"vdom_root_{_IPSEC_FILE}").write_text(_ipsec_summary("a", 1, 1))
+    (tmp_path / f"vdom_vd2_{_IPSEC_FILE}").write_text(_ipsec_summary("b", 1, 1))
+    validator = FortiosValidator(tmp_path)
+    assert (
+        validator.validate_ipsec_sessions([_ipsec_session("a"), _ipsec_session("b")])
+        == {}
+    )
+
+
+def test_validate_ipsec_sessions_file(tmp_path: Path) -> None:
+    validator = FortiosValidator(tmp_path)
+    # Not collected.
+    assert validator.validate_ipsec_sessions([]) is None
+    # A FortiGate without IPsec tunnels.
+    (tmp_path / _IPSEC_FILE).write_text("")
+    assert validator.validate_ipsec_sessions([]) == {}

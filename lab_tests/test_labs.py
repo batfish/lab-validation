@@ -24,6 +24,7 @@ from lab_tests.bf_getters import (
     get_batfish_evpn_routes,
     get_batfish_igp_adjacencies,
     get_batfish_interfaces,
+    get_batfish_ipsec_sessions,
     get_batfish_isis_interface_timers,
     get_batfish_main_rib_routes,
     get_batfish_undefined_references,
@@ -317,6 +318,15 @@ def bgp_session_status(bf: Session, snapshot: str) -> pd.DataFrame:
 
 
 @pytest.fixture(scope="module")
+def ipsec_session_status(bf: Session, snapshot: str) -> pd.DataFrame:
+    """Batfish's IPsec sessions and the status of each."""
+    frame: pd.DataFrame = answer_or_validation_error(
+        bf.q.ipsecSessionStatus(question_name="ipsec_sessions"), snapshot
+    ).frame()
+    return frame
+
+
+@pytest.fixture(scope="module")
 def ospf_edges(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's OSPF adjacencies."""
     frame: pd.DataFrame = answer_or_validation_error(
@@ -502,6 +512,28 @@ def test_bgp_sessions(
     result = validator.validate_bgp_sessions(batfish_sessions)
     if result is None:
         pytest.skip(f"No BGP neighbor data for {hostname}")
+        return
+    check_failures(result)
+
+
+def test_ipsec_sessions(
+    hostname: str,
+    vendor: Vendor,
+    ipsec_session_status: pd.DataFrame,
+    validators: dict[str, VendorValidator | None],
+) -> None:
+    """Each IPsec tunnel is up in Batfish if and only if it is on the device."""
+    validator = validators[hostname]
+    if validator is None:
+        pytest.skip(f"Vendor {vendor} has no validator")
+        return
+
+    batfish_sessions = get_batfish_ipsec_sessions(
+        ipsec_session_status, hostname.lower()
+    )
+    result = validator.validate_ipsec_sessions(batfish_sessions)
+    if result is None:
+        pytest.skip(f"No IPsec tunnel data for {hostname}")
         return
     check_failures(result)
 

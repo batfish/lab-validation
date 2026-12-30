@@ -14,11 +14,13 @@ from lab_tests.bf_getters import (
     get_batfish_bgp_sessions,
     get_batfish_evpn_l3_vnis,
     get_batfish_igp_adjacencies,
+    get_batfish_ipsec_sessions,
     get_batfish_isis_interface_timers,
     get_batfish_unused_structures,
 )
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
+from lab_validation.validators.batfish_models.ipsec import IpsecSession
 from lab_validation.validators.batfish_models.isis import IsisInterfaceLevelTimers
 from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
@@ -44,6 +46,28 @@ class TestGetBatfishBgpSessions(unittest.TestCase):
             [
                 BgpSessionState(vrf="default", remote_ip="10.0.0.1", established=True),
                 BgpSessionState(vrf="BLUE", remote_ip="10.0.0.3", established=False),
+            ],
+        )
+
+
+class TestGetBatfishIpsecSessions(unittest.TestCase):
+    def test_tunnel_interface_rows_of_one_node(self) -> None:
+        frame = pd.DataFrame(
+            [
+                ["r1", "Tunnel0 -> Tunnel1", "IPSEC_SESSION_ESTABLISHED"],
+                ["r1", "Tunnel2 -> None", "MISSING_END_POINT"],
+                ["r1", "Not Applicable", "IPSEC_SESSION_ESTABLISHED"],
+                ["r2", "Tunnel1 -> Tunnel0", "IPSEC_SESSION_ESTABLISHED"],
+            ],
+            columns=["Node", "Tunnel_Interfaces", "Status"],
+        )
+        self.assertEqual(
+            get_batfish_ipsec_sessions(frame, "r1"),
+            [
+                IpsecSession(
+                    tunnel_interface="Tunnel0", status="IPSEC_SESSION_ESTABLISHED"
+                ),
+                IpsecSession(tunnel_interface="Tunnel2", status="MISSING_END_POINT"),
             ],
         )
 
