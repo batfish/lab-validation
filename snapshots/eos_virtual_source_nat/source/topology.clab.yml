@@ -1,0 +1,35 @@
+# Arista cEOS: `ip address virtual source-nat` (batfish/batfish#10774).
+#
+#                      VRF BLUE, VLAN 10, 10.0.0.0/24
+#   r1 Et1 (access VLAN 10) ------------------------- eth1 h1 10.0.0.10/24
+#   Vlan10: ip address virtual 10.0.0.1/24 only
+#   source-nat address for VRF BLUE: 10.255.1.1
+#
+# r1's Vlan10 has no address of its own, only `ip address virtual`.
+# r1 peers in VRF BLUE with 10.0.0.10; h1 peers with 10.255.1.1, the
+# source-nat address, which it reaches by a static route via 10.0.0.1.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: eos-virtual-source-nat
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+        - staticd
+
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    h1:
+      kind: frr
+      startup-config: configs/h1.conf
+
+  links:
+    - endpoints: ["r1:eth1", "h1:eth1"]
+      mtu: 1500
