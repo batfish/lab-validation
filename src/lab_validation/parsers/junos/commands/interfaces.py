@@ -60,7 +60,30 @@ def parse_show_interfaces_json(text: str) -> Sequence[JunosInterface]:
 
 def _get_description(iface_data: dict) -> str | None:
     description: str | None = iface_data.get("description", [{}])[0].get("data")
-    return description
+    if description is None:
+        return None
+    return _decode_byte_references(description)
+
+
+# Junos `| display json` prints each byte of a description that is not ASCII
+# as a numeric character reference of the byte, not of the character:
+# "café" is `caf&#195;&#169;`.
+_BYTE_REFERENCES = re.compile(r"(?:&#\d+;)+")
+
+
+def _decode_byte_references(text: str) -> str:
+    """Decode each run of `&#N;` references as the UTF-8 bytes it stands for.
+
+    A byte that is not part of valid UTF-8, as Junos stores when it rejects a
+    non-ASCII character outside quotes, becomes `\\xNN`, as `show configuration`
+    prints it."""
+
+    def decode(match: re.Match[str]) -> str:
+        values = [int(v) for v in re.findall(r"\d+", match.group(0))]
+        assert all(v < 256 for v in values), f"not a byte reference: {match.group(0)}"
+        return bytes(values).decode("utf-8", "backslashreplace")
+
+    return _BYTE_REFERENCES.sub(decode, text)
 
 
 def _get_snmp_traps(iface_data: dict) -> bool | None:

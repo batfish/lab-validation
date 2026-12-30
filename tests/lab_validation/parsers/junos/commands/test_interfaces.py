@@ -1755,6 +1755,42 @@ def test_parse_show_interfaces_json_description() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    "data, description",
+    [
+        # Each byte of the UTF-8 encoding is a reference of its own.
+        (
+            "caf&#195;&#169; &#226;&#128;&#148; &#230;&#157;&#177;&#228;&#186;&#172;",
+            "café — 東京",
+        ),
+        # A lone lead byte, which Junos stores when it rejects the character.
+        ("&#226;", "\\xe2"),
+        ("caf", "caf"),
+    ],
+)
+def test_parse_show_interfaces_json_description_byte_references(
+    data: str, description: str
+) -> None:
+    text = json.dumps(
+        {
+            "interface-information": [
+                {
+                    "physical-interface": [
+                        {
+                            "name": [{"data": "ge-0/0/1"}],
+                            "admin-status": [{"data": "up"}],
+                            "oper-status": [{"data": "up"}],
+                            "description": [{"data": data}],
+                        }
+                    ]
+                }
+            ]
+        }
+    )
+    [parsed] = parse_show_interfaces_json(text)
+    assert parsed.description == description
+
+
 def test_parse_show_interfaces_json_snmp_traps() -> None:
     # As vJunos-router prints them: the SNMP-Traps flag is on each port and
     # unit that has no `no-traps`.
