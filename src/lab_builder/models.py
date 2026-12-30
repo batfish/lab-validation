@@ -58,5 +58,7 @@ class CollectedData:
     node: str
     output_dir: Path
     files: list[str] = field(default_factory=list)
+    # Filenames of the commands run, including those that failed.
+    attempted: set[str] = field(default_factory=set)
     errors: list[str] = field(default_factory=list)
     non_utf8_files: list[str] = field(default_factory=list)
