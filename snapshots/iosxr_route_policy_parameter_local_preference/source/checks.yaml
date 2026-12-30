@@ -1,0 +1,34 @@
+# validate has no IOS XR checks, so xrv's sessions and the local
+# preference its policy sets are checked from the FRR side. frr-c, xrv's
+# iBGP peer, receives the local preference xrv set on each route.
+checks:
+  - type: bgp_peer_established
+    node: frr-a
+    neighbor: 172.16.1.0
+  - type: bgp_peer_established
+    node: frr-b
+    neighbor: 172.16.2.0
+  - type: bgp_peer_established
+    node: frr-c
+    neighbor: 172.16.3.0
+  - type: bgp_route_attributes
+    description: SET_LP(200) from frr-b wins over SET_LP(50) from frr-a
+    node: frr-c
+    table: default
+    prefix: 10.0.0.0/8
+    as_path: "65002"
+    local_preference: 200
+  - type: bgp_route_attributes
+    description: SET_LP(50) from frr-a
+    node: frr-c
+    table: default
+    prefix: 198.51.100.0/24
+    as_path: "65001"
+    local_preference: 50
+  - type: bgp_route_attributes
+    description: SET_LP(200) from frr-b
+    node: frr-c
+    table: default
+    prefix: 203.0.113.0/24
+    as_path: "65002"
+    local_preference: 200
