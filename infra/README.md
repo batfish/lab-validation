@@ -274,6 +274,11 @@ This runs topology-specific checks (interface state, route existence, BGP
 peer status) and exits non-zero if any check fails. See the `checks.yaml`
 format in `snapshots/junos_evpn_type5/source/checks.yaml` for an example.
 
+To assert what should not happen, use `route_absent` (`node`, `table`,
+`prefix`) and `bgp_peer_not_established` (`node`, `neighbor`). The first
+fails unless the device answers that it has no such route, and the second
+fails if the peer is not configured.
+
 If no `checks.yaml` exists, manually verify the lab state by connecting to
 each node and checking:
 

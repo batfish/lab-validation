@@ -39,6 +39,10 @@ class CheckResult:
     passed: bool
     detail: str
     description: str = ""
+    # Set by the route and BGP peer lookups when the device's answer is that
+    # there is no route, or that the peer is configured and not Established.
+    # A failed check without it may be a command that failed.
+    negative: bool = False
 
 
 def load_checks(checks_path: Path) -> list[dict[str, Any]]:
@@ -140,7 +144,11 @@ def _junos_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckR
                 )
 
     return CheckResult(
-        "route_exists", node.name, False, f"{prefix} in {table}: not found"
+        "route_exists",
+        node.name,
+        False,
+        f"{prefix} in {table}: not found",
+        negative="route-information" in data,
     )
 
 
@@ -171,6 +179,7 @@ def _junos_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
                 node.name,
                 False,
                 f"{neighbor}: {state}",
+                negative=bool(state),
             )
 
     return CheckResult(
@@ -483,7 +492,11 @@ def _arista_check_route_exists(node: NodeInfo, table: str, prefix: str) -> Check
         return CheckResult("route_exists", node.name, True, f"{prefix} in {vrf}: found")
 
     return CheckResult(
-        "route_exists", node.name, False, f"{prefix} in {vrf}: not found"
+        "route_exists",
+        node.name,
+        False,
+        f"{prefix} in {vrf}: not found",
+        negative=vrf in vrfs,
     )
 
 
@@ -542,6 +555,7 @@ def _arista_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
                 node.name,
                 False,
                 f"{neighbor}: {state}",
+                negative=bool(state),
             )
 
     return CheckResult(
@@ -596,7 +610,11 @@ def _frr_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckRes
             "route_exists", node.name, True, f"{prefix} in {table}: found"
         )
     return CheckResult(
-        "route_exists", node.name, False, f"{prefix} in {table}: not found"
+        "route_exists",
+        node.name,
+        False,
+        f"{prefix} in {table}: not found",
+        negative=data == {},
     )
 
 
@@ -672,6 +690,7 @@ def _frr_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
                 node.name,
                 state == "Established",
                 f"{neighbor}: {state}",
+                negative=state != "Established",
             )
     return CheckResult(
         "bgp_peer_established", node.name, False, f"{neighbor}: peer not found"
@@ -861,7 +880,11 @@ def _sros_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckRe
             "route_exists", node.name, True, f"{prefix} in {table}: found"
         )
     return CheckResult(
-        "route_exists", node.name, False, f"{prefix} in {table}: not found"
+        "route_exists",
+        node.name,
+        False,
+        f"{prefix} in {table}: not found",
+        negative=re.search(r"No\. of Routes: 0\b", output) is not None,
     )
 
 
@@ -885,7 +908,11 @@ def _nxos_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckRe
             "route_exists", node.name, True, f"{prefix} in {table}: found"
         )
     return CheckResult(
-        "route_exists", node.name, False, f"{prefix} in {table}: not found"
+        "route_exists",
+        node.name,
+        False,
+        f"{prefix} in {table}: not found",
+        negative="Route not found" in output,
     )
 
 
@@ -952,7 +979,9 @@ def _nxos_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
             state = parts[-1]
             if state.isdigit():
                 return CheckResult(check, node.name, True, f"{neighbor}: Established")
-            return CheckResult(check, node.name, False, f"{neighbor}: {state}")
+            return CheckResult(
+                check, node.name, False, f"{neighbor}: {state}", negative=True
+            )
     return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
 
 
@@ -1045,7 +1074,11 @@ def _iosxe_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckR
             "route_exists", node.name, True, f"{prefix} in {table}: found"
         )
     return CheckResult(
-        "route_exists", node.name, False, f"{prefix} in {table}: not found"
+        "route_exists",
+        node.name,
+        False,
+        f"{prefix} in {table}: not found",
+        negative=re.search(r"% (Network|Subnet) not in table", output) is not None,
     )
 
 
@@ -1061,7 +1094,13 @@ def _iosxe_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
     if not states:
         return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
     passed = all(s == "Established" for s in states)
-    return CheckResult(check, node.name, passed, f"{neighbor}: {', '.join(states)}")
+    return CheckResult(
+        check,
+        node.name,
+        passed,
+        f"{neighbor}: {', '.join(states)}",
+        negative="Established" not in states,
+    )
 
 
 def _aoscx_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
@@ -1085,7 +1124,14 @@ def _aoscx_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckR
 
     if prefix in output and "VRF: " + table in output:
         return CheckResult("route_exists", node.name, True, f"{prefix}: found")
-    return CheckResult("route_exists", node.name, False, f"{prefix}: not found")
+    return CheckResult(
+        "route_exists",
+        node.name,
+        False,
+        f"{prefix}: not found",
+        negative=ipaddress.ip_network(prefix).version == 4
+        and f"VRF: {table}" in output,
+    )
 
 
 def _sros_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
@@ -1124,7 +1170,11 @@ def _sros_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
                     "bgp_peer_established", node.name, True, f"{neighbor}: Established"
                 )
             return CheckResult(
-                "bgp_peer_established", node.name, False, f"{neighbor}: {state}"
+                "bgp_peer_established",
+                node.name,
+                False,
+                f"{neighbor}: {state}",
+                negative=True,
             )
         break
     return CheckResult(
@@ -1221,16 +1271,24 @@ def _fortios_check_route_exists(node: NodeInfo, table: str, prefix: str) -> Chec
         return CheckResult(check, node.name, False, f"command failed: {e}")
 
     vrf = None
+    table_listed = False
     for line in output.splitlines():
         m = re.match(r"Routing table for VRF=(\S+)", line)
         if m:
             vrf = m.group(1)
+            table_listed |= vrf in (table, f"{table}(0)")
             continue
         if vrf in (table, f"{table}(0)") and re.match(
             rf"\S.*?\s{re.escape(prefix)}\s", line
         ):
             return CheckResult(check, node.name, True, f"{prefix} in {table}: found")
-    return CheckResult(check, node.name, False, f"{prefix} in {table}: not found")
+    return CheckResult(
+        check,
+        node.name,
+        False,
+        f"{prefix} in {table}: not found",
+        negative=table_listed and ipaddress.ip_network(prefix).version == 4,
+    )
 
 
 def _fortios_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
@@ -1243,7 +1301,13 @@ def _fortios_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
     state = fortios_bgp_neighbor_states(output).get(neighbor)
     if state is None:
         return CheckResult(check, node.name, False, f"{neighbor}: peer not found")
-    return CheckResult(check, node.name, state == "Established", f"{neighbor}: {state}")
+    return CheckResult(
+        check,
+        node.name,
+        state == "Established",
+        f"{neighbor}: {state}",
+        negative=state != "Established",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1290,7 +1354,11 @@ def _asa_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckRes
             "route_exists", node.name, True, f"{prefix} in {table}: found"
         )
     return CheckResult(
-        "route_exists", node.name, False, f"{prefix} in {table}: not found"
+        "route_exists",
+        node.name,
+        False,
+        f"{prefix} in {table}: not found",
+        negative=re.search(r"% (Network|Subnet) not in table", output) is not None,
     )
 
 
@@ -1440,6 +1508,25 @@ def check_bgp_peer_established(node: NodeInfo, neighbor: str) -> CheckResult:
     return _junos_check_bgp_peer(node, neighbor)
 
 
+def _negated(check_type: str, result: CheckResult) -> CheckResult:
+    """The check that passes when a lookup's answer is negative."""
+    detail = result.detail
+    if not result.passed and not result.negative:
+        detail = f"cannot tell: {detail}"
+    return CheckResult(check_type, result.node, result.negative, detail)
+
+
+def check_route_absent(node: NodeInfo, table: str, prefix: str) -> CheckResult:
+    """Check that the device answers that it has no route to prefix."""
+    return _negated("route_absent", check_route_exists(node, table, prefix))
+
+
+def check_bgp_peer_not_established(node: NodeInfo, neighbor: str) -> CheckResult:
+    """Check that a BGP peer is configured and not Established."""
+    result = check_bgp_peer_established(node, neighbor)
+    return _negated("bgp_peer_not_established", result)
+
+
 def check_route_next_hops(
     node: NodeInfo,
     table: str,
@@ -1469,6 +1556,12 @@ CHECK_FUNCTIONS = {
         node, spec["table"], spec["prefix"]
     ),
     "bgp_peer_established": lambda node, spec: check_bgp_peer_established(
+        node, spec["neighbor"]
+    ),
+    "route_absent": lambda node, spec: check_route_absent(
+        node, spec["table"], spec["prefix"]
+    ),
+    "bgp_peer_not_established": lambda node, spec: check_bgp_peer_not_established(
         node, spec["neighbor"]
     ),
     "route_next_hops": lambda node, spec: check_route_next_hops(
