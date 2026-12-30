@@ -221,6 +221,14 @@ Invalid range at '^' marker.
 """
 
 
+# "show interface Vlan10 | json" from N9Kv 10.3(9), trimmed: an SVI has no
+# "state", only "svi_admin_state" and "svi_line_proto".
+SVI_UP_JSON = """\
+{"TABLE_interface": {"ROW_interface": {"interface": "Vlan10", "svi_admin_state": "up", "svi_line_proto": "up", "svi_ip_addr": "10.10.10.1", "svi_ip_mask": "24"}}}
+"""
+SVI_DOWN_JSON = SVI_UP_JSON.replace('"svi_line_proto": "up"', '"svi_line_proto": "down"')
+
+
 class TestNxosValidateInterfaceUp:
     def test_up(self, monkeypatch, nxos_node: NodeInfo) -> None:
         _patch_run_command(monkeypatch, validate, INTERFACE_UP_JSON)
@@ -233,6 +241,19 @@ class TestNxosValidateInterfaceUp:
         result = validate.check_interface_up(nxos_node, "Ethernet1/9")
         assert not result.passed
         assert result.detail == "Ethernet1/9: down (Link not connected)"
+
+    def test_svi_up(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        # An SVI has no "state"; N9Kv 10.3(9) reports it in "svi_line_proto".
+        _patch_run_command(monkeypatch, validate, SVI_UP_JSON)
+        result = validate.check_interface_up(nxos_node, "Vlan10")
+        assert result.passed, result.detail
+        assert result.detail == "Vlan10: up"
+
+    def test_svi_down(self, monkeypatch, nxos_node: NodeInfo) -> None:
+        _patch_run_command(monkeypatch, validate, SVI_DOWN_JSON)
+        result = validate.check_interface_up(nxos_node, "Vlan10")
+        assert not result.passed
+        assert result.detail == "Vlan10: down"
 
     def test_no_such_interface(self, monkeypatch, nxos_node: NodeInfo) -> None:
         _patch_run_command(monkeypatch, validate, INTERFACE_INVALID)

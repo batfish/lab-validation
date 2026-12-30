@@ -1034,3 +1034,36 @@ def test_compare_stp_edge() -> None:
         "ethernet1/1": {"spanning_tree_portfast": "Batfish: False, NXOS: edge=True"},
         "ethernet1/4": {"spanning_tree_portfast": "Batfish: True, NXOS: edge=False"},
     }
+
+
+def test_validate_main_rib_routes_validates_hmm() -> None:
+    # An HMM host route is validated like any other route: it matches Batfish's HmmRoute, whose
+    # next hop is the SVI with no IP, and is reported when Batfish lacks it.
+    nxos_hmm_route = NxosMainRibRoute(
+        vrf="TENANT",
+        network="10.10.10.11/32",
+        protocol="hmm",
+        next_vrf=None,
+        next_hop_ip="10.10.10.11",
+        next_hop_int="Vlan10",
+        admin=190,
+        metric=0,
+        tag=None,
+        evpn=False,
+        segid=None,
+        tunnelid=None,
+    )
+    batfish_hmm_route = MainRibRoute(
+        vrf="TENANT",
+        network="10.10.10.11/32",
+        next_hop=NextHopInterface(interface="Vlan10"),
+        protocol="hmm",
+        metric=0,
+        admin=190,
+        tag=None,
+    )
+    assert (
+        NxosValidator._validate_main_rib_routes([batfish_hmm_route], [nxos_hmm_route])
+        == {}
+    )
+    assert NxosValidator._validate_main_rib_routes([], [nxos_hmm_route]) != {}
