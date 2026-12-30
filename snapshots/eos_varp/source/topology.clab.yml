@@ -1,0 +1,42 @@
+# Arista cEOS lab: VARP, `ip virtual-router address` (batfish/batfish#7863).
+#
+#                       VLAN 10, 10.0.0.0/24
+#   h1 eth1 10.0.0.10 ---- Et1  r1  Et2 ---- Et1  r2
+#                          Vlan10 10.0.0.2         Vlan10 10.0.0.3
+#                          virtual 10.0.0.1        virtual 10.0.0.1
+#                          Loopback1 10.9.9.9/32   Loopback1 10.8.8.8/32
+#
+# r1 and r2 share VARP address 10.0.0.1 and virtual MAC 001c.7300.0999 on
+# Vlan10. h1 reaches both loopbacks by static routes via 10.0.0.1 and runs
+# an iBGP session with each.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: eos-varp
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+        - staticd
+
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r2.cfg
+    h1:
+      kind: frr
+      startup-config: configs/h1.conf
+
+  links:
+    - endpoints: ["r1:eth1", "h1:eth1"]
+      mtu: 1500
+    - endpoints: ["r1:eth2", "r2:eth1"]
+      mtu: 1500
