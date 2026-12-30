@@ -604,8 +604,27 @@ def _fortios_check_ospf(node: NodeInfo) -> bool | None:
 # ---------------------------------------------------------------------------
 
 
+_PROTOCOLS = ("BGP", "OSPF", "IS-IS")
+
+# The protocols that are not polled, by vendor profile name.
+_NOT_POLLED = {
+    "aoscx": ("BGP", "OSPF", "IS-IS"),
+    "asa": ("OSPF", "IS-IS"),
+    "fortios": ("IS-IS",),
+    "frr": ("IS-IS",),
+    "iosxr": ("OSPF", "IS-IS"),
+    "sonic": ("OSPF", "IS-IS"),
+}
+
+
+def polled_protocols(node: NodeInfo) -> list[str]:
+    """The protocols whose sessions health-check looks for on a node."""
+    skipped = _NOT_POLLED.get(node.profile.name, ())
+    return [p for p in _PROTOCOLS if p not in skipped]
+
+
 def check_bgp_established(node: NodeInfo) -> bool | None:
-    if node.profile.name == "aoscx":
+    if "BGP" not in polled_protocols(node):
         return None
     if node.profile.name == "iosxr":
         return _iosxe_check_bgp(node, IOSXR_BGP_NEIGHBOR_COMMAND)
@@ -627,7 +646,7 @@ def check_bgp_established(node: NodeInfo) -> bool | None:
 
 
 def check_ospf_full(node: NodeInfo) -> bool | None:
-    if node.profile.name in ("aoscx", "sonic", "iosxr", "asa"):
+    if "OSPF" not in polled_protocols(node):
         return None
     if node.profile.name == "frr":
         return _frr_check_ospf(node)
@@ -645,7 +664,7 @@ def check_ospf_full(node: NodeInfo) -> bool | None:
 
 
 def check_isis_up(node: NodeInfo) -> bool | None:
-    if node.profile.name in ("aoscx", "sonic", "frr", "iosxr", "asa", "fortios"):
+    if "IS-IS" not in polled_protocols(node):
         return None
     if node.profile.name == "arista":
         return _arista_check_isis(node)
@@ -710,7 +729,12 @@ def check_node_health(node: NodeInfo) -> HealthStatus:
     if status.isis_up is not None:
         parts.append(f"ISIS={'Up' if status.isis_up else 'NOT Up'}")
     if not parts:
-        parts.append("no routing protocols detected")
+        polled = polled_protocols(node)
+        parts.append(
+            f"no sessions found (looked for {', '.join(polled)})"
+            if polled
+            else f"no routing protocols polled on {node.profile.name}"
+        )
     status.details = ", ".join(parts)
 
     return status
