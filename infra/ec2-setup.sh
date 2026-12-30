@@ -268,11 +268,24 @@ print(f"patched {path} for {kind}")
 EOF
 }
 
+# True if a pre-built tarball of the same family and version was loaded.
+# Tarball names are <name>_<version>.tar.gz, and the qcow2 name contains
+# the version. Usage: already_loaded <family> <qcow2>
+already_loaded() {
+    local entry version
+    for entry in ${LOADED_VERSIONS}; do
+        [[ "${entry%%:*}" == "$1" ]] || continue
+        version="${entry#*:}"
+        [[ "$2" =~ (^|[^0-9])"${version}"($|[^0-9]) ]] && return 0
+    done
+    return 1
+}
+
 # Strategy 1: load any pre-built Docker tarballs that match the filter.
 DOCKER_TARBALLS=$(aws s3 ls "s3://${BUCKET_NAME}/docker-images/" 2>/dev/null \
     | awk '{print $4}' | grep '\.tar\.gz$' || true)
 
-LOADED_TAGS=""
+LOADED_VERSIONS=""
 for tarball in ${DOCKER_TARBALLS}; do
     if ! classify_image "${tarball}"; then
         echo "Skipping unknown docker-images/ tarball: ${tarball}"
@@ -284,7 +297,8 @@ for tarball in ${DOCKER_TARBALLS}; do
     fi
     echo "Loading Docker image: ${tarball}"
     aws s3 cp "s3://${BUCKET_NAME}/docker-images/${tarball}" - | gunzip | docker load
-    LOADED_TAGS="${LOADED_TAGS},${image_tag}"
+    version="${tarball%.tar.gz}"
+    LOADED_VERSIONS="${LOADED_VERSIONS} ${image_tag}:${version#*_}"
 done
 
 # Strategy 2: for any wanted image lacking a pre-built tarball, build from qcow2.
@@ -300,8 +314,8 @@ for qcow2 in ${RAW_IMAGES}; do
     if ! image_wanted "${image_tag}"; then
         continue
     fi
-    if [[ ",${LOADED_TAGS}," == *",${image_tag},"* ]]; then
-        echo "Skipping qcow2 build for ${qcow2}: ${image_tag} already loaded from docker-images/"
+    if already_loaded "${image_tag}" "${qcow2}"; then
+        echo "Skipping qcow2 build for ${qcow2}: already loaded from docker-images/"
         continue
     fi
 
@@ -323,6 +337,9 @@ for qcow2 in ${RAW_IMAGES}; do
             | sed -E 's/^nexus9[35]00v(64)?(-lite)?\.(.+)\.qcow2$/n9kv-\3.qcow2/')
     fi
 
+    # Undo any legacy patch applied to launch.py for another version.
+    sudo -u ubuntu git -C /home/ubuntu/vrnetlab checkout -q -- "${dest}"
+
     echo "  Downloading from S3 as ${staged_name}..."
     aws s3 cp "s3://${BUCKET_NAME}/images/${qcow2}" "${dest}/${staged_name}"
 
@@ -339,8 +356,10 @@ for qcow2 in ${RAW_IMAGES}; do
     fi
 
     echo "  Building vrnetlab container..."
+    images_before=$(docker images --format '{{.Repository}}:{{.Tag}}')
     if (cd "${dest}" && make); then
         IMAGE_NAME=$(docker images --format '{{.Repository}}:{{.Tag}}' \
+            | { grep -vxF "${images_before}" || true; } \
             | { grep -iE "${image_grep}" || true; } | head -1)
         if [[ -n "${IMAGE_NAME}" ]]; then
             TARBALL_NAME=$(echo "${IMAGE_NAME}" \
@@ -355,10 +374,11 @@ for qcow2 in ${RAW_IMAGES}; do
         else
             echo "  WARNING: build succeeded but no docker image matched '${image_grep}'"
         fi
-        LOADED_TAGS="${LOADED_TAGS},${image_tag}"
     else
         echo "  WARNING: vrnetlab build failed for ${qcow2}"
     fi
+    # make builds every image in dest, so leave none for the next version.
+    rm -f "${dest}"/*.qcow2 "${dest}"/*.vmdk
 done
 
 if [[ -z "${DOCKER_TARBALLS}" && -z "${RAW_IMAGES}" ]]; then
