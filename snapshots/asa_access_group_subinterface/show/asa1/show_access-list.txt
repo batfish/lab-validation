@@ -1,0 +1,10 @@
+access-list cached ACL log flows: total 0, denied 0 (deny-flow-max 4096)
+            alert-interval 300
+access-list MGMT_IN; 1 elements; name hash: 0x7e2a9ad3
+access-list MGMT_IN line 1 extended permit tcp any any eq ssh (hitcnt=0) 0x290c8bb5 
+access-list test; 2 elements; name hash: 0xcb4257a3
+access-list test line 1 extended deny tcp host 10.255.1.1 host 10.255.2.1 (hitcnt=30) 0x9e990156 
+access-list test line 2 extended permit ip any any (hitcnt=0) 0xe9e23c89 
+access-list FROM_R2; 2 elements; name hash: 0xd9e6f2a
+access-list FROM_R2 line 1 extended deny tcp host 10.255.2.1 host 10.255.1.1 (hitcnt=31) 0x4f3d7750 
+access-list FROM_R2 line 2 extended permit ip any any (hitcnt=1) 0x247c3d4d 
