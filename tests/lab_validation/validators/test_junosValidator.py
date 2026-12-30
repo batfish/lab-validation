@@ -2372,3 +2372,91 @@ def test_compare_interfaces_no_inet_mtu_not_compared() -> None:
     # A unit without family inet, or a physical port, has no inet MTU.
     real_iface, bf_iface = _mtu_ifaces(None, 9192)
     assert JunosValidator._compare_interfaces(real_iface, bf_iface) == {}
+
+
+def _main_rib_validator(tmp_path: Path, table: str, rts: list) -> JunosValidator:
+    output = {
+        "route-information": [
+            {"route-table": [{"table-name": [{"data": table}], "rt": rts}]}
+        ]
+    }
+    (tmp_path / JunosValidator.SHOW_ROUTE_FILENAME).write_text(json.dumps(output))
+    return JunosValidator(tmp_path)
+
+
+def _rt(network: str, protocol: str, preference: str, **entry: object) -> dict:
+    return {
+        "rt-destination": [{"data": network}],
+        "rt-entry": [
+            {
+                "active-tag": [{"data": "*"}],
+                "protocol-name": [{"data": protocol}],
+                "preference": [{"data": preference}],
+                **entry,
+            }
+        ],
+    }
+
+
+def _underlay_nh(number: int) -> dict:
+    return {
+        "to": [{"data": f"10.0.{number}.1"}],
+        "via": [{"data": f"ge-0/0/{number}.0"}],
+    }
+
+
+def _vtep_route(vtep: str) -> MainRibRoute:
+    return MainRibRoute(
+        vrf="default",
+        network="10.1.0.0/24",
+        next_hop=NextHopVtep(vni=50000, vtep=vtep),
+        protocol="ibgp",
+        metric=0,
+        admin=170,
+        tag=None,
+    )
+
+
+@pytest.mark.parametrize(
+    "vteps, failures",
+    [
+        # One overlay route resolves over both underlay next hops.
+        (["192.0.2.1"], 0),
+        (["192.0.2.1", "192.0.2.2"], 0),
+        (["192.0.2.1", "192.0.2.2", "192.0.2.3"], 1),
+        ([], 2),
+    ],
+)
+def test_validate_main_rib_routes_vtep_underlay_ecmp(
+    tmp_path: Path, vteps: list[str], failures: int
+) -> None:
+    validator = _main_rib_validator(
+        tmp_path,
+        "inet.0",
+        [_rt("10.1.0.0/24", "EVPN", "170", nh=[_underlay_nh(1), _underlay_nh(2)])],
+    )
+    routes = [_vtep_route(vtep) for vtep in vteps]
+    assert len(validator.validate_main_rib_routes(routes)) == failures
+
+
+@pytest.mark.parametrize("device_has_reject", [True, False])
+def test_validate_main_rib_routes_local_discard(
+    tmp_path: Path, device_has_reject: bool
+) -> None:
+    """A link-down interface has a Local Reject route on some devices."""
+    rts = []
+    if device_has_reject:
+        rts.append(
+            _rt("10.1.0.1/32", "Local", "0", **{"nh-type": [{"data": "Reject"}]})
+        )
+    batfish = MainRibRoute(
+        vrf="default",
+        network="10.1.0.1/32",
+        next_hop=NextHopDiscard(),
+        protocol="local",
+        metric=0,
+        admin=0,
+        tag=None,
+    )
+    validator = _main_rib_validator(tmp_path, "inet.0", rts)
+    assert validator.validate_main_rib_routes([batfish]) == {}

@@ -1,12 +1,32 @@
 entries:
-  - hostname: "edge1|node1-1|node1-2|node2-1|node2-2|router1"
+  # Missing on the PEs: subnets of inactive IRBs (lab-validation#656),
+  # auto-export leaks between TENANT-A and TENANT-B (lab-validation#117), and
+  # the /32 host routes from EVPN type 2 routes (lab-validation#671). edge1
+  # lacks the routes router1 would advertise to it.
+  - hostname: edge1|router1
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/116; https://github.com/batfish/lab-validation/issues/117
-  - hostname: "edge1|node2-1|node2-2"
+      reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/lab-validation/issues/671
+  # The same, and TENANT-A routes carry a tag the device does not show
+  # (lab-validation#672).
+  - hostname: node1-1|node1-2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/lab-validation/issues/671; https://github.com/batfish/lab-validation/issues/672
+  - hostname: edge1
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/116; https://github.com/batfish/lab-validation/issues/129
+      reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/lab-validation/issues/671
+  # node2-1 and node2-2 learn each other's loopback over the EVPN-only overlay
+  # sessions (see test_bgp_sessions below).
+  - hostname: node2-1|node2-2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10821
+  - hostname: node2-1|node2-2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10821
   # Missing type 5 routes: irb.200 and irb.400, and on router1 every IRB,
   # are inactive in Batfish (lab-validation#656), and routes that auto-export
   # leaks between TENANT-A and TENANT-B are not originated

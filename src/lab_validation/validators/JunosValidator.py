@@ -1,5 +1,6 @@
 import math
 import re
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from os import PathLike, path
 from typing import (
@@ -7,6 +8,7 @@ from typing import (
     Any,
 )
 
+import attr
 from pybatfish.datamodel.route import (
     NextHop,
     NextHopDiscard,
@@ -101,13 +103,21 @@ class JunosValidator(VendorValidator):
         """Validating main RIB routes from all VRFs"""
         real_routes = [r for r in self._parse_routes() if not filter_route(r)]
 
-        # Filter Batfish local discard /32 routes. These are created for
-        # deactivated interfaces (management or otherwise). The device never
-        # has local+discard /32 routes — active interfaces have local routes
-        # pointing to the interface, and deactivated interfaces have no route.
+        # Batfish creates local discard /32 routes for deactivated interfaces
+        # (management or otherwise). The device has a Local Reject route for
+        # some of them and no route for the others.
+        local_rejects = {
+            (r.vrf, r.network)
+            for r in real_routes
+            if r.protocol == "Local" and r.nh_type == "Reject"
+        }
         batfish_routes = [
-            r for r in batfish_routes if not _is_local_discard_host_route(r)
+            r
+            for r in batfish_routes
+            if not _is_local_discard_host_route(r)
+            or (r.vrf, r.network) in local_rejects
         ]
+        real_routes = _merge_underlay_ecmp(real_routes, batfish_routes)
 
         matched_routes = match_pairs(
             real_routes,
@@ -930,15 +940,40 @@ def _compute_nexthop_cost(
 def _is_local_discard_host_route(route: MainRibRoute) -> bool:
     """Check if a Batfish route is a local /32 discard route.
 
-    Batfish creates these for deactivated interfaces. The device never has
-    local+discard /32 routes — active interfaces produce local routes
-    pointing to the interface, and deactivated interfaces produce no route.
+    Batfish creates these for deactivated interfaces.
     """
     return (
         isinstance(route.next_hop, NextHopDiscard)
         and route.protocol == "local"
         and route.network.endswith("/32")
     )
+
+
+def _merge_underlay_ecmp(
+    real_routes: Sequence[JunosMainRibRoute], batfish_routes: Sequence[MainRibRoute]
+) -> list[JunosMainRibRoute]:
+    """Drops the extra underlay next hops of the device's EVPN routes.
+
+    Junos lists one next hop per underlay path to a VTEP, while Batfish has one
+    route per VTEP. Where Batfish has n VTEP routes for a prefix, at most n of
+    the device's otherwise identical entries are kept.
+    """
+    vteps = Counter(
+        (r.vrf, r.network)
+        for r in batfish_routes
+        if isinstance(r.next_hop, NextHopVtep)
+    )
+    kept: Counter[JunosMainRibRoute] = Counter()
+    merged = []
+    for route in real_routes:
+        limit = vteps[(route.vrf, route.network)]
+        if route.protocol == "EVPN" and limit:
+            key = attr.evolve(route, next_hop_ip=None, next_hop_int=None)
+            if kept[key] == limit:
+                continue
+            kept[key] += 1
+        merged.append(route)
+    return merged
 
 
 def filter_route(real_route: JunosMainRibRoute) -> bool:
