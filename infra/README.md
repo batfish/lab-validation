@@ -685,8 +685,9 @@ GigabitEthernet0/0/0/0. health-check covers BGP only.
 | `show bgp neighbors`  | `show/<node>/`    | BGP peer details     |
 | `show ospf neighbor`  | `show/<node>/`    | OSPF status          |
 
-eth1 maps to GigabitEthernet0/0; Management0/0 is management. There is no
-ASA validator in lab_validation yet. health-check covers BGP only.
+eth1 maps to GigabitEthernet0/0; Management0/0 is management. AsaValidator
+leaves out Management0/0 and its routes, and reads `show bgp` only when it
+prints `% BGP not active`. health-check covers BGP only.
 
 ### Fortinet FortiOS (FortiGate VM)
 
