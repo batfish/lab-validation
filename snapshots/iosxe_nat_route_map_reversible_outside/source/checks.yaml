@@ -1,0 +1,77 @@
+# Preconditions for iosxe_nat_route_map_reversible_outside
+# (batfish/batfish#7137).
+#
+# r2 opens two sessions to r1 from inside: from A1 10.1.1.1 (csr1
+# translates it to POOL_A 198.51.100.100) and from B1 10.1.3.1 (to POOL_B
+# 198.51.100.200). r3 opens two sessions from outside, to POOL_A and to
+# POOL_B. The one to POOL_A, whose rule has `reversible`, comes up and
+# reaches A1; the one to POOL_B, whose rule does not, stays down by design.
+
+checks:
+  - type: interface_up
+    node: csr1
+    interface: GigabitEthernet2
+    description: csr1 outside link to r1 up
+  - type: interface_up
+    node: csr1
+    interface: GigabitEthernet3
+    description: csr1 inside link to r2 up
+  - type: interface_up
+    node: csr1
+    interface: GigabitEthernet4
+    description: csr1 outside link to r3 up
+  # Opened from inside.
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 198.51.100.100
+    description: r1 sees A1's session from POOL_A
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 198.51.100.200
+    description: r1 sees B1's session from POOL_B
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.20.1.0/24
+    description: r1 learned r2's prefix
+  # Opened from outside, to POOL_A (reversible).
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 198.51.100.100
+    description: r3's session to POOL_A up
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 203.0.113.130
+    description: r2 sees r3's session to POOL_A
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.20.1.0/24
+    description: r3 learned r2's prefix over the session to POOL_A
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.0.2.3/32
+    description: r2 learned r3's prefix
+  # Opened from outside, to POOL_B (not reversible): down by design.
+  - type: bgp_peer_not_established
+    node: r3
+    neighbor: 198.51.100.200
+    description: r3's session to POOL_B down
+  # csr1 holds A1's simple entry for POOL_A, and none for POOL_B.
+  - type: command_output
+    node: csr1
+    command: show ip nat translations
+    matches:
+      - '^--- +198\.51\.100\.100 +10\.1\.1\.1 +--- +---'
+      - '^tcp +198\.51\.100\.100:179 +10\.1\.1\.1:179 +203\.0\.113\.130:\d+ '
+    excludes:
+      - '^--- +198\.51\.100\.200 '
+
+collect:
+  - node: csr1
+    command: show ip nat translations verbose
+  - node: r2
+    command: vtysh -c 'show bgp neighbors json'
+  - node: r3
+    command: vtysh -c 'show bgp neighbors json'

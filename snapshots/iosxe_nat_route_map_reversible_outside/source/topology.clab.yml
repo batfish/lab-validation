@@ -1,0 +1,44 @@
+# One Cisco CSR1000v (csr1) with two dynamic inside source NAT rules
+# selected by route-maps, one with "reversible" and one without, between an
+# inside FRR router (r2) and two outside FRR routers (r1, r3).
+#
+#   r1 eth1 -- csr1 Gi2 (ip nat outside)   203.0.113.0/25
+#   csr1 Gi3 (ip nat inside) -- r2 eth1    10.1.2.0/24
+#   r3 eth1 -- csr1 Gi4 (ip nat outside)   203.0.113.128/25
+#
+# r2 opens sessions to r1 from inside; r3 opens sessions to the pool
+# addresses from outside. README.md says which come up.
+#
+# Links use MTU 1500, the CSR1000v interfaces' default.
+
+name: iosxe-nat-route-map-reversible-outside
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    csr1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/csr1.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+    r3:
+      kind: frr
+      startup-config: configs/r3.conf
+
+  links:
+    - endpoints: ["r1:eth1", "csr1:eth1"]
+      mtu: 1500
+    - endpoints: ["csr1:eth2", "r2:eth1"]
+      mtu: 1500
+    - endpoints: ["r3:eth1", "csr1:eth3"]
+      mtu: 1500
