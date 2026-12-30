@@ -1,0 +1,220 @@
+Building configuration...
+
+Current configuration : 4324 bytes
+!
+! Last configuration change at 03:39:12 UTC Wed Dec 30 2026
+!
+version 17.3
+service timestamps debug datetime msec
+service timestamps log datetime msec
+platform qfp utilization monitor load 80
+platform punt-keepalive disable-kernel-core
+platform console serial
+!
+hostname r1
+!
+boot-start-marker
+boot-end-marker
+!
+!
+vrf definition clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ !
+ address-family ipv4
+ exit-address-family
+ !
+ address-family ipv6
+ exit-address-family
+!
+!
+no aaa new-model
+!
+!
+!
+!
+!
+!
+!
+ip domain name example.com
+!
+!
+!
+login on-success log
+ipv6 unicast-routing
+!
+!
+!
+!
+!
+!
+!
+subscriber templating
+! 
+! 
+! 
+! 
+!
+!
+multilink bundle-name authenticated
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+crypto pki trustpoint TP-self-signed-2133116329
+ enrollment selfsigned
+ subject-name cn=IOS-Self-Signed-Certificate-2133116329
+ revocation-check none
+ rsakeypair TP-self-signed-2133116329
+!
+!
+crypto pki certificate chain TP-self-signed-2133116329
+ certificate self-signed 01
+  30820330 30820218 A0030201 02020101 300D0609 2A864886 F70D0101 05050030 
+  31312F30 2D060355 04031326 494F532D 53656C66 2D536967 6E65642D 43657274 
+  69666963 6174652D 32313333 31313633 3239301E 170D3236 31323330 30333339 
+  32365A17 0D333631 32323930 33333932 365A3031 312F302D 06035504 03132649 
+  4F532D53 656C662D 5369676E 65642D43 65727469 66696361 74652D32 31333331 
+  31363332 39308201 22300D06 092A8648 86F70D01 01010500 0382010F 00308201 
+  0A028201 0100DD30 32CEFAE8 B797B91A 4A5DEFFC 42D28885 8FA3682C 789D5D86 
+  5A98BB23 ADB16FAE F7823748 4F1C12EA 8F16BC13 926B5C32 9F9D161C 1B43B564 
+  7DF0D46C 8D577D55 89072F4E BC6037BE 21435218 F1657979 A863C0F1 7BC037F0 
+  9C03D979 A61866EF D235E772 757FD442 6DF4730B BD443A5F 0185E28C EFEDCEBA 
+  4CD8DADE 6FF84142 2E8D1A4A B67C7A32 F4CB1CEB C55F4109 F2DE677E D469CA47 
+  8DD8E7B2 ED264AAB FA508938 20759072 E43D4066 CD4F081D 6FA8B627 EAB115D8 
+  F4E2BB65 09C9539F 07F77C98 200DBA67 A1484B4C A8A3DDDF 17A641A8 8F40D334 
+  6E2B5F9E 79E62A05 70269397 38AD298B A371E349 B622E6FE FBC19B9A 2E83421D 
+  DDC43CEF FCF10203 010001A3 53305130 0F060355 1D130101 FF040530 030101FF 
+  301F0603 551D2304 18301680 1493A2DD 99ED5894 C37FA038 D48BB1CC 0780796E 
+  95301D06 03551D0E 04160414 93A2DD99 ED5894C3 7FA038D4 8BB1CC07 80796E95 
+  300D0609 2A864886 F70D0101 05050003 82010100 898D16E6 55EDC5A5 E2DD8F23 
+  437C6BF7 F3084876 7DB77C65 3D9102E8 19FFBB25 FF03DD26 DB3C817F 461763BE 
+  BB5C297B E8E6D357 77D14D9B BA524923 57C08B6A 45731671 277639C7 6D60C4A4 
+  75F50C78 E3D7F939 D0805ECE CE6DAD11 74F07738 D1914320 54472E18 F4D6F422 
+  A387EB2A F02C19A2 09AA4533 941E4830 45170756 2C4DF57F 45746B2C 2A0B1014 
+  BA703EE0 3F17F0AF B6966339 E14A5422 50025695 6AB933E1 D63D9813 379D925E 
+  01CF4956 4AC1B12F 6D3843AE 80D45449 936BF7AD D922F21C F8605BB7 E0662B8E 
+  036CC8B5 18E87D7A C25A721D 4ABA3CDB 0B3B8229 1B365B28 5C24375D AD748AE7 
+  E475D204 B80FE036 13F7F089 0F0912D3 199D73B5
+  	quit
+!
+license udi pid CSR1000V sn 9O8KU95Z85B
+diagnostic bootup level minimal
+memory free low-watermark processor 71464
+!
+!
+spanning-tree extend system-id
+!
+username admin privilege 15 password 0 admin
+!
+redundancy
+!
+!
+!
+!
+!
+!
+!
+! 
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+! 
+! 
+!
+!
+interface Loopback0
+ ip address 10.255.0.1 255.255.255.255
+!
+interface Loopback1
+ ip address 10.1.1.1 255.255.255.0
+!
+interface GigabitEthernet1
+ description Containerlab management interface
+ vrf forwarding clab-mgmt
+ ip address 10.0.0.15 255.255.255.0
+ negotiation auto
+ ipv6 address 2001:DB8::2/64
+ no mop enabled
+ no mop sysid
+!
+interface GigabitEthernet2
+ ip address 10.0.12.1 255.255.255.0
+ negotiation auto
+ no mop enabled
+ no mop sysid
+!
+!
+router eigrp 1
+ network 10.0.12.0 0.0.0.255
+ redistribute connected
+ redistribute static
+ eigrp router-id 10.255.0.1
+!
+ip forward-protocol nd
+no ip http server
+ip http secure-server
+!
+ip route 192.0.2.0 255.255.255.0 Null0
+ip route 198.51.100.0 255.255.255.0 10.1.1.2
+ip route vrf clab-mgmt 0.0.0.0 0.0.0.0 10.0.0.2
+!
+!
+ipv6 route vrf clab-mgmt ::/0 2001:DB8::1
+!
+!
+!
+!
+!
+control-plane
+!
+!
+!
+!
+!
+!
+line con 0
+ logging synchronous
+ stopbits 1
+line vty 0
+ logging synchronous
+ login local
+ transport input all
+line vty 1
+ logging synchronous
+ login local
+ length 0
+ transport input all
+line vty 2 4
+ logging synchronous
+ login local
+ transport input all
+!
+!
+!
+!
+!
+!
+netconf-yang
+restconf
+end

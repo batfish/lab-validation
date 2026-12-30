@@ -1,0 +1,27 @@
+# Cisco IOS-XE (CSR1000v) EIGRP redistribution of connected and static
+# routes with no metric anywhere (no `metric` on `redistribute`, no
+# `default-metric`), for batfish/batfish#8203. See README.md.
+#
+#   r1 Gi2 (.1) ---- 10.0.12.0/24, EIGRP AS 1 ---- Gi2 (.2) r2
+#
+# r1: redistribute connected, redistribute static
+#     Loopback0 10.255.0.1/32 and Loopback1 10.1.1.1/24 (not in EIGRP)
+#     ip route 192.0.2.0/24 Null0            (static to an interface)
+#     ip route 198.51.100.0/24 10.1.1.2      (static to a next-hop address)
+# r2: Loopback0 10.255.0.2/32 in EIGRP (the control, an internal route)
+
+name: iosxe-eigrp-redistribute-no-metric
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

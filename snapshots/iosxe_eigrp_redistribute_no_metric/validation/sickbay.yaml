@@ -1,0 +1,14 @@
+entries:
+  # batfish/batfish#8203: r1 has `redistribute connected` and
+  # `redistribute static` under EIGRP AS 1 with no metric and no
+  # `default-metric`. IOS-XE redistributes them with the metric of the
+  # route's interface, and r2 installs four EIGRP external routes:
+  # `D EX 10.1.1.0/24 [170/130816]`, `D EX 10.255.0.1/32 [170/130816]`,
+  # `D EX 192.0.2.0/24 [170/2816]` (static to Null0) and
+  # `D EX 198.51.100.0/24 [170/130816]` (static to a next-hop address).
+  # Batfish warns "Unable to redistribute CONNECTED/STATIC into EIGRP proc
+  # 1 - no metric", drops both redistributions, and r2 has none of them.
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/8203
