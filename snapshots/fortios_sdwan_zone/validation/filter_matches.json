@@ -1,0 +1,24 @@
+{
+  "fgt": [
+    {
+      "filter": "zone~port2~to~zone~virtual-wan-link",
+      "headers": {"srcIps": "10.1.1.10", "dstIps": "10.9.9.10", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "443"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "zone~port2~to~zone~virtual-wan-link",
+      "headers": {"srcIps": "10.1.1.10", "dstIps": "10.9.9.10", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "22"},
+      "action": "DENY"
+    },
+    {
+      "filter": "zone~virtual-wan-link~to~zone~port2",
+      "headers": {"srcIps": "10.9.9.10", "dstIps": "10.1.1.10", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "443"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "zone~virtual-wan-link~to~zone~port2",
+      "headers": {"srcIps": "10.9.9.10", "dstIps": "10.1.1.10", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "22"},
+      "action": "DENY"
+    }
+  ]
+}
