@@ -5,9 +5,6 @@
 # Established: h1 learns 192.0.2.1/32 and r1 learns 198.51.100.0/24 in VRF
 # BLUE. Batfish sources r1's session from 10.0.0.1, finds no peer for h1's
 # 10.255.1.1, leaves the session down, and has neither route.
-#
-# batfish/batfish#10774: Batfish reports the five source-nat lines as
-# unrecognized syntax.
 entries:
   - hostname: h1
     test_name: test_main_rib_routes
@@ -25,10 +22,6 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/10811
-  - hostname: r1
-    test_name: test_recognized_lines
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10774
   - hostname: r1
     test_name: test_bgp_sessions
     skip:
