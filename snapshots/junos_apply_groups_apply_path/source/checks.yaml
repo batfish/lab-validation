@@ -1,0 +1,53 @@
+# Checks for junos_apply_groups_apply_path (batfish/batfish#10779).
+# Both iBGP sessions up (each comes up only at the local-address Junos
+# takes from the apply-groups precedence), and peer holds dut's exports.
+
+checks:
+  - type: interface_up
+    node: dut
+    interface: ge-0/0/1
+    description: "dut ge-0/0/1 (192.0.2.0/31, named only by G1's ADDRS apply-path) up"
+  - type: interface_up
+    node: peer
+    interface: ge-0/0/1
+    description: "peer ge-0/0/1 up"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.0.9
+    description: "dut group A (local-address 10.0.0.2) -> peer"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.1.9
+    description: "dut group B (local-address 10.0.1.1 from G1) -> peer"
+  - type: bgp_peer_established
+    node: peer
+    neighbor: 10.0.0.2
+    description: "peer -> dut group A"
+  - type: bgp_peer_established
+    node: peer
+    neighbor: 10.0.1.1
+    description: "peer -> dut group B"
+  - type: route_exists
+    node: peer
+    table: inet.0
+    prefix: 10.0.0.2/32
+    description: "peer has 10.0.0.2/32"
+  - type: route_exists
+    node: peer
+    table: inet.0
+    prefix: 10.0.1.1/32
+    description: "peer has 10.0.1.1/32"
+  - type: command_output
+    node: peer
+    command: show route table inet.0 10.0.12.0/31 exact protocol bgp
+    matches:
+      - '10\.0\.12\.0/31 +[ *]?\[BGP/170\]'
+    description: "peer has dut's ADDRS export 10.0.12.0/31 over BGP (inactive behind Direct)"
+
+collect:
+  - node: dut
+    command: show configuration | display inheritance | display set
+  - node: dut
+    command: show route advertising-protocol bgp 10.0.0.9 | display json
+  - node: dut
+    command: show route advertising-protocol bgp 10.0.1.9 | display json

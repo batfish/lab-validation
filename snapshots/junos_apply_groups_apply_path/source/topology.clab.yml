@@ -1,0 +1,26 @@
+# Junos apply-groups precedence for `apply-path` prefix-lists and for a
+# single-valued statement they read (BGP `local-address`).
+# See README.md and batfish/batfish#10779.
+#
+#   dut eth1 (ge-0/0/0) -- peer eth1 (ge-0/0/0)   10.0.12.0/31
+#   dut eth2 (ge-0/0/1) -- peer eth2 (ge-0/0/1)   192.0.2.0/31
+#   iBGP AS 65000, two sessions between loopbacks:
+#     group A: dut 10.0.0.2 -- peer 10.0.0.9   (dut exports prefix-list LOCAL)
+#     group B: dut 10.0.1.1 -- peer 10.0.1.9   (dut exports prefix-list ADDRS)
+
+name: junos-apply-groups-apply-path
+
+topology:
+  nodes:
+    dut:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/dut.cfg
+    peer:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/peer.cfg
+
+  links:
+    - endpoints: ["dut:eth1", "peer:eth1"]
+    - endpoints: ["dut:eth2", "peer:eth2"]
