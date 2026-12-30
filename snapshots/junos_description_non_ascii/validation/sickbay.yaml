@@ -1,0 +1,23 @@
+entries:
+  # On unquoted, the descriptions of ge-0/0/1 to ge-0/0/7 have a non-ASCII
+  # character outside quotes (é, an em dash, curly single or double quotes,
+  # the euro sign, CJK characters). Junos reports a syntax error at the
+  # first non-ASCII byte and stores what it read before it: the ASCII that
+  # precedes the character (`caf`, `dc1`) or, when the character comes
+  # first, only its first byte (0xc3, 0xe2, 0xe6). Batfish reads the
+  # characters as part of the word and keeps the whole text with no
+  # warning. The quoted control ge-0/0/8 matches. A Batfish that rejects the
+  # statement would still differ on the lone-byte descriptions of ge-0/0/2,
+  # ge-0/0/4, ge-0/0/5 and ge-0/0/6 (batfish/lab-validation#637).
+  - hostname: unquoted
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636; lone description bytes, https://github.com/batfish/lab-validation/issues/637
+  # On unquotednosemi, the description of ge-0/0/1 is `café-uplink` with no
+  # `;`. Junos stores `caf` and skips `unit 0` while recovering from the
+  # syntax error. Batfish reads on past the newline, so the `unit 0` lines
+  # become part of the description; neither has unit 0, so the RIBs match.
+  - hostname: unquotednosemi
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/3636
