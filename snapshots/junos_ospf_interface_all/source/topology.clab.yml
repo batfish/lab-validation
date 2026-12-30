@@ -1,0 +1,51 @@
+# Junos OSPF `interface all` lab (batfish/batfish#6399).
+#
+# dut (Junos (vJunos-router)) is the router under test; r1 and r2 are FRR.
+#
+#   r1 ---- eth1 [ge-0/0/0] dut [ge-0/0/1] eth2 ---- r2
+#                            [ge-0/0/2] eth3 ---- r3   (dut side in VR)
+#
+#   dut  lo0.0 10.255.0.1/32   ge-0/0/0 10.0.1.1/30   ge-0/0/1 10.0.2.1/30
+#        lo0.1 10.255.1.1/32   ge-0/0/2 10.0.3.1/30   (virtual-router VR)
+#   r1   lo  10.255.0.11/32  eth1     10.0.1.2/30
+#   r2   lo  10.255.0.12/32  eth1     10.0.2.2/30
+#   r3   lo  10.255.1.13/32  eth1     10.0.3.2/30
+#
+# dut's master OSPF area 0.0.0.0 has `interface all { metric 7; }` and one
+# explicit, empty `interface ge-0/0/1.0;`. ge-0/0/0.0 and lo0.0 are named
+# only by `interface all`. VR's OSPF area 0.0.0.0 has only
+# `interface all { metric 9; }`. r1, r2 and r3 cost their links 10.
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: junos-ospf-interface-all
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - ospfd
+
+  nodes:
+    dut:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/dut.cfg
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+    r3:
+      kind: frr
+      startup-config: configs/r3.conf
+
+  links:
+    - endpoints: ["dut:eth1", "r1:eth1"]
+      mtu: 1500
+    - endpoints: ["dut:eth2", "r2:eth1"]
+      mtu: 1500
+    - endpoints: ["dut:eth3", "r3:eth1"]
+      mtu: 1500
