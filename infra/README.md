@@ -274,6 +274,11 @@ This runs topology-specific checks (interface state, route existence, BGP
 peer status) and exits non-zero if any check fails. See the `checks.yaml`
 format in `snapshots/junos_evpn_type5/source/checks.yaml` for an example.
 
+To assert an EIGRP adjacency, use `eigrp_neighbor_up` (`node`,
+`neighbor`, and optionally `vrf`) on `iosxe` or `nx` nodes. It passes when
+the neighbor table of the VRF (`default` if not given) lists the neighbor's
+IPv4 address.
+
 To assert what should not happen, use `route_absent` (`node`, `table`,
 `prefix`) and `bgp_peer_not_established` (`node`, `neighbor`). The first
 fails unless the device answers that it has no such route, and the second
@@ -564,6 +569,9 @@ Run on EC2 as `PYTHONPATH=src python3 -m lab_builder <command>`:
 | `show ip bgp all neighbor` | `show/<node>/`    | BGP peer details      |
 | `show ip ospf neighbor`    | `show/<node>/`    | OSPF status           |
 | `show clns neighbors`      | `show/<node>/`    | IS-IS status          |
+| `show ip eigrp neighbors`  | `show/<node>/`    | EIGRP status          |
+| `show ip eigrp topology`   | `show/<node>/`    | EIGRP topology table  |
+| `show ip protocols`        | `show/<node>/`    | Routing protocols     |
 
 The collector runs `show ip route vrf <name>` for each VRF in `show vrf`,
 including `clab-mgmt`.
