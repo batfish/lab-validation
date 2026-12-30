@@ -1,0 +1,26 @@
+# EOS `ip[v6] address virtual source-nat` lab. r1 is the router under test;
+# p1 is a cEOS peer with the same VRFs. See README.md.
+#
+#   r1 eth1 -- p1 eth1   10.0.1.0/31   default VRF, eBGP
+#   r1 eth2 -- p1 eth2   10.1.1.0/31   VRF BLUE, eBGP
+#   r1 eth3 -- p1 eth3   10.2.1.0/31   VRF RED, eBGP
+#
+# Built locally with cEOS-lab 4.37.1F (arm64); other EOS labs use 4.36.0.1F.
+
+name: pr2-eos-source-nat
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r1.cfg
+    p1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/p1.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "p1:eth1"]
+    - endpoints: ["r1:eth2", "p1:eth2"]
+    - endpoints: ["r1:eth3", "p1:eth3"]

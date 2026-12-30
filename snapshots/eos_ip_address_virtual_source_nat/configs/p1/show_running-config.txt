@@ -1,0 +1,81 @@
+! Command: show running-config
+! device: p1 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$tedVoqizy0pQm1bU$KT/di05SdlaZnWNJP09mDGzUqtmmjs3IDaLXdo6W.4PMXtXPUDG84gigsbKsGOtK4mD3W9LXawqdsqrSV0SKw/
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname p1
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vrf instance BLUE
+!
+vrf instance RED
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.1.1/31
+   ipv6 address 2001:db8:0:1::1/127
+!
+interface Ethernet2
+   no switchport
+   vrf BLUE
+   ip address 10.1.1.1/31
+   ipv6 address 2001:db8:1:1::1/127
+!
+interface Ethernet3
+   no switchport
+   vrf RED
+   ip address 10.2.1.1/31
+!
+interface Loopback0
+   ip address 10.254.0.1/32
+!
+interface Loopback1
+   vrf BLUE
+   ip address 10.254.1.1/32
+!
+interface Loopback2
+   vrf RED
+   ip address 10.254.2.1/32
+!
+interface Management0
+   ip address 172.20.20.2/24
+   ipv6 address 3fff:172:20:20::2/64
+!
+ip routing
+ip routing vrf BLUE
+ip routing vrf RED
+!
+ipv6 unicast-routing
+ipv6 unicast-routing vrf BLUE
+!
+router bgp 65001
+   router-id 10.254.0.1
+   neighbor 10.0.1.0 remote-as 65000
+   network 10.254.0.1/32
+   !
+   vrf BLUE
+      rd 10.254.0.1:1
+      router-id 10.254.1.1
+      neighbor 10.1.1.0 remote-as 65000
+      redistribute connected
+   !
+   vrf RED
+      rd 10.254.0.1:2
+      router-id 10.254.2.1
+      neighbor 10.2.1.0 remote-as 65000
+      redistribute connected
+!
+end

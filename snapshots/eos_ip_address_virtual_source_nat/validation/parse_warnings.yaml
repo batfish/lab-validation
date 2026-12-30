@@ -1,0 +1,21 @@
+# Config lines r1 accepted that Batfish must recognize.
+#
+# EOS accepts each `ip[v6] address virtual source-nat` line, for the default
+# VRF, a VRF whose address is on a loopback (BLUE), a VRF whose address is on
+# no interface (RED), and a VRF that is not defined (UNDEF), and keeps all of
+# them in its running config. test_recognized_lines fails if Batfish reports
+# any of them as unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "ip address virtual source-nat address 10.255.0.1"
+  - host: r1
+    contains: "ip address virtual source-nat vrf BLUE address 10.255.1.1"
+  - host: r1
+    contains: "ip address virtual source-nat vrf RED address 10.255.2.1"
+  - host: r1
+    contains: "ip address virtual source-nat vrf UNDEF address 10.255.9.1"
+  - host: r1
+    contains: "ipv6 address virtual source-nat vrf BLUE address 2001:db8:ff:1::1"
+  - host: r1
+    contains: "ipv6 address virtual source-nat address 2001:db8:ff::1"

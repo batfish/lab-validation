@@ -1,0 +1,92 @@
+{
+    "vrfs": {
+        "default": {
+            "routeDistinguisher": "",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Management0",
+                "Ethernet1",
+                "Loopback0"
+            ],
+            "interfacesV6": [
+                "Management0",
+                "Ethernet1",
+                "Loopback0"
+            ],
+            "interfaces": [
+                "Management0",
+                "Ethernet1",
+                "Loopback0"
+            ],
+            "description": "",
+            "vrfId": 0
+        },
+        "BLUE": {
+            "routeDistinguisher": "10.255.0.1:1",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Ethernet2",
+                "Loopback1"
+            ],
+            "interfacesV6": [
+                "Ethernet2",
+                "Loopback1"
+            ],
+            "interfaces": [
+                "Ethernet2",
+                "Loopback1"
+            ],
+            "description": "",
+            "vrfId": 1
+        },
+        "RED": {
+            "routeDistinguisher": "10.255.0.1:2",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Ethernet3"
+            ],
+            "interfacesV6": [],
+            "interfaces": [
+                "Ethernet3"
+            ],
+            "description": "",
+            "vrfId": 2
+        }
+    }
+}

@@ -1,0 +1,86 @@
+! Command: show running-config
+! device: r1 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$2mZBFOTkG12Bxopa$uYDDl2DDM4kMbiMnUvC75UzwnuIbA3X/W8ilyoz8.0dHgeTh.x992p0x/7bftJXMphUQI6k6uXou9NzIFG3/q1
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname r1
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vrf instance BLUE
+!
+vrf instance RED
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.1.0/31
+   ipv6 address 2001:db8:0:1::/127
+!
+interface Ethernet2
+   no switchport
+   vrf BLUE
+   ip address 10.1.1.0/31
+   ipv6 address 2001:db8:1:1::/127
+!
+interface Ethernet3
+   no switchport
+   vrf RED
+   ip address 10.2.1.0/31
+!
+interface Loopback0
+   ip address 10.255.0.1/32
+   ipv6 address 2001:db8:ff::1/128
+!
+interface Loopback1
+   vrf BLUE
+   ip address 10.255.1.1/32
+   ipv6 address 2001:db8:ff:1::1/128
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+ip address virtual source-nat vrf BLUE address 10.255.1.1
+ip address virtual source-nat vrf RED address 10.255.2.1
+ip address virtual source-nat vrf UNDEF address 10.255.9.1
+ip address virtual source-nat address 10.255.0.1
+ipv6 address virtual source-nat vrf BLUE address 2001:db8:ff:1::1
+ipv6 address virtual source-nat address 2001:db8:ff::1
+!
+ip routing
+ip routing vrf BLUE
+ip routing vrf RED
+!
+ipv6 unicast-routing
+ipv6 unicast-routing vrf BLUE
+!
+router bgp 65000
+   router-id 10.255.0.1
+   neighbor 10.0.1.1 remote-as 65001
+   network 10.255.0.1/32
+   !
+   vrf BLUE
+      rd 10.255.0.1:1
+      router-id 10.255.1.1
+      neighbor 10.1.1.1 remote-as 65001
+      redistribute connected
+   !
+   vrf RED
+      rd 10.255.0.1:2
+      router-id 10.255.0.1
+      neighbor 10.2.1.1 remote-as 65001
+      redistribute connected
+!
+end

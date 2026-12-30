@@ -1,0 +1,92 @@
+{
+    "vrfs": {
+        "default": {
+            "routeDistinguisher": "",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Ethernet1",
+                "Loopback0",
+                "Management0"
+            ],
+            "interfacesV6": [
+                "Ethernet1",
+                "Management0"
+            ],
+            "interfaces": [
+                "Ethernet1",
+                "Loopback0",
+                "Management0"
+            ],
+            "description": "",
+            "vrfId": 0
+        },
+        "BLUE": {
+            "routeDistinguisher": "10.254.0.1:1",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback1",
+                "Ethernet2"
+            ],
+            "interfacesV6": [
+                "Ethernet2"
+            ],
+            "interfaces": [
+                "Loopback1",
+                "Ethernet2"
+            ],
+            "description": "",
+            "vrfId": 1
+        },
+        "RED": {
+            "routeDistinguisher": "10.254.0.1:2",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback2",
+                "Ethernet3"
+            ],
+            "interfacesV6": [],
+            "interfaces": [
+                "Loopback2",
+                "Ethernet3"
+            ],
+            "description": "",
+            "vrfId": 2
+        }
+    }
+}
