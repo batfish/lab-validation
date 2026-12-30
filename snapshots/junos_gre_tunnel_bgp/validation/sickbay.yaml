@@ -22,18 +22,6 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/7061
-  # The device reports gr-0/0/10 at 1000mbps, as it does lt-0/0/10 on the
-  # same tunnel-services PIC (bandwidth 1g). Batfish applies the
-  # tunnel-services bandwidth to lt- interfaces only, and gives gr-0/0/10
-  # and gr-0/0/10.101 its 1 Tbps default.
-  - hostname: r1
-    test_name: test_interface_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10783
-  - hostname: r2
-    test_name: test_interface_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10783
   - hostname: r1|r2
     test_name: test_bgp_sessions
     skip:
