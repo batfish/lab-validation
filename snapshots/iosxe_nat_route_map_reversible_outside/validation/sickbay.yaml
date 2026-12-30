@@ -3,23 +3,15 @@
 # comes up and reaches r2's inside address 10.1.1.1, which holds POOL_A's
 # translation; r3's session to POOL_B (rule without `reversible`) does not.
 #
-# Batfish does not recognize the line and drops it, so it has no NAT for
-# RM_A: r2's session from 10.1.1.1 to r1 and r3's session to POOL_A are
-# missing, with the routes learned over them. With the keyword removed from
-# csr1's config Batfish brings up the session from 10.1.1.1, but still
-# discards r3's connection to POOL_A at csr1 (no route): it does not
-# translate the destination of a connection opened from outside to a
-# reversible route-map NAT pool.
+# Batfish does not translate the destination of a connection opened from
+# outside to a reversible route-map NAT pool, so r3's session to POOL_A is
+# missing, with the routes learned over it.
 entries:
-  - hostname: csr1
-    test_name: test_recognized_lines
-    skip:
-      reason: "Batfish does not recognize the `reversible` keyword of `ip nat inside source route-map ... pool ...`. https://github.com/batfish/batfish/issues/7137"
   - hostname: r1|r2|r3
     test_name: test_main_rib_routes
     skip:
-      reason: "Batfish drops csr1's `ip nat inside source route-map RM_A pool POOL_A reversible` and does not translate connections opened from outside to POOL_A, so the sessions through RM_A and their routes are missing. https://github.com/batfish/batfish/issues/7137"
+      reason: "Batfish does not translate connections opened from outside to a `reversible` NAT pool, so r3's session to POOL_A and its routes are missing. https://github.com/batfish/lab-validation/issues/714"
   - hostname: r1|r2|r3
     test_name: test_bgp_rib_routes
     skip:
-      reason: "Batfish drops csr1's `ip nat inside source route-map RM_A pool POOL_A reversible` and does not translate connections opened from outside to POOL_A, so the sessions through RM_A and their routes are missing. https://github.com/batfish/batfish/issues/7137"
+      reason: "Batfish does not translate connections opened from outside to a `reversible` NAT pool, so r3's session to POOL_A and its routes are missing. https://github.com/batfish/lab-validation/issues/714"
