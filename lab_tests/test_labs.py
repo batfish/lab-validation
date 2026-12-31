@@ -13,7 +13,7 @@ from _pytest.config import Config
 from pybatfish.client.session import Session
 from pybatfish.datamodel.answer import TableAnswer
 from pybatfish.datamodel.flow import HeaderConstraints
-from pybatfish.datamodel.route import BgpRoute
+from pybatfish.datamodel.route import BgpRoute, BgpSessionProperties
 from pybatfish.util import escape_name
 
 from lab_tests.bf_getters import (
@@ -745,9 +745,26 @@ def test_routing_policy_matches(
 ) -> None:
     """Compare Batfish's routing policy decisions with the device's.
 
-    validation/routing_policy_matches.json names a node, a list of prefixes,
+    validation/routing_policy_matches.json may name a node, a list of prefixes,
     and, for each of the node's policies, the prefixes the device accepted
     through it. Batfish's testRoutePolicies must permit those and deny the rest.
+
+    It may also hold "cases", each one route through one policy, with what the
+    device did to it:
+
+        {"node": "r1", "policy": "P2_OUT", "direction": "out",
+         "route": {"network": "10.1.0.0/24", "asPath": [65001], ...},
+         "session": {"localAs": 65000, "remoteAs": 65002,
+                     "localIp": "10.0.2.0", "remoteIp": "10.0.2.1"},
+         "action": "PERMIT", "output": {"metric": 201},
+         "device": "show/p2/... line 57"}
+
+    "route" holds BgpRoute's fields (protocol defaults to bgp, originatorIp to
+    192.0.2.1, originType to igp). "session" is optional and is given to
+    testRoutePolicies as bgpSessionProperties. "output" holds the attributes,
+    by BgpRoute's field names, that the device gave the route; Batfish's
+    output route must have the same values. "device" says where in the
+    collected output the device's result is, and is not read.
     """
     path = (
         snapshot_path(pytestconfig.getoption(LAB_NAME_CONFIG_OPTION))
@@ -757,36 +774,81 @@ def test_routing_policy_matches(
     if not path.exists():
         pytest.skip("No routing policy cases")
     spec = json.loads(path.read_text())
-    routes = [
-        BgpRoute(
-            network=prefix,
-            originatorIp="192.0.2.1",
-            originType="igp",
-            protocol="bgp",
+    mismatches = []
+    if "policies" in spec:
+        routes = [
+            BgpRoute(
+                network=prefix,
+                originatorIp="192.0.2.1",
+                originType="igp",
+                protocol="bgp",
+            )
+            for prefix in spec["routes"]
+        ]
+        rows = (
+            bf.q.testRoutePolicies(
+                nodes=escape_name(spec["node"]),
+                policies=",".join(escape_name(name) for name in spec["policies"]),
+                inputRoutes=routes,
+                direction="in",
+            )
+            .answer(snapshot=snapshot)
+            .frame()
         )
-        for prefix in spec["routes"]
-    ]
+        assert len(rows) == len(routes) * len(spec["policies"])
+        for row in rows.itertuples():
+            prefix = row.Input_Route.network
+            expected = (
+                "PERMIT" if prefix in spec["policies"][row.Policy_Name] else "DENY"
+            )
+            if row.Action != expected:
+                mismatches.append(
+                    f"{row.Policy_Name} {prefix}: device {expected}, Batfish {row.Action}"
+                )
+    for case in spec.get("cases", []):
+        mismatches.extend(_routing_policy_case_mismatches(bf, snapshot, case))
+    if mismatches:
+        raise ValidationError("\n".join(mismatches), mismatches)
+
+
+def _routing_policy_case_mismatches(
+    bf: Session, snapshot: str, case: dict[str, Any]
+) -> list[str]:
+    """Runs one case of routing_policy_matches.json and returns its mismatches."""
+    route = BgpRoute(
+        **{
+            "originatorIp": "192.0.2.1",
+            "originType": "igp",
+            "protocol": "bgp",
+            **case["route"],
+        }
+    )
+    kwargs: dict[str, Any] = {}
+    if "session" in case:
+        kwargs["bgpSessionProperties"] = BgpSessionProperties(**case["session"])
     rows = (
         bf.q.testRoutePolicies(
-            nodes=escape_name(spec["node"]),
-            policies=",".join(escape_name(name) for name in spec["policies"]),
-            inputRoutes=routes,
-            direction="in",
+            nodes=escape_name(case["node"]),
+            policies=escape_name(case["policy"]),
+            inputRoutes=[route],
+            direction=case["direction"],
+            **kwargs,
         )
         .answer(snapshot=snapshot)
         .frame()
     )
-    assert len(rows) == len(routes) * len(spec["policies"])
-    mismatches = []
-    for row in rows.itertuples():
-        prefix = row.Input_Route.network
-        expected = "PERMIT" if prefix in spec["policies"][row.Policy_Name] else "DENY"
-        if row.Action != expected:
-            mismatches.append(
-                f"{row.Policy_Name} {prefix}: device {expected}, Batfish {row.Action}"
-            )
-    if mismatches:
-        raise ValidationError("\n".join(mismatches), mismatches)
+    label = f"{case['node']} {case['policy']} {case['direction']} {route.network}"
+    if len(rows) != 1:
+        return [f"{label}: Batfish returned {len(rows)} rows, expected 1"]
+    row = rows.iloc[0]
+    if row["Action"] != case["action"]:
+        return [f"{label}: device {case['action']}, Batfish {row['Action']}"]
+    out = row["Output_Route"]
+    return [
+        f"{label}: {key} device {value}, Batfish {getattr(out, key, None)}"
+        for key, value in case.get("output", {}).items()
+        if getattr(out, key, None) != value
+    ]
 
 
 def test_filter_matches(
