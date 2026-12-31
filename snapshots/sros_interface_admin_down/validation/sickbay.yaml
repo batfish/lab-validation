@@ -1,0 +1,18 @@
+# r1's interface "down" has `admin-state disable`. On r1 it is admin down and
+# oper down although its port 1/1/c2/1 and the far end of the link are up, and
+# r1 has no route for its subnet 10.0.2.0/31. Batfish does not read the
+# admin-state of a router interface, so it has the interface active and
+# installs a connected route for 10.0.2.0/31.
+entries:
+  - hostname: r1
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10898
+    failures:
+      - "active: Batfish: True, SR OS oper-state up: False"
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10898
+    failures:
+      - "Batfish only: MainRibRoute(vrf='default', network='10.0.2.0/31', next_hop=NextHopInterface(interface='down'"

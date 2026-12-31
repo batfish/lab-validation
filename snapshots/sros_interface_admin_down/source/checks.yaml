@@ -1,0 +1,55 @@
+# Preconditions for the router interface admin-state lab (batfish/batfish#10898).
+#
+# r1's interface "down" has `admin-state disable`. These checks show that the
+# port under it and the far end of its link are up, so that what keeps the
+# interface down is its admin-state, and that r1 has no route for its subnet.
+
+checks:
+  # The enabled interfaces on both links are up (admin Up, IPv4 oper Up).
+  - type: command_output
+    node: r1
+    command: show router interface "up"
+    matches:
+      - '^up +Up +Up/\w+ +Network +1/1/c1/1'
+    description: r1 interface "up" is operationally up
+  - type: command_output
+    node: r2
+    command: show router interface "to-r1-up"
+    matches:
+      - '^to-r1-up +Up +Up/\w+ +Network +1/1/c1/1'
+    description: r2 interface "to-r1-up" is operationally up
+  - type: command_output
+    node: r2
+    command: show router interface "to-r1-down"
+    matches:
+      - '^to-r1-down +Up +Up/\w+ +Network +1/1/c2/1'
+    description: r2 interface on the link to r1's admin-down interface is up
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 10.0.1.0/31
+    description: r1 has the local route of its enabled interface
+  - type: route_exists
+    node: r2
+    table: Base
+    prefix: 10.0.2.0/31
+    description: r2 has the local route of the subnet r1's admin-down interface is on
+
+  # r1's port 1/1/c2/1 is up; the interface on it is admin and oper down.
+  - type: command_output
+    node: r1
+    command: show port 1/1/c2/1
+    matches:
+      - "Oper State +: up"
+    description: r1 port 1/1/c2/1, under interface "down", is operationally up
+  - type: command_output
+    node: r1
+    command: show router interface "down"
+    matches:
+      - "^down +Down +Down/Down +Network +1/1/c2/1"
+    description: r1 interface "down" is admin down and oper down
+  - type: route_absent
+    node: r1
+    table: Base
+    prefix: 10.0.2.0/31
+    description: r1 has no local route for the subnet of its admin-down interface

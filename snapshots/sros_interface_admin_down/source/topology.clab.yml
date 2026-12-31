@@ -1,0 +1,40 @@
+# Router interface admin-state disable (batfish/batfish#10898): two Nokia SR-SIM
+# (SR OS) routers joined by two links.
+#
+# On r1, interface "up" (1/1/c1/1) is enabled and interface "down" (1/1/c2/1)
+# has `admin-state disable`. Both ports are enabled and linked to r2, whose
+# interfaces on both links are enabled, so the port under "down" is up and only
+# the interface's own admin-state keeps it down. r1 then has no local route for
+# 10.0.2.0/31, while r2 has its own for the same subnet.
+#
+# Topology:
+#   r1 (SR-SIM) ---[1/1/c1/1]---[1/1/c1/1]--- r2 (SR-SIM)
+#               ---[1/1/c2/1]---[1/1/c2/1]---
+#     system: 1.1.1.1/32                       system: 2.2.2.2/32
+#     "up":   10.0.1.0/31                      "to-r1-up":   10.0.1.1/31
+#     "down": 10.0.2.0/31 (admin-state disable) "to-r1-down": 10.0.2.1/31
+#
+# REQUIRES A LICENSE: SR-SIM will not boot without a valid Nokia license
+# mounted at /nokia/license/license.txt (the `license:` key below).
+
+name: srsim-interface-admin-down
+
+topology:
+  kinds:
+    nokia_srsim:
+      image: localhost/nokia/srsim:26.3.R1
+      license: /home/ubuntu/srsim-license.txt
+
+  nodes:
+    r1:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r1.cfg
+    r2:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:e1-1-c1-1", "r2:e1-1-c1-1"]
+    - endpoints: ["r1:e1-1-c2-1", "r2:e1-1-c2-1"]
