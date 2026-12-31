@@ -1,0 +1,18 @@
+# r1's interface "no-port" has an IPv4 address (10.0.3.0/31) and neither a
+# `port` nor `loopback`. SR OS keeps it operationally down (Down/Down in
+# `show router interface`, oper-state dormant) and installs no route for
+# 10.0.3.0/31. Batfish makes it an active loopback and installs a connected
+# route for 10.0.3.0/31 on it.
+entries:
+  - hostname: r1
+    test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10920
+    failures:
+      - "active: Batfish: True, SR OS oper-state up: False"
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10920
+    failures:
+      - "Batfish only: MainRibRoute(vrf='default', network='10.0.3.0/31'"
