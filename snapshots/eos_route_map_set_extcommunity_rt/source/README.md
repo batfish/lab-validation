@@ -3,7 +3,7 @@
 Arista cEOS lab for `set extcommunity rt` in a route-map, applied to the
 EVPN Type-5 routes a leaf advertises to its EVPN neighbor. It shows what
 four forms of the line do to a route's route targets: replace, replace
-with two, `additive`, and `delete`. Batfish does not apply the line.
+with two, `additive`, and `delete`.
 
 The first form, as `leaf1` has it:
 
@@ -83,9 +83,3 @@ it must not be.
   `testRoutePolicies` each route as leaf1 exports it (route targets 1:1
   and 2:2, community 100:<n>) through `RT-OUT` and expects the
   communities leaf2 received.
-
-Batfish does not apply `set extcommunity rt` (batfish/batfish#10907): it
-leaves the route targets as they are, so it installs 10.1.0.1-4/32 by
-1:1 and 2:2 and none of them in RT20 or RT30. It also reports the forms
-with two route targets, `additive` and `delete` as unrecognized syntax.
-`validation/sickbay.yaml` lists these failures.
