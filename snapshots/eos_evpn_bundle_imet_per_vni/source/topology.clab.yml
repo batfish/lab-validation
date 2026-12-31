@@ -1,0 +1,25 @@
+# Two Arista cEOS VTEPs with one EVPN vlan-aware-bundle that carries two
+# VLANs (two VNIs) under one route distinguisher. See README.md.
+#
+#   leaf1 ---[Ethernet1]---[Ethernet1]--- leaf2      (iBGP AS 65000)
+#     Loopback0 10.255.0.1/32               Loopback0 10.255.0.2/32
+#     Ethernet1 10.0.0.0/31                 Ethernet1 10.0.0.1/31
+#     bundle B, rd 10.255.0.1:1             bundle B, rd 10.255.0.2:1
+#       VLAN 10 (VNI 10010), VLAN 20          VLAN 10 (VNI 10010) only,
+#       (VNI 10020)                           no VNI 10020
+
+name: ceos-evpn-bundle-imet-per-vni
+
+topology:
+  nodes:
+    leaf1:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/leaf1.cfg
+    leaf2:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/leaf2.cfg
+
+  links:
+    - endpoints: ["leaf1:eth1", "leaf2:eth1"]

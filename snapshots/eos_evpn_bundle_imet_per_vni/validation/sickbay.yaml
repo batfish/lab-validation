@@ -1,0 +1,20 @@
+# batfish/batfish#10846: EOS originates one EVPN type 3 (IMET) route per VNI
+# of a vlan-aware-bundle, so leaf1 has two under its one RD 10.255.0.1:1,
+# with Ethernet tags 10010 and 10020, and leaf2 receives both. Batfish keeps
+# one type 3 route per RD: each leaf's EVPN RIB lacks the one for VNI 10020.
+# Batfish also adds a type 3 route's VTEP to every L2 VNI's flood list,
+# whatever the route's VNI, so leaf1 floods VNI 10020 to leaf2, which sent
+# no type 3 route for it. The device floods VNI 10020 to no VTEP.
+entries:
+  - hostname: leaf1|leaf2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10846
+    failures:
+      - "route_distinguisher='10.255.0.1:1', ethernet_tag=10020)"
+  - hostname: leaf1
+    test_name: test_vxlan_vni_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10846
+    failures:
+      - "vtep_flood_list: {'device': [], 'batfish': ['10.255.0.2']}"

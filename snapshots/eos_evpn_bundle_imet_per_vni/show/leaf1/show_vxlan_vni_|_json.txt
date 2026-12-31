@@ -1,0 +1,29 @@
+{
+    "vxlanIntfs": {
+        "Vxlan1": {
+            "vniBindings": {
+                "10010": {
+                    "vlan": 10,
+                    "dynamicVlan": false,
+                    "source": "static",
+                    "interfaces": {
+                        "Vxlan1": {
+                            "dot1q": 10
+                        }
+                    }
+                },
+                "10020": {
+                    "vlan": 20,
+                    "dynamicVlan": false,
+                    "source": "static",
+                    "interfaces": {
+                        "Vxlan1": {
+                            "dot1q": 20
+                        }
+                    }
+                }
+            },
+            "vniBindingsToVrf": {}
+        }
+    }
+}

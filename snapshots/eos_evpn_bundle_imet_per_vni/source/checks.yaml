@@ -1,0 +1,54 @@
+# The lab is ready when the iBGP EVPN session is up and each leaf holds the
+# three type 3 (IMET) routes of vlan-aware-bundle B: leaf1's for VNI 10010
+# and VNI 10020, both under RD 10.255.0.1:1, and leaf2's for VNI 10010
+# under RD 10.255.0.2:1. leaf2, which has no VNI 10020, originates none for
+# it, and leaf1 floods VLAN 10 to leaf2 and VLAN 20 to no VTEP.
+# batfish/batfish#10846.
+
+checks:
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.255.0.2
+    description: "leaf1 -> leaf2 iBGP EVPN over Loopback0"
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.255.0.1
+    description: "leaf2 -> leaf1 iBGP EVPN over Loopback0"
+
+  - type: command_output
+    node: leaf1
+    command: show bgp evpn route-type imet
+    description: "leaf1 has its two IMET routes under one RD and leaf2's one"
+    matches:
+      - 'RD: 10\.255\.0\.1:1 imet 10010 10\.255\.0\.1$'
+      - 'RD: 10\.255\.0\.1:1 imet 10020 10\.255\.0\.1$'
+      - 'RD: 10\.255\.0\.2:1 imet 10010 10\.255\.0\.2$'
+    excludes:
+      - 'imet 10020 10\.255\.0\.2$'
+  - type: command_output
+    node: leaf2
+    command: show bgp evpn route-type imet
+    description: "leaf2 receives both of leaf1's IMET routes"
+    matches:
+      - 'RD: 10\.255\.0\.1:1 imet 10010 10\.255\.0\.1$'
+      - 'RD: 10\.255\.0\.1:1 imet 10020 10\.255\.0\.1$'
+      - 'RD: 10\.255\.0\.2:1 imet 10010 10\.255\.0\.2$'
+    excludes:
+      - 'imet 10020 10\.255\.0\.2$'
+
+  - type: command_output
+    node: leaf1
+    command: show vxlan flood vtep
+    description: "leaf1 floods VLAN 10 to leaf2 and VLAN 20 to no VTEP"
+    matches:
+      - '^10 +10\.255\.0\.2 *$'
+    excludes:
+      - "^20 "
+  - type: command_output
+    node: leaf2
+    command: show vxlan flood vtep
+    description: "leaf2 floods VLAN 10 to leaf1"
+    matches:
+      - '^10 +10\.255\.0\.1 *$'
+    excludes:
+      - "^20 "
