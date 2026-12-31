@@ -1,0 +1,105 @@
+{
+    "vrfs": {
+        "default": {
+            "routeDistinguisher": "",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback0",
+                "Loopback1",
+                "Ethernet2",
+                "Vlan4094",
+                "Management0",
+                "Ethernet1"
+            ],
+            "interfacesV6": [
+                "Management0"
+            ],
+            "interfaces": [
+                "Loopback0",
+                "Loopback1",
+                "Ethernet2",
+                "Vlan4094",
+                "Management0",
+                "Ethernet1"
+            ],
+            "description": "",
+            "vrfId": 0
+        },
+        "BLUE": {
+            "routeDistinguisher": "10.255.0.2:50002",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Vlan4098",
+                "Vlan3002",
+                "Loopback102"
+            ],
+            "interfacesV6": [
+                "Vlan4098"
+            ],
+            "interfaces": [
+                "Vlan4098",
+                "Vlan3002",
+                "Loopback102"
+            ],
+            "description": "",
+            "vrfId": 1
+        },
+        "RED": {
+            "routeDistinguisher": "10.255.0.2:50001",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Vlan3001",
+                "Vlan10",
+                "Vlan4097",
+                "Loopback101"
+            ],
+            "interfacesV6": [
+                "Vlan4097"
+            ],
+            "interfaces": [
+                "Vlan3001",
+                "Vlan10",
+                "Vlan4097",
+                "Loopback101"
+            ],
+            "description": "",
+            "vrfId": 2
+        }
+    }
+}

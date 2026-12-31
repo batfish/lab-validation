@@ -1,0 +1,1000 @@
+{
+    "vrf": "default",
+    "routerId": "10.255.0.1",
+    "asn": 65101,
+    "evpnRoutes": {
+        "RD: 10.255.0.1:10010 imet 10.255.1.1": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenAddr": "10.255.1.1",
+                "domain": "local",
+                "rd": "10.255.0.1:10010",
+                "nlriType": "imet"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Local",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:10020 imet 10.255.1.1": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenAddr": "10.255.1.1",
+                "domain": "local",
+                "rd": "10.255.0.1:10020",
+                "nlriType": "imet"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Local",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.3:10010 imet 10.255.1.3": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenAddr": "10.255.1.3",
+                "domain": "local",
+                "rd": "10.255.0.3:10010",
+                "nlriType": "imet"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": true,
+                        "ecmpHead": true,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                },
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": true,
+                        "ecmpContributor": true,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.3:10020 imet 10.255.1.3": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenAddr": "10.255.1.3",
+                "domain": "local",
+                "rd": "10.255.0.3:10020",
+                "nlriType": "imet"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": true,
+                        "ecmpHead": true,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                },
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": true,
+                        "ecmpContributor": true,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50001 ip-prefix 10.1.0.1/32": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.1.0.1/32",
+                "domain": "local",
+                "rd": "10.255.0.1:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Local",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50001 ip-prefix 10.1.0.2/32": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.1.0.2/32",
+                "domain": "local",
+                "rd": "10.255.0.1:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "?"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Incomplete",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50001 ip-prefix 10.1.0.3/32": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.1.0.3/32",
+                "domain": "local",
+                "rd": "10.255.0.1:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "65100 65103 ?"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Incomplete",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.3:50001 ip-prefix 10.1.0.3/32": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.1.0.3/32",
+                "domain": "local",
+                "rd": "10.255.0.3:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": true,
+                        "ecmpHead": true,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                },
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": true,
+                        "ecmpContributor": true,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50001 ip-prefix 10.1.10.0/24": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.1.10.0/24",
+                "domain": "local",
+                "rd": "10.255.0.1:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Local",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "weight": 0
+                },
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "?"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Incomplete",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.3:50001 ip-prefix 10.1.10.0/24": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.1.10.0/24",
+                "domain": "local",
+                "rd": "10.255.0.3:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": true,
+                        "ecmpHead": true,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                },
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": true,
+                        "ecmpContributor": true,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50001 ip-prefix 10.1.255.0/31": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.1.255.0/31",
+                "domain": "local",
+                "rd": "10.255.0.1:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Local",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "weight": 0
+                },
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "?"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Incomplete",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50002 ip-prefix 10.2.0.1/32": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.2.0.1/32",
+                "domain": "local",
+                "rd": "10.255.0.1:50002",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Local",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50002 ip-prefix 10.2.0.2/32": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.2.0.2/32",
+                "domain": "local",
+                "rd": "10.255.0.1:50002",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "?"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Incomplete",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50002 ip-prefix 10.2.0.3/32": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.2.0.3/32",
+                "domain": "local",
+                "rd": "10.255.0.1:50002",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "65100 65103 ?"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Incomplete",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.3:50002 ip-prefix 10.2.0.3/32": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.2.0.3/32",
+                "domain": "local",
+                "rd": "10.255.0.3:50002",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": true,
+                        "ecmpHead": true,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                },
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": true,
+                        "ecmpContributor": true,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50002 ip-prefix 10.2.255.0/31": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.2.255.0/31",
+                "domain": "local",
+                "rd": "10.255.0.1:50002",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Local",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "weight": 0
+                },
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "?"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Incomplete",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50001 ip-prefix 10.3.0.0/31": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.3.0.0/31",
+                "domain": "local",
+                "rd": "10.255.0.1:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "65100 65103 ?"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Incomplete",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.3:50001 ip-prefix 10.3.0.0/31": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.3.0.0/31",
+                "domain": "local",
+                "rd": "10.255.0.3:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": true,
+                        "ecmpHead": true,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                },
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": true,
+                        "ecmpContributor": true,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:50001 ip-prefix 10.9.0.1/32": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.9.0.1/32",
+                "domain": "local",
+                "rd": "10.255.0.1:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "65100 65103 65200 ?"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Incomplete",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.3:50001 ip-prefix 10.9.0.1/32": {
+            "totalPaths": 2,
+            "routeKeyDetail": {
+                "ipGenPrefix": "10.9.0.1/32",
+                "domain": "local",
+                "rd": "10.255.0.3:50001",
+                "nlriType": "ip-prefix"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 65200 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": true,
+                        "ecmpHead": true,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                },
+                {
+                    "nextHop": "10.255.1.3",
+                    "asPathEntry": {
+                        "asPathType": "External",
+                        "asPath": "65100 65103 65200 i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": false,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": true,
+                        "ecmpContributor": true,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        }
+    }
+}

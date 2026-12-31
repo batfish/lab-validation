@@ -1,0 +1,1753 @@
+{
+    "vrfs": {
+        "default": {
+            "peerList": [
+                {
+                    "peerAddress": "10.0.1.2",
+                    "asn": "65100",
+                    "linkType": "external",
+                    "routerId": "10.255.0.11",
+                    "vrf": "default",
+                    "version": 4,
+                    "negotiatedVersion": 4,
+                    "updateGroupIndex": -1,
+                    "lastRcvd": 49,
+                    "lastSent": 14,
+                    "holdTime": 180,
+                    "keepaliveTime": 60,
+                    "configHoldTime": 180,
+                    "configKeepaliveTime": 60,
+                    "minHoldTime": 3,
+                    "configMinHoldTime": 3,
+                    "sendFailureHoldTime": 0,
+                    "holdTimeLeft": 131,
+                    "keepaliveTimeLeft": 37,
+                    "state": "Established",
+                    "establishedTime": 259,
+                    "establishedTransitions": 1,
+                    "lastState": "OpenConfirm",
+                    "lastEvent": "Established",
+                    "enRRefreshstalePathRemoval": false,
+                    "outboundEnRRefreshEnabled": true,
+                    "neighborCapabilities": {
+                        "negotiationDisabled": false,
+                        "unsupportedCapReceived": false,
+                        "multiprotocolCaps": {
+                            "ipv4Unicast": {
+                                "advertised": true,
+                                "received": true,
+                                "enabled": true
+                            }
+                        },
+                        "fourOctetAsnCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "routeRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "enhancedRouteRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "sendEorMessages": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "addPathsCaps": {
+                            "ipv4Unicast": {
+                                "receivingAddPaths": {
+                                    "receiveCapabilityAdvertised": true,
+                                    "sendCapabilityReceived": false,
+                                    "enabled": false
+                                },
+                                "sendingAddPaths": {
+                                    "sendCapabilityAdvertised": false,
+                                    "receiveCapabilityReceived": true,
+                                    "enabled": false
+                                }
+                            }
+                        },
+                        "grCaps": {
+                            "advertised": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            },
+                            "received": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            }
+                        }
+                    },
+                    "endOfRibs": {
+                        "incoming": {
+                            "ipv4Unicast": {
+                                "status": "received",
+                                "eorReceivedTime": 1798737327.735513,
+                                "stalePathsDeleted": 0,
+                                "pathsReceivedBeforeEor": 3
+                            }
+                        }
+                    },
+                    "nexthopLuOriginateIpv4Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv4Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv4Uni": false,
+                    "nexthopLuOriginateIpv6Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv6Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv6Uni": false,
+                    "rejectAsSetConfedSetV4Uni": false,
+                    "rejectAsSetConfedSetV6Uni": false,
+                    "aigpSessionIpv4Uni": false,
+                    "aigpSessionIpv4LabeledUni": false,
+                    "aigpSessionIpv6Uni": false,
+                    "aigpSessionIpv6LabeledUni": false,
+                    "fwdFailoverTriggerSessionIpv4Uni": false,
+                    "fwdFailoverTriggerSessionIpv6Uni": false,
+                    "outMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 5,
+                        "keepalives": 7,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "inMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 4,
+                        "keepalives": 6,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "sentMessages": 13,
+                    "receivedMessages": 11,
+                    "prefixesSent": 6,
+                    "prefixesReceived": 3,
+                    "v4BestPaths": 3,
+                    "v4BestEcmpPaths": 0,
+                    "v6PrefixesSent": 0,
+                    "v6PrefixesReceived": 0,
+                    "v6BestPaths": 0,
+                    "v6BestEcmpPaths": 0,
+                    "totalRoutesWarnLimit": 204800,
+                    "maxTotalRoutes": 256000,
+                    "maxTotalAcceptedRoutes": 0,
+                    "dropStats": {
+                        "inDropAsloop": 1,
+                        "inDropClusterIdLoop": 0,
+                        "inDropMalformedMpbgp": 0,
+                        "inDropOrigId": 0,
+                        "inDropNhLocal": 0,
+                        "inDropNhAfV6": 0,
+                        "prefixDroppedMartianV4": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixDroppedMartianV6": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixLuDroppedMartianV4": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixLuDroppedMartianV6": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixEvpnDroppedUnsupportedRouteType": 0,
+                        "prefixBgpLsDroppedReceptionUnsupported": 0,
+                        "outDropV4LocalAddr": 0,
+                        "outDropV6LocalAddr": 0,
+                        "prefixVpnIpv4DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv4DroppedMaxRouteLimitViolated": 0,
+                        "prefixVpnIpv6DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv6DroppedMaxRouteLimitViolated": 0,
+                        "prefixEvpnDroppedImportMatchFailure": 0,
+                        "prefixEvpnDroppedMaxRouteLimitViolated": 0,
+                        "prefixRtMembershipDroppedLocalAsReject": 0,
+                        "prefixRtMembershipDroppedMaxRouteLimitViolated": 0,
+                        "inDropAsSetConfedSetV4Uni": 0,
+                        "inDropAsSetConfedSetV6Uni": 0
+                    },
+                    "peerInUpdateErrors": {
+                        "inUpdErrWithdraw": 0,
+                        "inUpdErrIgnore": 0,
+                        "inUpdErrDisableAfiSafi": 0,
+                        "disabledAfiSafi": "None",
+                        "lastUpdErrTime": 0
+                    },
+                    "bgpSoftReconfigInbound": "Default",
+                    "rpkiOriginValidationMethod": "disabled",
+                    "rpkiOriginValidationSendExtComm": false,
+                    "rpkiOriginValidationRouteMap": "",
+                    "rpkiOriginValidationWaitForRoaSync": false,
+                    "rpkiIpv4OvValidPaths": 0,
+                    "rpkiIpv4OvInvalidPaths": 0,
+                    "rpkiIpv4OvUnknownPaths": 0,
+                    "rpkiIpv6OvValidPaths": 0,
+                    "rpkiIpv6OvInvalidPaths": 0,
+                    "rpkiIpv6OvUnknownPaths": 0,
+                    "rpkiAsPathValidationMethod": "disabled",
+                    "rpkiIpv4AspaValidPaths": 0,
+                    "rpkiIpv4AspaInvalidPaths": 0,
+                    "rpkiIpv4AspaUnknownPaths": 0,
+                    "rpkiIpv6AspaValidPaths": 0,
+                    "rpkiIpv6AspaInvalidPaths": 0,
+                    "rpkiIpv6AspaUnknownPaths": 0,
+                    "orrPosition": {},
+                    "inboundUpdateProcessingDelay": 0,
+                    "inboundUpdateProcessingDelayState": "inactive",
+                    "inboundUpdateProcessingDelayStateDetail": "",
+                    "inboundUpdateProcessingDelayLeft": 0,
+                    "localAsn": "65101",
+                    "localRouterId": "10.255.0.2",
+                    "ttl": 1,
+                    "maxTtlHops": 255,
+                    "updateSource": "10.0.1.3",
+                    "localPort": 42127,
+                    "remotePort": 179,
+                    "intfSpeed": 1000000000,
+                    "intfCapacity": 1000000000,
+                    "intfSpeedHoldDownTime": 0,
+                    "prependOwnDisabled": false,
+                    "peerTcpInfo": {
+                        "state": "ESTABLISHED",
+                        "options": 7,
+                        "sendWindowScale": 0,
+                        "rcvWindowScale": 0,
+                        "retransTimeout": 202000,
+                        "delayedAckTimeout": 40000,
+                        "maxSegmentSize": 1448,
+                        "sndRtt": 1251,
+                        "sndRttVariance": 2340,
+                        "slowStartThreshold": 2147483647,
+                        "congestionWindow": 10,
+                        "rcvRtt": 0,
+                        "rcvWindow": 14480,
+                        "totalRetrans": 0,
+                        "outputQueueLength": 0,
+                        "outputMaxQueueLength": 87040,
+                        "inputQueueLength": 0,
+                        "inputMaxQueueLength": 32768,
+                        "connectionOptions": {
+                            "timestampsEnabled": true,
+                            "selectiveAcknowledgementsEnabled": true,
+                            "windowScaleEnabled": true,
+                            "ecnEnabled": false
+                        }
+                    },
+                    "ifName": "Ethernet1",
+                    "afiSafiInfo": {
+                        "ipv4Unicast": {
+                            "localNexthop": "10.0.1.3"
+                        }
+                    }
+                },
+                {
+                    "peerAddress": "10.0.2.2",
+                    "asn": "65100",
+                    "linkType": "external",
+                    "routerId": "10.255.0.12",
+                    "vrf": "default",
+                    "version": 4,
+                    "negotiatedVersion": 4,
+                    "updateGroupIndex": -1,
+                    "lastRcvd": 29,
+                    "lastSent": 8,
+                    "holdTime": 180,
+                    "keepaliveTime": 60,
+                    "configHoldTime": 180,
+                    "configKeepaliveTime": 60,
+                    "minHoldTime": 3,
+                    "configMinHoldTime": 3,
+                    "sendFailureHoldTime": 0,
+                    "holdTimeLeft": 151,
+                    "keepaliveTimeLeft": 48,
+                    "state": "Established",
+                    "establishedTime": 259,
+                    "establishedTransitions": 1,
+                    "lastState": "OpenConfirm",
+                    "lastEvent": "Established",
+                    "enRRefreshstalePathRemoval": false,
+                    "outboundEnRRefreshEnabled": true,
+                    "neighborCapabilities": {
+                        "negotiationDisabled": false,
+                        "unsupportedCapReceived": false,
+                        "multiprotocolCaps": {
+                            "ipv4Unicast": {
+                                "advertised": true,
+                                "received": true,
+                                "enabled": true
+                            }
+                        },
+                        "fourOctetAsnCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "routeRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "enhancedRouteRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "sendEorMessages": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "addPathsCaps": {
+                            "ipv4Unicast": {
+                                "receivingAddPaths": {
+                                    "receiveCapabilityAdvertised": true,
+                                    "sendCapabilityReceived": false,
+                                    "enabled": false
+                                },
+                                "sendingAddPaths": {
+                                    "sendCapabilityAdvertised": false,
+                                    "receiveCapabilityReceived": true,
+                                    "enabled": false
+                                }
+                            }
+                        },
+                        "grCaps": {
+                            "advertised": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            },
+                            "received": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            }
+                        }
+                    },
+                    "endOfRibs": {
+                        "incoming": {
+                            "ipv4Unicast": {
+                                "status": "received",
+                                "eorReceivedTime": 1798737326.726874,
+                                "stalePathsDeleted": 0,
+                                "pathsReceivedBeforeEor": 3
+                            }
+                        }
+                    },
+                    "nexthopLuOriginateIpv4Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv4Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv4Uni": false,
+                    "nexthopLuOriginateIpv6Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv6Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv6Uni": false,
+                    "rejectAsSetConfedSetV4Uni": false,
+                    "rejectAsSetConfedSetV6Uni": false,
+                    "aigpSessionIpv4Uni": false,
+                    "aigpSessionIpv4LabeledUni": false,
+                    "aigpSessionIpv6Uni": false,
+                    "aigpSessionIpv6LabeledUni": false,
+                    "fwdFailoverTriggerSessionIpv4Uni": false,
+                    "fwdFailoverTriggerSessionIpv6Uni": false,
+                    "outMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 4,
+                        "keepalives": 7,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "inMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 4,
+                        "keepalives": 6,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "sentMessages": 12,
+                    "receivedMessages": 11,
+                    "prefixesSent": 4,
+                    "prefixesReceived": 3,
+                    "v4BestPaths": 3,
+                    "v4BestEcmpPaths": 2,
+                    "v6PrefixesSent": 0,
+                    "v6PrefixesReceived": 0,
+                    "v6BestPaths": 0,
+                    "v6BestEcmpPaths": 0,
+                    "totalRoutesWarnLimit": 204800,
+                    "maxTotalRoutes": 256000,
+                    "maxTotalAcceptedRoutes": 0,
+                    "dropStats": {
+                        "inDropAsloop": 1,
+                        "inDropClusterIdLoop": 0,
+                        "inDropMalformedMpbgp": 0,
+                        "inDropOrigId": 0,
+                        "inDropNhLocal": 0,
+                        "inDropNhAfV6": 0,
+                        "prefixDroppedMartianV4": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixDroppedMartianV6": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixLuDroppedMartianV4": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixLuDroppedMartianV6": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixEvpnDroppedUnsupportedRouteType": 0,
+                        "prefixBgpLsDroppedReceptionUnsupported": 0,
+                        "outDropV4LocalAddr": 0,
+                        "outDropV6LocalAddr": 0,
+                        "prefixVpnIpv4DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv4DroppedMaxRouteLimitViolated": 0,
+                        "prefixVpnIpv6DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv6DroppedMaxRouteLimitViolated": 0,
+                        "prefixEvpnDroppedImportMatchFailure": 0,
+                        "prefixEvpnDroppedMaxRouteLimitViolated": 0,
+                        "prefixRtMembershipDroppedLocalAsReject": 0,
+                        "prefixRtMembershipDroppedMaxRouteLimitViolated": 0,
+                        "inDropAsSetConfedSetV4Uni": 0,
+                        "inDropAsSetConfedSetV6Uni": 0
+                    },
+                    "peerInUpdateErrors": {
+                        "inUpdErrWithdraw": 0,
+                        "inUpdErrIgnore": 0,
+                        "inUpdErrDisableAfiSafi": 0,
+                        "disabledAfiSafi": "None",
+                        "lastUpdErrTime": 0
+                    },
+                    "bgpSoftReconfigInbound": "Default",
+                    "rpkiOriginValidationMethod": "disabled",
+                    "rpkiOriginValidationSendExtComm": false,
+                    "rpkiOriginValidationRouteMap": "",
+                    "rpkiOriginValidationWaitForRoaSync": false,
+                    "rpkiIpv4OvValidPaths": 0,
+                    "rpkiIpv4OvInvalidPaths": 0,
+                    "rpkiIpv4OvUnknownPaths": 0,
+                    "rpkiIpv6OvValidPaths": 0,
+                    "rpkiIpv6OvInvalidPaths": 0,
+                    "rpkiIpv6OvUnknownPaths": 0,
+                    "rpkiAsPathValidationMethod": "disabled",
+                    "rpkiIpv4AspaValidPaths": 0,
+                    "rpkiIpv4AspaInvalidPaths": 0,
+                    "rpkiIpv4AspaUnknownPaths": 0,
+                    "rpkiIpv6AspaValidPaths": 0,
+                    "rpkiIpv6AspaInvalidPaths": 0,
+                    "rpkiIpv6AspaUnknownPaths": 0,
+                    "orrPosition": {},
+                    "inboundUpdateProcessingDelay": 0,
+                    "inboundUpdateProcessingDelayState": "inactive",
+                    "inboundUpdateProcessingDelayStateDetail": "",
+                    "inboundUpdateProcessingDelayLeft": 0,
+                    "localAsn": "65101",
+                    "localRouterId": "10.255.0.2",
+                    "ttl": 1,
+                    "maxTtlHops": 255,
+                    "updateSource": "10.0.2.3",
+                    "localPort": 179,
+                    "remotePort": 44499,
+                    "intfSpeed": 1000000000,
+                    "intfCapacity": 1000000000,
+                    "intfSpeedHoldDownTime": 0,
+                    "prependOwnDisabled": false,
+                    "peerTcpInfo": {
+                        "state": "ESTABLISHED",
+                        "options": 7,
+                        "sendWindowScale": 0,
+                        "rcvWindowScale": 0,
+                        "retransTimeout": 203000,
+                        "delayedAckTimeout": 40000,
+                        "maxSegmentSize": 1448,
+                        "sndRtt": 2053,
+                        "sndRttVariance": 3966,
+                        "slowStartThreshold": 2147483647,
+                        "congestionWindow": 10,
+                        "rcvRtt": 0,
+                        "rcvWindow": 14480,
+                        "totalRetrans": 0,
+                        "outputQueueLength": 0,
+                        "outputMaxQueueLength": 87040,
+                        "inputQueueLength": 0,
+                        "inputMaxQueueLength": 32768,
+                        "connectionOptions": {
+                            "timestampsEnabled": true,
+                            "selectiveAcknowledgementsEnabled": true,
+                            "windowScaleEnabled": true,
+                            "ecnEnabled": false
+                        }
+                    },
+                    "ifName": "Ethernet2",
+                    "afiSafiInfo": {
+                        "ipv4Unicast": {
+                            "localNexthop": "10.0.2.3"
+                        }
+                    }
+                },
+                {
+                    "peerAddress": "10.0.255.0",
+                    "asn": "65101",
+                    "linkType": "internal",
+                    "routerId": "10.255.0.1",
+                    "vrf": "default",
+                    "version": 4,
+                    "peerGroupName": "MLAG",
+                    "negotiatedVersion": 4,
+                    "updateGroupIndex": -1,
+                    "lastRcvd": 51,
+                    "lastSent": 10,
+                    "holdTime": 180,
+                    "keepaliveTime": 60,
+                    "configHoldTime": 180,
+                    "configKeepaliveTime": 60,
+                    "minHoldTime": 3,
+                    "configMinHoldTime": 3,
+                    "sendFailureHoldTime": 0,
+                    "holdTimeLeft": 129,
+                    "keepaliveTimeLeft": 36,
+                    "state": "Established",
+                    "establishedTime": 255,
+                    "establishedTransitions": 1,
+                    "lastState": "OpenConfirm",
+                    "lastEvent": "Established",
+                    "lastSocketOutErrorMsg": "Connect (No route to host)",
+                    "lastSocketOutErrorTimeInfo": {
+                        "time": 258
+                    },
+                    "enRRefreshstalePathRemoval": false,
+                    "outboundEnRRefreshEnabled": true,
+                    "neighborCapabilities": {
+                        "negotiationDisabled": false,
+                        "unsupportedCapReceived": false,
+                        "multiprotocolCaps": {
+                            "ipv4Unicast": {
+                                "advertised": true,
+                                "received": true,
+                                "enabled": true
+                            }
+                        },
+                        "fourOctetAsnCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "routeRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "enhancedRouteRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "sendEorMessages": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "addPathsCaps": {
+                            "ipv4Unicast": {
+                                "receivingAddPaths": {
+                                    "receiveCapabilityAdvertised": true,
+                                    "sendCapabilityReceived": false,
+                                    "enabled": false
+                                },
+                                "sendingAddPaths": {
+                                    "sendCapabilityAdvertised": false,
+                                    "receiveCapabilityReceived": true,
+                                    "enabled": false
+                                }
+                            }
+                        },
+                        "grCaps": {
+                            "advertised": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            },
+                            "received": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            }
+                        }
+                    },
+                    "endOfRibs": {
+                        "incoming": {
+                            "ipv4Unicast": {
+                                "status": "received",
+                                "eorReceivedTime": 1798737325.775563,
+                                "stalePathsDeleted": 0,
+                                "pathsReceivedBeforeEor": 2
+                            }
+                        }
+                    },
+                    "nexthopLuOriginateIpv4Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv4Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv4Uni": false,
+                    "nexthopLuOriginateIpv6Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv6Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv6Uni": false,
+                    "rejectAsSetConfedSetV4Uni": false,
+                    "rejectAsSetConfedSetV6Uni": false,
+                    "aigpSessionIpv4Uni": true,
+                    "aigpSessionIpv4LabeledUni": true,
+                    "aigpSessionIpv6Uni": true,
+                    "aigpSessionIpv6LabeledUni": true,
+                    "fwdFailoverTriggerSessionIpv4Uni": false,
+                    "fwdFailoverTriggerSessionIpv6Uni": false,
+                    "outMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 4,
+                        "keepalives": 7,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "inMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 5,
+                        "keepalives": 6,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "sentMessages": 12,
+                    "receivedMessages": 12,
+                    "prefixesSent": 6,
+                    "prefixesReceived": 6,
+                    "v4BestPaths": 1,
+                    "v4BestEcmpPaths": 0,
+                    "v6PrefixesSent": 0,
+                    "v6PrefixesReceived": 0,
+                    "v6BestPaths": 0,
+                    "v6BestEcmpPaths": 0,
+                    "totalRoutesWarnLimit": 204800,
+                    "maxTotalRoutes": 256000,
+                    "maxTotalAcceptedRoutes": 0,
+                    "dropStats": {
+                        "inDropAsloop": 0,
+                        "inDropClusterIdLoop": 0,
+                        "inDropMalformedMpbgp": 0,
+                        "inDropOrigId": 0,
+                        "inDropNhLocal": 0,
+                        "inDropNhAfV6": 0,
+                        "prefixDroppedMartianV4": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixDroppedMartianV6": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixLuDroppedMartianV4": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixLuDroppedMartianV6": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixEvpnDroppedUnsupportedRouteType": 0,
+                        "prefixBgpLsDroppedReceptionUnsupported": 0,
+                        "outDropV4LocalAddr": 0,
+                        "outDropV6LocalAddr": 0,
+                        "prefixVpnIpv4DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv4DroppedMaxRouteLimitViolated": 0,
+                        "prefixVpnIpv6DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv6DroppedMaxRouteLimitViolated": 0,
+                        "prefixEvpnDroppedImportMatchFailure": 0,
+                        "prefixEvpnDroppedMaxRouteLimitViolated": 0,
+                        "prefixRtMembershipDroppedLocalAsReject": 0,
+                        "prefixRtMembershipDroppedMaxRouteLimitViolated": 0,
+                        "inDropAsSetConfedSetV4Uni": 0,
+                        "inDropAsSetConfedSetV6Uni": 0
+                    },
+                    "peerInUpdateErrors": {
+                        "inUpdErrWithdraw": 0,
+                        "inUpdErrIgnore": 0,
+                        "inUpdErrDisableAfiSafi": 0,
+                        "disabledAfiSafi": "None",
+                        "lastUpdErrTime": 0
+                    },
+                    "routeMapInbound": "MLAG-PEER-IN",
+                    "routeMapInboundDefined": true,
+                    "bgpSoftReconfigInbound": "Default",
+                    "rpkiOriginValidationMethod": "disabled",
+                    "rpkiOriginValidationSendExtComm": false,
+                    "rpkiOriginValidationRouteMap": "",
+                    "rpkiOriginValidationWaitForRoaSync": false,
+                    "rpkiIpv4OvValidPaths": 0,
+                    "rpkiIpv4OvInvalidPaths": 0,
+                    "rpkiIpv4OvUnknownPaths": 0,
+                    "rpkiIpv6OvValidPaths": 0,
+                    "rpkiIpv6OvInvalidPaths": 0,
+                    "rpkiIpv6OvUnknownPaths": 0,
+                    "rpkiAsPathValidationMethod": "disabled",
+                    "rpkiIpv4AspaValidPaths": 0,
+                    "rpkiIpv4AspaInvalidPaths": 0,
+                    "rpkiIpv4AspaUnknownPaths": 0,
+                    "rpkiIpv6AspaValidPaths": 0,
+                    "rpkiIpv6AspaInvalidPaths": 0,
+                    "rpkiIpv6AspaUnknownPaths": 0,
+                    "orrPosition": {},
+                    "inboundUpdateProcessingDelay": 0,
+                    "inboundUpdateProcessingDelayState": "inactive",
+                    "inboundUpdateProcessingDelayStateDetail": "",
+                    "inboundUpdateProcessingDelayLeft": 0,
+                    "localAsn": "65101",
+                    "localRouterId": "10.255.0.2",
+                    "ttl": 255,
+                    "maxTtlHops": 255,
+                    "updateSource": "10.0.255.1",
+                    "localPort": 54468,
+                    "remotePort": 179,
+                    "prependOwnDisabled": false,
+                    "peerTcpInfo": {
+                        "state": "ESTABLISHED",
+                        "options": 7,
+                        "sendWindowScale": 0,
+                        "rcvWindowScale": 0,
+                        "retransTimeout": 208000,
+                        "delayedAckTimeout": 40000,
+                        "maxSegmentSize": 1448,
+                        "sndRtt": 7287,
+                        "sndRttVariance": 10178,
+                        "slowStartThreshold": 2147483647,
+                        "congestionWindow": 10,
+                        "rcvRtt": 0,
+                        "rcvWindow": 14480,
+                        "totalRetrans": 1,
+                        "outputQueueLength": 0,
+                        "outputMaxQueueLength": 87040,
+                        "inputQueueLength": 0,
+                        "inputMaxQueueLength": 32768,
+                        "connectionOptions": {
+                            "timestampsEnabled": true,
+                            "selectiveAcknowledgementsEnabled": true,
+                            "windowScaleEnabled": true,
+                            "ecnEnabled": false
+                        }
+                    },
+                    "ifName": "Vlan4094",
+                    "afiSafiInfo": {
+                        "ipv4Unicast": {
+                            "localNexthop": "10.0.255.1"
+                        }
+                    }
+                },
+                {
+                    "peerAddress": "10.255.0.11",
+                    "asn": "65100",
+                    "linkType": "external",
+                    "routerId": "10.255.0.11",
+                    "vrf": "default",
+                    "version": 4,
+                    "peerGroupName": "EVPN",
+                    "negotiatedVersion": 4,
+                    "updateGroupIndex": -1,
+                    "lastRcvd": 46,
+                    "lastSent": 38,
+                    "holdTime": 180,
+                    "keepaliveTime": 60,
+                    "configHoldTime": 180,
+                    "configKeepaliveTime": 60,
+                    "minHoldTime": 3,
+                    "configMinHoldTime": 3,
+                    "sendFailureHoldTime": 0,
+                    "holdTimeLeft": 134,
+                    "keepaliveTimeLeft": 21,
+                    "state": "Established",
+                    "establishedTime": 258,
+                    "establishedTransitions": 1,
+                    "lastState": "OpenConfirm",
+                    "lastEvent": "Established",
+                    "lastSocketOutErrorMsg": "Connect (Network is unreachable)",
+                    "lastSocketOutErrorTimeInfo": {
+                        "time": 259
+                    },
+                    "advertisedCommunities": {
+                        "standard": false,
+                        "extended": true,
+                        "large": false
+                    },
+                    "enRRefreshstalePathRemoval": false,
+                    "outboundEnRRefreshEnabled": true,
+                    "neighborCapabilities": {
+                        "negotiationDisabled": false,
+                        "unsupportedCapReceived": false,
+                        "multiprotocolCaps": {
+                            "l2VpnEvpn": {
+                                "advertised": true,
+                                "received": true,
+                                "enabled": true
+                            }
+                        },
+                        "fourOctetAsnCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "routeRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "enhancedRouteRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "sendEorMessages": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "addPathsCaps": {
+                            "l2VpnEvpn": {
+                                "receivingAddPaths": {
+                                    "receiveCapabilityAdvertised": true,
+                                    "sendCapabilityReceived": false,
+                                    "enabled": false
+                                },
+                                "sendingAddPaths": {
+                                    "sendCapabilityAdvertised": false,
+                                    "receiveCapabilityReceived": true,
+                                    "enabled": false
+                                }
+                            }
+                        },
+                        "grCaps": {
+                            "advertised": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            },
+                            "received": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            }
+                        }
+                    },
+                    "endOfRibs": {
+                        "incoming": {
+                            "l2VpnEvpn": {
+                                "status": "received",
+                                "eorReceivedTime": 1798737327.735560,
+                                "stalePathsDeleted": 0
+                            }
+                        }
+                    },
+                    "nexthopLuOriginateIpv4Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv4Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv4Uni": false,
+                    "nexthopLuOriginateIpv6Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv6Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv6Uni": false,
+                    "rejectAsSetConfedSetV4Uni": false,
+                    "rejectAsSetConfedSetV6Uni": false,
+                    "aigpSessionIpv4Uni": false,
+                    "aigpSessionIpv4LabeledUni": false,
+                    "aigpSessionIpv6Uni": false,
+                    "aigpSessionIpv6LabeledUni": false,
+                    "fwdFailoverTriggerSessionIpv4Uni": false,
+                    "fwdFailoverTriggerSessionIpv6Uni": false,
+                    "outMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 17,
+                        "keepalives": 5,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "inMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 14,
+                        "keepalives": 6,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "sentMessages": 23,
+                    "receivedMessages": 21,
+                    "prefixesSent": 0,
+                    "prefixesReceived": 0,
+                    "v4BestPaths": 0,
+                    "v4BestEcmpPaths": 0,
+                    "v6PrefixesSent": 0,
+                    "v6PrefixesReceived": 0,
+                    "v6BestPaths": 0,
+                    "v6BestEcmpPaths": 0,
+                    "evpnSent": 20,
+                    "evpnReceived": 7,
+                    "evpnBestPaths": 7,
+                    "evpnBestEcmpPaths": 0,
+                    "totalRoutesWarnLimit": 204800,
+                    "maxTotalRoutes": 256000,
+                    "maxTotalAcceptedRoutes": 0,
+                    "dropStats": {
+                        "inDropAsloop": 8,
+                        "inDropClusterIdLoop": 0,
+                        "inDropMalformedMpbgp": 0,
+                        "inDropOrigId": 0,
+                        "inDropNhLocal": 0,
+                        "inDropNhAfV6": 0,
+                        "prefixDroppedMartianV4": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixDroppedMartianV6": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixLuDroppedMartianV4": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixLuDroppedMartianV6": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixEvpnDroppedUnsupportedRouteType": 0,
+                        "prefixBgpLsDroppedReceptionUnsupported": 0,
+                        "outDropV4LocalAddr": 0,
+                        "outDropV6LocalAddr": 0,
+                        "prefixVpnIpv4DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv4DroppedMaxRouteLimitViolated": 0,
+                        "prefixVpnIpv6DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv6DroppedMaxRouteLimitViolated": 0,
+                        "prefixEvpnDroppedImportMatchFailure": 0,
+                        "prefixEvpnDroppedMaxRouteLimitViolated": 0,
+                        "prefixRtMembershipDroppedLocalAsReject": 0,
+                        "prefixRtMembershipDroppedMaxRouteLimitViolated": 0,
+                        "inDropAsSetConfedSetV4Uni": 0,
+                        "inDropAsSetConfedSetV6Uni": 0
+                    },
+                    "peerInUpdateErrors": {
+                        "inUpdErrWithdraw": 0,
+                        "inUpdErrIgnore": 0,
+                        "inUpdErrDisableAfiSafi": 0,
+                        "disabledAfiSafi": "None",
+                        "lastUpdErrTime": 0
+                    },
+                    "bgpSoftReconfigInbound": "Default",
+                    "rpkiOriginValidationMethod": "disabled",
+                    "rpkiOriginValidationSendExtComm": false,
+                    "rpkiOriginValidationRouteMap": "",
+                    "rpkiOriginValidationWaitForRoaSync": false,
+                    "rpkiIpv4OvValidPaths": 0,
+                    "rpkiIpv4OvInvalidPaths": 0,
+                    "rpkiIpv4OvUnknownPaths": 0,
+                    "rpkiIpv6OvValidPaths": 0,
+                    "rpkiIpv6OvInvalidPaths": 0,
+                    "rpkiIpv6OvUnknownPaths": 0,
+                    "rpkiAsPathValidationMethod": "disabled",
+                    "rpkiIpv4AspaValidPaths": 0,
+                    "rpkiIpv4AspaInvalidPaths": 0,
+                    "rpkiIpv4AspaUnknownPaths": 0,
+                    "rpkiIpv6AspaValidPaths": 0,
+                    "rpkiIpv6AspaInvalidPaths": 0,
+                    "rpkiIpv6AspaUnknownPaths": 0,
+                    "orrPosition": {},
+                    "inboundUpdateProcessingDelay": 0,
+                    "inboundUpdateProcessingDelayState": "inactive",
+                    "inboundUpdateProcessingDelayStateDetail": "",
+                    "inboundUpdateProcessingDelayLeft": 0,
+                    "localAsn": "65101",
+                    "localRouterId": "10.255.0.2",
+                    "ttlConfig": "ebgpMultiHop",
+                    "ttl": 3,
+                    "maxTtlHops": 3,
+                    "updateSource": "10.255.0.2",
+                    "localPort": 179,
+                    "remotePort": 35555,
+                    "prependOwnDisabled": false,
+                    "peerTcpInfo": {
+                        "state": "ESTABLISHED",
+                        "options": 7,
+                        "sendWindowScale": 0,
+                        "rcvWindowScale": 0,
+                        "retransTimeout": 205000,
+                        "delayedAckTimeout": 40000,
+                        "maxSegmentSize": 1448,
+                        "sndRtt": 4263,
+                        "sndRttVariance": 7998,
+                        "slowStartThreshold": 2147483647,
+                        "congestionWindow": 10,
+                        "rcvRtt": 0,
+                        "rcvWindow": 11776,
+                        "totalRetrans": 0,
+                        "outputQueueLength": 0,
+                        "outputMaxQueueLength": 87040,
+                        "inputQueueLength": 0,
+                        "inputMaxQueueLength": 32768,
+                        "connectionOptions": {
+                            "timestampsEnabled": true,
+                            "selectiveAcknowledgementsEnabled": true,
+                            "windowScaleEnabled": true,
+                            "ecnEnabled": false
+                        }
+                    },
+                    "ifName": "Loopback0",
+                    "afiSafiInfo": {
+                        "l2VpnEvpn": {
+                            "localNexthop": "10.255.1.1"
+                        }
+                    }
+                },
+                {
+                    "peerAddress": "10.255.0.12",
+                    "asn": "65100",
+                    "linkType": "external",
+                    "routerId": "10.255.0.12",
+                    "vrf": "default",
+                    "version": 4,
+                    "peerGroupName": "EVPN",
+                    "negotiatedVersion": 4,
+                    "updateGroupIndex": -1,
+                    "lastRcvd": 8,
+                    "lastSent": 33,
+                    "holdTime": 180,
+                    "keepaliveTime": 60,
+                    "configHoldTime": 180,
+                    "configKeepaliveTime": 60,
+                    "minHoldTime": 3,
+                    "configMinHoldTime": 3,
+                    "sendFailureHoldTime": 0,
+                    "holdTimeLeft": 172,
+                    "keepaliveTimeLeft": 25,
+                    "state": "Established",
+                    "establishedTime": 259,
+                    "establishedTransitions": 1,
+                    "lastState": "OpenConfirm",
+                    "lastEvent": "Established",
+                    "advertisedCommunities": {
+                        "standard": false,
+                        "extended": true,
+                        "large": false
+                    },
+                    "enRRefreshstalePathRemoval": false,
+                    "outboundEnRRefreshEnabled": true,
+                    "neighborCapabilities": {
+                        "negotiationDisabled": false,
+                        "unsupportedCapReceived": false,
+                        "multiprotocolCaps": {
+                            "l2VpnEvpn": {
+                                "advertised": true,
+                                "received": true,
+                                "enabled": true
+                            }
+                        },
+                        "fourOctetAsnCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "routeRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "enhancedRouteRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "sendEorMessages": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "addPathsCaps": {
+                            "l2VpnEvpn": {
+                                "receivingAddPaths": {
+                                    "receiveCapabilityAdvertised": true,
+                                    "sendCapabilityReceived": false,
+                                    "enabled": false
+                                },
+                                "sendingAddPaths": {
+                                    "sendCapabilityAdvertised": false,
+                                    "receiveCapabilityReceived": true,
+                                    "enabled": false
+                                }
+                            }
+                        },
+                        "grCaps": {
+                            "advertised": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            },
+                            "received": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            }
+                        }
+                    },
+                    "endOfRibs": {
+                        "incoming": {
+                            "l2VpnEvpn": {
+                                "status": "received",
+                                "eorReceivedTime": 1798737326.729577,
+                                "stalePathsDeleted": 0
+                            }
+                        }
+                    },
+                    "nexthopLuOriginateIpv4Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv4Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv4Uni": false,
+                    "nexthopLuOriginateIpv6Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv6Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv6Uni": false,
+                    "rejectAsSetConfedSetV4Uni": false,
+                    "rejectAsSetConfedSetV6Uni": false,
+                    "aigpSessionIpv4Uni": false,
+                    "aigpSessionIpv4LabeledUni": false,
+                    "aigpSessionIpv6Uni": false,
+                    "aigpSessionIpv6LabeledUni": false,
+                    "fwdFailoverTriggerSessionIpv4Uni": false,
+                    "fwdFailoverTriggerSessionIpv6Uni": false,
+                    "outMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 12,
+                        "keepalives": 6,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "inMessageStats": {
+                        "opens": 1,
+                        "notifications": 0,
+                        "updates": 14,
+                        "keepalives": 6,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "sentMessages": 19,
+                    "receivedMessages": 21,
+                    "prefixesSent": 0,
+                    "prefixesReceived": 0,
+                    "v4BestPaths": 0,
+                    "v4BestEcmpPaths": 0,
+                    "v6PrefixesSent": 0,
+                    "v6PrefixesReceived": 0,
+                    "v6BestPaths": 0,
+                    "v6BestEcmpPaths": 0,
+                    "evpnSent": 13,
+                    "evpnReceived": 7,
+                    "evpnBestPaths": 7,
+                    "evpnBestEcmpPaths": 7,
+                    "totalRoutesWarnLimit": 204800,
+                    "maxTotalRoutes": 256000,
+                    "maxTotalAcceptedRoutes": 0,
+                    "dropStats": {
+                        "inDropAsloop": 8,
+                        "inDropClusterIdLoop": 0,
+                        "inDropMalformedMpbgp": 0,
+                        "inDropOrigId": 0,
+                        "inDropNhLocal": 0,
+                        "inDropNhAfV6": 0,
+                        "prefixDroppedMartianV4": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixDroppedMartianV6": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixLuDroppedMartianV4": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixLuDroppedMartianV6": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixEvpnDroppedUnsupportedRouteType": 0,
+                        "prefixBgpLsDroppedReceptionUnsupported": 0,
+                        "outDropV4LocalAddr": 0,
+                        "outDropV6LocalAddr": 0,
+                        "prefixVpnIpv4DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv4DroppedMaxRouteLimitViolated": 0,
+                        "prefixVpnIpv6DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv6DroppedMaxRouteLimitViolated": 0,
+                        "prefixEvpnDroppedImportMatchFailure": 0,
+                        "prefixEvpnDroppedMaxRouteLimitViolated": 0,
+                        "prefixRtMembershipDroppedLocalAsReject": 0,
+                        "prefixRtMembershipDroppedMaxRouteLimitViolated": 0,
+                        "inDropAsSetConfedSetV4Uni": 0,
+                        "inDropAsSetConfedSetV6Uni": 0
+                    },
+                    "peerInUpdateErrors": {
+                        "inUpdErrWithdraw": 0,
+                        "inUpdErrIgnore": 0,
+                        "inUpdErrDisableAfiSafi": 0,
+                        "disabledAfiSafi": "None",
+                        "lastUpdErrTime": 0
+                    },
+                    "bgpSoftReconfigInbound": "Default",
+                    "rpkiOriginValidationMethod": "disabled",
+                    "rpkiOriginValidationSendExtComm": false,
+                    "rpkiOriginValidationRouteMap": "",
+                    "rpkiOriginValidationWaitForRoaSync": false,
+                    "rpkiIpv4OvValidPaths": 0,
+                    "rpkiIpv4OvInvalidPaths": 0,
+                    "rpkiIpv4OvUnknownPaths": 0,
+                    "rpkiIpv6OvValidPaths": 0,
+                    "rpkiIpv6OvInvalidPaths": 0,
+                    "rpkiIpv6OvUnknownPaths": 0,
+                    "rpkiAsPathValidationMethod": "disabled",
+                    "rpkiIpv4AspaValidPaths": 0,
+                    "rpkiIpv4AspaInvalidPaths": 0,
+                    "rpkiIpv4AspaUnknownPaths": 0,
+                    "rpkiIpv6AspaValidPaths": 0,
+                    "rpkiIpv6AspaInvalidPaths": 0,
+                    "rpkiIpv6AspaUnknownPaths": 0,
+                    "orrPosition": {},
+                    "inboundUpdateProcessingDelay": 0,
+                    "inboundUpdateProcessingDelayState": "inactive",
+                    "inboundUpdateProcessingDelayStateDetail": "",
+                    "inboundUpdateProcessingDelayLeft": 0,
+                    "localAsn": "65101",
+                    "localRouterId": "10.255.0.2",
+                    "ttlConfig": "ebgpMultiHop",
+                    "ttl": 3,
+                    "maxTtlHops": 3,
+                    "updateSource": "10.255.0.2",
+                    "localPort": 179,
+                    "remotePort": 37787,
+                    "prependOwnDisabled": false,
+                    "peerTcpInfo": {
+                        "state": "ESTABLISHED",
+                        "options": 7,
+                        "sendWindowScale": 0,
+                        "rcvWindowScale": 0,
+                        "retransTimeout": 205000,
+                        "delayedAckTimeout": 40000,
+                        "maxSegmentSize": 1448,
+                        "sndRtt": 4597,
+                        "sndRttVariance": 8491,
+                        "slowStartThreshold": 2147483647,
+                        "congestionWindow": 10,
+                        "rcvRtt": 0,
+                        "rcvWindow": 11776,
+                        "totalRetrans": 0,
+                        "outputQueueLength": 0,
+                        "outputMaxQueueLength": 87040,
+                        "inputQueueLength": 0,
+                        "inputMaxQueueLength": 32768,
+                        "connectionOptions": {
+                            "timestampsEnabled": true,
+                            "selectiveAcknowledgementsEnabled": true,
+                            "windowScaleEnabled": true,
+                            "ecnEnabled": false
+                        }
+                    },
+                    "ifName": "Loopback0",
+                    "afiSafiInfo": {
+                        "l2VpnEvpn": {
+                            "localNexthop": "10.255.1.1"
+                        }
+                    }
+                }
+            ]
+        },
+        "BLUE": {
+            "peerList": [
+                {
+                    "peerAddress": "10.2.255.0",
+                    "asn": "65101",
+                    "linkType": "internal",
+                    "routerId": "10.255.0.1",
+                    "vrf": "BLUE",
+                    "version": 4,
+                    "peerGroupName": "MLAG",
+                    "negotiatedVersion": 4,
+                    "updateGroupIndex": -1,
+                    "lastRcvd": 4,
+                    "lastSent": 5,
+                    "holdTime": 180,
+                    "keepaliveTime": 60,
+                    "configHoldTime": 180,
+                    "configKeepaliveTime": 60,
+                    "minHoldTime": 3,
+                    "configMinHoldTime": 3,
+                    "sendFailureHoldTime": 0,
+                    "holdTimeLeft": 176,
+                    "keepaliveTimeLeft": 53,
+                    "state": "Established",
+                    "establishedTime": 252,
+                    "establishedTransitions": 1,
+                    "lastState": "OpenConfirm",
+                    "lastEvent": "Established",
+                    "lastErrorCode": "Cease",
+                    "lastErrorSubcode": "connection collision resolution",
+                    "lastErrorTimeInfo": {
+                        "time": 252
+                    },
+                    "lastSocketOutErrorMsg": "Connect (No route to host)",
+                    "lastSocketOutErrorTimeInfo": {
+                        "time": 257
+                    },
+                    "enRRefreshstalePathRemoval": false,
+                    "outboundEnRRefreshEnabled": true,
+                    "neighborCapabilities": {
+                        "negotiationDisabled": false,
+                        "unsupportedCapReceived": false,
+                        "multiprotocolCaps": {
+                            "ipv4Unicast": {
+                                "advertised": true,
+                                "received": true,
+                                "enabled": true
+                            }
+                        },
+                        "fourOctetAsnCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "routeRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "enhancedRouteRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "sendEorMessages": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "addPathsCaps": {
+                            "ipv4Unicast": {
+                                "receivingAddPaths": {
+                                    "receiveCapabilityAdvertised": true,
+                                    "sendCapabilityReceived": false,
+                                    "enabled": false
+                                },
+                                "sendingAddPaths": {
+                                    "sendCapabilityAdvertised": false,
+                                    "receiveCapabilityReceived": true,
+                                    "enabled": false
+                                }
+                            }
+                        },
+                        "grCaps": {
+                            "advertised": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            },
+                            "received": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            }
+                        }
+                    },
+                    "endOfRibs": {
+                        "incoming": {
+                            "ipv4Unicast": {
+                                "status": "received",
+                                "eorReceivedTime": 1798737328.616210,
+                                "stalePathsDeleted": 0,
+                                "pathsReceivedBeforeEor": 3
+                            }
+                        }
+                    },
+                    "nexthopLuOriginateIpv4Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv4Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv4Uni": false,
+                    "nexthopLuOriginateIpv6Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv6Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv6Uni": false,
+                    "rejectAsSetConfedSetV4Uni": false,
+                    "rejectAsSetConfedSetV6Uni": false,
+                    "aigpSessionIpv4Uni": true,
+                    "aigpSessionIpv6Uni": true,
+                    "fwdFailoverTriggerSessionIpv4Uni": false,
+                    "fwdFailoverTriggerSessionIpv6Uni": false,
+                    "outMessageStats": {
+                        "opens": 1,
+                        "notifications": 1,
+                        "updates": 3,
+                        "keepalives": 7,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "inMessageStats": {
+                        "opens": 2,
+                        "notifications": 0,
+                        "updates": 3,
+                        "keepalives": 7,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "sentMessages": 12,
+                    "receivedMessages": 12,
+                    "prefixesSent": 3,
+                    "prefixesReceived": 3,
+                    "v4BestPaths": 1,
+                    "v4BestEcmpPaths": 0,
+                    "v6PrefixesSent": 0,
+                    "v6PrefixesReceived": 0,
+                    "v6BestPaths": 0,
+                    "v6BestEcmpPaths": 0,
+                    "totalRoutesWarnLimit": 204800,
+                    "maxTotalRoutes": 256000,
+                    "maxTotalAcceptedRoutes": 0,
+                    "dropStats": {
+                        "inDropAsloop": 0,
+                        "inDropClusterIdLoop": 0,
+                        "inDropMalformedMpbgp": 0,
+                        "inDropOrigId": 0,
+                        "inDropNhLocal": 0,
+                        "inDropNhAfV6": 0,
+                        "prefixDroppedMartianV4": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixDroppedMartianV6": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixLuDroppedMartianV4": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixLuDroppedMartianV6": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixEvpnDroppedUnsupportedRouteType": 0,
+                        "prefixBgpLsDroppedReceptionUnsupported": 0,
+                        "outDropV4LocalAddr": 0,
+                        "outDropV6LocalAddr": 0,
+                        "prefixVpnIpv4DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv4DroppedMaxRouteLimitViolated": 0,
+                        "prefixVpnIpv6DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv6DroppedMaxRouteLimitViolated": 0,
+                        "prefixEvpnDroppedImportMatchFailure": 0,
+                        "prefixEvpnDroppedMaxRouteLimitViolated": 0,
+                        "prefixRtMembershipDroppedLocalAsReject": 0,
+                        "prefixRtMembershipDroppedMaxRouteLimitViolated": 0,
+                        "inDropAsSetConfedSetV4Uni": 0,
+                        "inDropAsSetConfedSetV6Uni": 0
+                    },
+                    "peerInUpdateErrors": {
+                        "inUpdErrWithdraw": 0,
+                        "inUpdErrIgnore": 0,
+                        "inUpdErrDisableAfiSafi": 0,
+                        "disabledAfiSafi": "None",
+                        "lastUpdErrTime": 0
+                    },
+                    "routeMapInbound": "MLAG-PEER-IN",
+                    "routeMapInboundDefined": true,
+                    "bgpSoftReconfigInbound": "Default",
+                    "rpkiOriginValidationMethod": "disabled",
+                    "rpkiOriginValidationSendExtComm": false,
+                    "rpkiOriginValidationRouteMap": "",
+                    "rpkiOriginValidationWaitForRoaSync": false,
+                    "rpkiIpv4OvValidPaths": 0,
+                    "rpkiIpv4OvInvalidPaths": 0,
+                    "rpkiIpv4OvUnknownPaths": 0,
+                    "rpkiIpv6OvValidPaths": 0,
+                    "rpkiIpv6OvInvalidPaths": 0,
+                    "rpkiIpv6OvUnknownPaths": 0,
+                    "rpkiAsPathValidationMethod": "disabled",
+                    "rpkiIpv4AspaValidPaths": 0,
+                    "rpkiIpv4AspaInvalidPaths": 0,
+                    "rpkiIpv4AspaUnknownPaths": 0,
+                    "rpkiIpv6AspaValidPaths": 0,
+                    "rpkiIpv6AspaInvalidPaths": 0,
+                    "rpkiIpv6AspaUnknownPaths": 0,
+                    "orrPosition": {},
+                    "inboundUpdateProcessingDelay": 0,
+                    "inboundUpdateProcessingDelayState": "inactive",
+                    "inboundUpdateProcessingDelayStateDetail": "",
+                    "inboundUpdateProcessingDelayLeft": 0,
+                    "localAsn": "65101",
+                    "localRouterId": "10.255.0.2",
+                    "ttl": 255,
+                    "maxTtlHops": 255,
+                    "updateSource": "10.2.255.1",
+                    "localPort": 45890,
+                    "remotePort": 179,
+                    "prependOwnDisabled": false,
+                    "peerTcpInfo": {
+                        "state": "ESTABLISHED",
+                        "options": 7,
+                        "sendWindowScale": 0,
+                        "rcvWindowScale": 0,
+                        "retransTimeout": 205000,
+                        "delayedAckTimeout": 40000,
+                        "maxSegmentSize": 1448,
+                        "sndRtt": 4865,
+                        "sndRttVariance": 5806,
+                        "slowStartThreshold": 2147483647,
+                        "congestionWindow": 10,
+                        "rcvRtt": 0,
+                        "rcvWindow": 14480,
+                        "totalRetrans": 0,
+                        "outputQueueLength": 0,
+                        "outputMaxQueueLength": 87040,
+                        "inputQueueLength": 0,
+                        "inputMaxQueueLength": 32768,
+                        "connectionOptions": {
+                            "timestampsEnabled": true,
+                            "selectiveAcknowledgementsEnabled": true,
+                            "windowScaleEnabled": true,
+                            "ecnEnabled": false
+                        }
+                    },
+                    "ifName": "Vlan3002",
+                    "afiSafiInfo": {
+                        "ipv4Unicast": {
+                            "localNexthop": "10.2.255.1"
+                        }
+                    }
+                }
+            ]
+        },
+        "RED": {
+            "peerList": [
+                {
+                    "peerAddress": "10.1.255.0",
+                    "asn": "65101",
+                    "linkType": "internal",
+                    "routerId": "10.255.0.1",
+                    "vrf": "RED",
+                    "version": 4,
+                    "peerGroupName": "MLAG",
+                    "negotiatedVersion": 4,
+                    "updateGroupIndex": -1,
+                    "lastRcvd": 48,
+                    "lastSent": 9,
+                    "holdTime": 180,
+                    "keepaliveTime": 60,
+                    "configHoldTime": 180,
+                    "configKeepaliveTime": 60,
+                    "minHoldTime": 3,
+                    "configMinHoldTime": 3,
+                    "sendFailureHoldTime": 0,
+                    "holdTimeLeft": 132,
+                    "keepaliveTimeLeft": 49,
+                    "state": "Established",
+                    "establishedTime": 252,
+                    "establishedTransitions": 1,
+                    "lastState": "OpenConfirm",
+                    "lastEvent": "Established",
+                    "lastErrorCode": "Cease",
+                    "lastErrorSubcode": "connection collision resolution",
+                    "lastErrorTimeInfo": {
+                        "time": 252
+                    },
+                    "lastSocketOutErrorMsg": "Connect (No route to host)",
+                    "lastSocketOutErrorTimeInfo": {
+                        "time": 257
+                    },
+                    "enRRefreshstalePathRemoval": false,
+                    "outboundEnRRefreshEnabled": true,
+                    "neighborCapabilities": {
+                        "negotiationDisabled": false,
+                        "unsupportedCapReceived": false,
+                        "multiprotocolCaps": {
+                            "ipv4Unicast": {
+                                "advertised": true,
+                                "received": true,
+                                "enabled": true
+                            }
+                        },
+                        "fourOctetAsnCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "routeRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "enhancedRouteRefreshCap": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "sendEorMessages": {
+                            "advertised": true,
+                            "received": true,
+                            "enabled": true
+                        },
+                        "addPathsCaps": {
+                            "ipv4Unicast": {
+                                "receivingAddPaths": {
+                                    "receiveCapabilityAdvertised": true,
+                                    "sendCapabilityReceived": false,
+                                    "enabled": false
+                                },
+                                "sendingAddPaths": {
+                                    "sendCapabilityAdvertised": false,
+                                    "receiveCapabilityReceived": true,
+                                    "enabled": false
+                                }
+                            }
+                        },
+                        "grCaps": {
+                            "advertised": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            },
+                            "received": {
+                                "restartTime": 300.000000,
+                                "bgpRestarted": true,
+                                "gracefulNotificationSupported": true
+                            }
+                        }
+                    },
+                    "endOfRibs": {
+                        "incoming": {
+                            "ipv4Unicast": {
+                                "status": "received",
+                                "eorReceivedTime": 1798737328.616530,
+                                "stalePathsDeleted": 0,
+                                "pathsReceivedBeforeEor": 5
+                            }
+                        }
+                    },
+                    "nexthopLuOriginateIpv4Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv4Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv4Uni": false,
+                    "nexthopLuOriginateIpv6Uni": false,
+                    "thirdPartyNexthopLuOriginateIpv6Uni": false,
+                    "nexthopLuOriginateLfibBackupIpForwardIpv6Uni": false,
+                    "rejectAsSetConfedSetV4Uni": false,
+                    "rejectAsSetConfedSetV6Uni": false,
+                    "aigpSessionIpv4Uni": true,
+                    "aigpSessionIpv6Uni": true,
+                    "fwdFailoverTriggerSessionIpv4Uni": false,
+                    "fwdFailoverTriggerSessionIpv6Uni": false,
+                    "outMessageStats": {
+                        "opens": 1,
+                        "notifications": 1,
+                        "updates": 4,
+                        "keepalives": 7,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "inMessageStats": {
+                        "opens": 2,
+                        "notifications": 0,
+                        "updates": 4,
+                        "keepalives": 6,
+                        "rtRefreshes": 0,
+                        "beginOfRtRefreshes": 0,
+                        "endOfRtRefreshes": 0
+                    },
+                    "sentMessages": 13,
+                    "receivedMessages": 12,
+                    "prefixesSent": 6,
+                    "prefixesReceived": 6,
+                    "v4BestPaths": 1,
+                    "v4BestEcmpPaths": 0,
+                    "v6PrefixesSent": 0,
+                    "v6PrefixesReceived": 0,
+                    "v6BestPaths": 0,
+                    "v6BestEcmpPaths": 0,
+                    "totalRoutesWarnLimit": 204800,
+                    "maxTotalRoutes": 256000,
+                    "maxTotalAcceptedRoutes": 0,
+                    "dropStats": {
+                        "inDropAsloop": 0,
+                        "inDropClusterIdLoop": 0,
+                        "inDropMalformedMpbgp": 0,
+                        "inDropOrigId": 0,
+                        "inDropNhLocal": 0,
+                        "inDropNhAfV6": 0,
+                        "prefixDroppedMartianV4": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixDroppedMartianV6": 0,
+                        "prefixDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixLuDroppedMartianV4": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV4": 0,
+                        "prefixLuDroppedMartianV6": 0,
+                        "prefixLuDroppedMaxRouteLimitViolatedV6": 0,
+                        "prefixEvpnDroppedUnsupportedRouteType": 0,
+                        "prefixBgpLsDroppedReceptionUnsupported": 0,
+                        "outDropV4LocalAddr": 0,
+                        "outDropV6LocalAddr": 0,
+                        "prefixVpnIpv4DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv4DroppedMaxRouteLimitViolated": 0,
+                        "prefixVpnIpv6DroppedImportMatchFailure": 0,
+                        "prefixVpnIpv6DroppedMaxRouteLimitViolated": 0,
+                        "prefixEvpnDroppedImportMatchFailure": 0,
+                        "prefixEvpnDroppedMaxRouteLimitViolated": 0,
+                        "prefixRtMembershipDroppedLocalAsReject": 0,
+                        "prefixRtMembershipDroppedMaxRouteLimitViolated": 0,
+                        "inDropAsSetConfedSetV4Uni": 0,
+                        "inDropAsSetConfedSetV6Uni": 0
+                    },
+                    "peerInUpdateErrors": {
+                        "inUpdErrWithdraw": 0,
+                        "inUpdErrIgnore": 0,
+                        "inUpdErrDisableAfiSafi": 0,
+                        "disabledAfiSafi": "None",
+                        "lastUpdErrTime": 0
+                    },
+                    "routeMapInbound": "MLAG-PEER-IN",
+                    "routeMapInboundDefined": true,
+                    "bgpSoftReconfigInbound": "Default",
+                    "rpkiOriginValidationMethod": "disabled",
+                    "rpkiOriginValidationSendExtComm": false,
+                    "rpkiOriginValidationRouteMap": "",
+                    "rpkiOriginValidationWaitForRoaSync": false,
+                    "rpkiIpv4OvValidPaths": 0,
+                    "rpkiIpv4OvInvalidPaths": 0,
+                    "rpkiIpv4OvUnknownPaths": 0,
+                    "rpkiIpv6OvValidPaths": 0,
+                    "rpkiIpv6OvInvalidPaths": 0,
+                    "rpkiIpv6OvUnknownPaths": 0,
+                    "rpkiAsPathValidationMethod": "disabled",
+                    "rpkiIpv4AspaValidPaths": 0,
+                    "rpkiIpv4AspaInvalidPaths": 0,
+                    "rpkiIpv4AspaUnknownPaths": 0,
+                    "rpkiIpv6AspaValidPaths": 0,
+                    "rpkiIpv6AspaInvalidPaths": 0,
+                    "rpkiIpv6AspaUnknownPaths": 0,
+                    "orrPosition": {},
+                    "inboundUpdateProcessingDelay": 0,
+                    "inboundUpdateProcessingDelayState": "inactive",
+                    "inboundUpdateProcessingDelayStateDetail": "",
+                    "inboundUpdateProcessingDelayLeft": 0,
+                    "localAsn": "65101",
+                    "localRouterId": "10.255.0.2",
+                    "ttl": 255,
+                    "maxTtlHops": 255,
+                    "updateSource": "10.1.255.1",
+                    "localPort": 54550,
+                    "remotePort": 179,
+                    "prependOwnDisabled": false,
+                    "peerTcpInfo": {
+                        "state": "ESTABLISHED",
+                        "options": 7,
+                        "sendWindowScale": 0,
+                        "rcvWindowScale": 0,
+                        "retransTimeout": 205000,
+                        "delayedAckTimeout": 40000,
+                        "maxSegmentSize": 1448,
+                        "sndRtt": 4340,
+                        "sndRttVariance": 4896,
+                        "slowStartThreshold": 2147483647,
+                        "congestionWindow": 10,
+                        "rcvRtt": 0,
+                        "rcvWindow": 14480,
+                        "totalRetrans": 0,
+                        "outputQueueLength": 0,
+                        "outputMaxQueueLength": 87040,
+                        "inputQueueLength": 0,
+                        "inputMaxQueueLength": 32768,
+                        "connectionOptions": {
+                            "timestampsEnabled": true,
+                            "selectiveAcknowledgementsEnabled": true,
+                            "windowScaleEnabled": true,
+                            "ecnEnabled": false
+                        }
+                    },
+                    "ifName": "Vlan3001",
+                    "afiSafiInfo": {
+                        "ipv4Unicast": {
+                            "localNexthop": "10.1.255.1"
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

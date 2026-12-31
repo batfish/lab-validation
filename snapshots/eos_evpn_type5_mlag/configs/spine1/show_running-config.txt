@@ -1,0 +1,69 @@
+! Command: show running-config
+! device: spine1 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$.dSJAi8F/uN3AvoV$.cD9tEjzXxVe9CTqyADRm0hJ2UvUYnk4thgJzk7wIWVdZoJueJooFuI2SfGR5ehbZV6EP0Cng2gsgAcJntZJU/
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname spine1
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.1.0/31
+!
+interface Ethernet2
+   no switchport
+   ip address 10.0.1.2/31
+!
+interface Ethernet3
+   no switchport
+   ip address 10.0.1.4/31
+!
+interface Loopback0
+   ip address 10.255.0.11/32
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+ip routing
+!
+router bgp 65100
+   router-id 10.255.0.11
+   distance bgp 20 200 200
+   maximum-paths 4 ecmp 4
+   neighbor EVPN peer group
+   neighbor EVPN next-hop-unchanged
+   neighbor EVPN update-source Loopback0
+   neighbor EVPN ebgp-multihop 3
+   neighbor EVPN send-community extended
+   neighbor 10.0.1.1 remote-as 65101
+   neighbor 10.0.1.3 remote-as 65101
+   neighbor 10.0.1.5 remote-as 65103
+   neighbor 10.255.0.1 peer group EVPN
+   neighbor 10.255.0.1 remote-as 65101
+   neighbor 10.255.0.2 peer group EVPN
+   neighbor 10.255.0.2 remote-as 65101
+   neighbor 10.255.0.3 peer group EVPN
+   neighbor 10.255.0.3 remote-as 65103
+   !
+   address-family evpn
+      neighbor EVPN activate
+   !
+   address-family ipv4
+      no neighbor EVPN activate
+      network 10.255.0.11/32
+!
+end
