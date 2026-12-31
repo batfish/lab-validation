@@ -1,0 +1,21 @@
+  Zone-pair: ZP-IN-OUT 
+  Service-policy inspect : PM-IN-OUT
+
+    Class-map: CM-BGP-LINK (match-any)  
+      Match: access-group name ACL-BGP-LINK
+      Pass
+        35 packets, 2030 bytes
+
+    Class-map: CM-TCP (match-any)  
+      Match: protocol tcp
+      Inspect
+        Established Sessions
+         Session ID 0x00000000 (1.1.1.1:25250)=>(2.2.2.2:179) tcp SIS_OPEN
+          Created 00:05:39, Last heard 00:00:11
+          Bytes sent (initiator:responder) [267:248]
+
+
+    Class-map: class-default (match-any)  
+      Match: any 
+      Drop
+        0 packets, 0 bytes
