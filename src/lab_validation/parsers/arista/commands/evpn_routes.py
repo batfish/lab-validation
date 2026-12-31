@@ -1,9 +1,10 @@
 import json
+import re
 from collections.abc import Sequence
 from typing import Any
 
 from ..models.routes import AristaEvpnRoute
-from .bgp_routes import get_origin_protocol
+from .bgp_routes import get_as_path_and_origin, get_origin_protocol, parse_asn
 
 ACTIVE = "active"
 AS_PATH = "asPath"
@@ -22,6 +23,9 @@ ROUTE_KEY_DETAIL = "routeKeyDetail"
 ROUTE_TYPE = "routeType"
 WEIGHT = "weight"
 VRF = "vrf"
+
+# An RD whose administrator is an AS in asdot. One with an IP address has more dots.
+_ASDOT_RD = re.compile(r"(\d+\.\d+):(\d+)")
 
 
 def parse_show_bgp_evpn_json(text: str) -> Sequence[AristaEvpnRoute]:
@@ -48,7 +52,7 @@ def _get_evpn_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaEvpnR
             if IP_GEN_PREFIX in key_detail
             else key_detail[IP_GEN_ADDR]
         )
-        rd = routes_obj[ROUTE_KEY_DETAIL][RD]
+        rd = _get_route_distinguisher(key_detail[RD])
         # Optional: present on the route types whose NLRI has an Ethernet tag.
         ethernet_tag = key_detail.get(ETHERNET_TAG)
 
@@ -83,7 +87,13 @@ def _get_evpn_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaEvpnR
     return routes
 
 
-def _get_as_path(as_path: str) -> Sequence[int]:
-    # The last token is the origin code (IGP, EGP or incomplete); routeType.origin has it.
-    assert as_path.split()[-1] in ("i", "e", "?")
-    return tuple(map(int, as_path.split()[:-1]))
+def _get_as_path(as_path: str) -> Sequence[int | tuple[int, ...]]:
+    # routeType.origin has the origin code that ends the path.
+    return get_as_path_and_origin(as_path)[0]
+
+
+def _get_route_distinguisher(rd: str) -> str:
+    match = _ASDOT_RD.fullmatch(rd)
+    if match is None:
+        return rd
+    return f"{parse_asn(match[1])}:{match[2]}"

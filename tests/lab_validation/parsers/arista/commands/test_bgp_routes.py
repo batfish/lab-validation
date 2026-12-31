@@ -1,7 +1,7 @@
 import pytest
 
 from lab_validation.parsers.arista.commands.bgp_routes import (
-    _get_as_path_and_origin,
+    get_as_path_and_origin,
     get_origin_protocol,
     get_weight,
     parse_show_ip_bgp_vrf_all_json,
@@ -498,11 +498,11 @@ def test_get_weight() -> None:
 
 
 def test_get_as_path_and_origin() -> None:
-    assert _get_as_path_and_origin("i") == ((), "igp")
-    assert _get_as_path_and_origin("1 50 i") == ((1, 50), "igp")
+    assert get_as_path_and_origin("i") == ((), "igp")
+    assert get_as_path_and_origin("1 50 i") == ((1, 50), "igp")
     # Confederation segments, as EOS prints them (eos_bgp_med_best_path r8).
-    assert _get_as_path_and_origin("(65002) i") == (((65002,),), "igp")
-    assert _get_as_path_and_origin("(65001 65002) 7 ?") == (
+    assert get_as_path_and_origin("(65002) i") == (((65002,),), "igp")
+    assert get_as_path_and_origin("(65001 65002) 7 ?") == (
         ((65001,), (65002,), 7),
         "incomplete",
     )
@@ -533,3 +533,15 @@ def test_parse_local_aggregate_protocol(as_path_type: str) -> None:
     """
     [route] = parse_show_ip_bgp_vrf_all_json(text)
     assert route.origin_protocol == "aggregate"
+
+
+def test_get_as_path_and_origin_asdot() -> None:
+    """With "bgp asn notation asdot", EOS prints a 4-byte AS as <high>.<low>."""
+    assert get_as_path_and_origin("65000.1 65101 65102.2 i") == (
+        (4259840001, 65101, 4266524674),
+        "igp",
+    )
+    assert get_as_path_and_origin("(65001.2) 65000.1 ?") == (
+        ((4259905538,), 4259840001),
+        "incomplete",
+    )
