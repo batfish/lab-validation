@@ -38,3 +38,6 @@ class SrosInterface:
     vlan: int | None = None
     # True for `system` and loopback interfaces.
     loopback: bool = False
+    # The Adm column of `show router interface`, None for an interface that is
+    # not read from it.
+    admin_up: bool | None = None

@@ -22,9 +22,10 @@ from lab_validation.parsers.sros.commands.bgp_routes import (
 )
 from lab_validation.parsers.sros.commands.interfaces import (
     SrosBinding,
+    SrosShowRow,
     parse_ies_interfaces_show,
     parse_interface_state_json,
-    parse_router_interface_bindings_show,
+    parse_router_interface_rows_show,
 )
 from lab_validation.parsers.sros.commands.routes import parse_route_table_json
 from lab_validation.parsers.sros.models.bgp_neighbors import SrosBgpNeighbor
@@ -66,6 +67,7 @@ an-interface-name-longer-than-the-column
             ipv4_up=True,
             primary_address="192.168.50.254",
             prefix="192.168.50.254/24",
+            admin_up=True,
         ),
         SrosInterface(
             name="an-interface-name-longer-than-the-column",
@@ -74,11 +76,12 @@ an-interface-name-longer-than-the-column
             primary_address=None,
             port="1/1/c2/1",
             vlan=60,
+            admin_up=False,
         ),
     ]
 
 
-def test_parse_router_interface_bindings_show() -> None:
+def test_parse_router_interface_rows_show() -> None:
     text = """
 system                           Up        Up/Down     Network system
    1.1.1.1/32                                                  n/a
@@ -90,22 +93,26 @@ an-interface-name-longer-than-the-column
                                  Down      Down/Down   IES     1/1/2:60
 to-ce                            Up        Up/Down     IES     rvpls
 """
-    assert parse_router_interface_bindings_show(text) == {
-        "system": SrosBinding(loopback=True),
-        "lo1": SrosBinding(loopback=True),
-        "to-r2": SrosBinding(port="1/1/c1/1"),
-        "to-r3": SrosBinding(port="1/1/c1/1", vlan=100),
-        "to-r4": SrosBinding(port="lag-1"),
-        "an-interface-name-longer-than-the-column": SrosBinding(port="1/1/2", vlan=60),
-        "to-ce": SrosBinding(),
+    assert parse_router_interface_rows_show(text) == {
+        "system": SrosShowRow(admin_up=True, binding=SrosBinding(loopback=True)),
+        "lo1": SrosShowRow(admin_up=True, binding=SrosBinding(loopback=True)),
+        "to-r2": SrosShowRow(admin_up=True, binding=SrosBinding(port="1/1/c1/1")),
+        "to-r3": SrosShowRow(
+            admin_up=True, binding=SrosBinding(port="1/1/c1/1", vlan=100)
+        ),
+        "to-r4": SrosShowRow(admin_up=True, binding=SrosBinding(port="lag-1")),
+        "an-interface-name-longer-than-the-column": SrosShowRow(
+            admin_up=False, binding=SrosBinding(port="1/1/2", vlan=60)
+        ),
+        "to-ce": SrosShowRow(admin_up=True, binding=SrosBinding()),
     }
 
 
 @pytest.mark.parametrize("binding", ["n/a", "1/1/c1/1:*", "1/1/c1/1:100.200", "pxc-1"])
-def test_parse_router_interface_bindings_show_unknown(binding: str) -> None:
+def test_parse_router_interface_rows_show_unknown(binding: str) -> None:
     row = f"to-r2    Up        Up/Down     Network {binding}\n"
     with pytest.raises(AssertionError):
-        parse_router_interface_bindings_show(row)
+        parse_router_interface_rows_show(row)
 
 
 def _vprn_state(**kwargs) -> str:

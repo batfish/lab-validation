@@ -791,3 +791,41 @@ def test_validate_bgp_sessions_uncollected_vprn(tmp_path) -> None:
 
 def test_validate_bgp_sessions_no_neighbor_file(tmp_path) -> None:
     assert SrosValidator(tmp_path).validate_bgp_sessions([]) is None
+
+
+# --- interface admin state ------------------------------------------------------
+
+
+@pytest.mark.parametrize("device_admin_up", [True, False])
+def test_interface_admin_state_differs(device_admin_up: bool) -> None:
+    # Down on both sides, so `active` agrees.
+    diff = SrosValidator._compare_interface(
+        _sros_iface(oper_up=False, admin_up=device_admin_up),
+        _iface_props(active=False, admin_up=not device_admin_up),
+    )
+    assert diff == {
+        "admin_up": f"Batfish: {not device_admin_up}, device: {device_admin_up}"
+    }
+
+
+@pytest.mark.parametrize("batfish_admin_up", [True, False])
+def test_interface_admin_state_unknown(batfish_admin_up: bool) -> None:
+    diff = SrosValidator._compare_interface(
+        _sros_iface(admin_up=None), _iface_props(admin_up=batfish_admin_up)
+    )
+    assert diff == {}
+
+
+def test_parsed_interfaces_admin_state() -> None:
+    lab = Path(__file__).resolve().parents[3] / "snapshots"
+    validator = SrosValidator(lab / "sros_interface_admin_down" / "show" / "r1")
+    assert {i.name: i.admin_up for i in validator._parse_interfaces()} == {
+        "down": False,
+        "system": True,
+        "up": True,
+    }
+    # `show router interface` lists only the Base router's interfaces.
+    validator = SrosValidator(lab / "sros_vprn" / "show" / "r1")
+    vprn = [i for i in validator._parse_interfaces() if "." in i.name]
+    assert vprn
+    assert [i.admin_up for i in vprn] == [None] * len(vprn)

@@ -10,9 +10,9 @@ def compare_admin_state(
 ) -> dict[str, str]:
     """Fails an interface that is shut down on one side only.
 
-    `active` does not show this: Batfish deactivates an interface whose line is
-    down, and a port that is shut down has its line down. An interface with no
-    admin state from Batfish passes.
+    `active` does not show this for an interface that is down on the device and
+    inactive in Batfish for another reason, such as a port that is down. An
+    interface with no admin state from Batfish passes.
     """
     if batfish.admin_up is None or batfish.admin_up == device_admin_up:
         return {}
