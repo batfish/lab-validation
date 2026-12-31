@@ -1,0 +1,32 @@
+# Junos: the VLAN of a `family ethernet-switching` port that has no
+# `vlan members` (batfish/batfish#10913). See README.md.
+#
+#   r1 ge-0/0/0 -- sw1 ge-0/0/0   sw1: ethernet-switching, no vlan members
+#   r2 ge-0/0/0 -- sw1 ge-0/0/1   sw1: ethernet-switching, no vlan members
+#   r1 ge-0/0/1 -- sw1 ge-0/0/2   sw1: vlan members v10 (control)
+#   r2 ge-0/0/1 -- sw1 ge-0/0/3   sw1: vlan members v10 (control)
+#
+# r1 and r2 run one eBGP session over each pair of sw1 ports.
+
+name: junos-switching-default-vlan
+
+topology:
+  nodes:
+    sw1:
+      kind: juniper_vjunosswitch
+      image: vrnetlab/juniper_vjunos-switch:25.4R1.12
+      startup-config: configs/sw1.cfg
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "sw1:eth1"]
+    - endpoints: ["r2:eth1", "sw1:eth2"]
+    - endpoints: ["r1:eth2", "sw1:eth3"]
+    - endpoints: ["r2:eth2", "sw1:eth4"]

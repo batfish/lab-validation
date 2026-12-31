@@ -1,0 +1,22 @@
+set version 25.4R1.12
+set system host-name r2
+set system root-authentication encrypted-password "$6$MN.WS/Om$SnA9WxnJRS7CmbI4V7Ys3vF/F2Oc7nJk2ko1YvvyBq8yMpzXMXLdvATxV6N2XjDEwxO7l8MdSWTSZVt/lV9Gy."
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$zlH.kAUu$hgdOkyCR9wMlGb17RaTpJVXD37kUH7plqIuZw0ZRAbl5BzjBXONDtpLQmYdwVoOVH0XobR5w7DOY3HAEL41Iw/"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.2/24
+set interfaces ge-0/0/1 unit 0 family inet address 10.10.0.2/24
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 192.0.2.2
+set routing-options autonomous-system 65002
+set protocols bgp group R1 type external
+set protocols bgp group R1 peer-as 65001
+set protocols bgp group R1 neighbor 10.1.0.1
+set protocols bgp group R1 neighbor 10.10.0.1

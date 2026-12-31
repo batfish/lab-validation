@@ -1,0 +1,47 @@
+# r1 and r2 reach each other only through sw1. The session over
+# 10.1.0.0/24 comes up only if sw1's ge-0/0/0 and ge-0/0/1, which are
+# `family ethernet-switching` with no `vlan members`, bridge in the same
+# VLAN (the device puts both in `default`, VLAN 1). The session over
+# 10.10.0.0/24 is the control: sw1's ge-0/0/2 and ge-0/0/3 are in v10.
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.1.0.2
+    description: "r1-r2 eBGP through sw1 ge-0/0/0 and ge-0/0/1 (no vlan members)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.1.0.1
+    description: "r2-r1 eBGP through sw1 ge-0/0/1 and ge-0/0/0 (no vlan members)"
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.10.0.2
+    description: "r1-r2 eBGP through sw1 ge-0/0/2 and ge-0/0/3 (v10, control)"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.10.0.1
+    description: "r2-r1 eBGP through sw1 ge-0/0/3 and ge-0/0/2 (v10, control)"
+  - type: command_output
+    node: sw1
+    command: show vlans default
+    matches:
+      - "^default-switch +default +1 *$"
+      - "ge-0/0/0\\.0\\*"
+      - "ge-0/0/1\\.0\\*"
+    description: "sw1 puts ge-0/0/0.0 and ge-0/0/1.0 in VLAN default, tag 1"
+  - type: command_output
+    node: sw1
+    command: show vlans v10
+    matches:
+      - "^default-switch +v10 +10 *$"
+      - "ge-0/0/2\\.0\\*"
+      - "ge-0/0/3\\.0\\*"
+    description: "sw1 puts ge-0/0/2.0 and ge-0/0/3.0 in v10, tag 10"
+
+# Which VLAN sw1 puts each port in, and in which mode.
+collect:
+  - node: sw1
+    command: show vlans
+  - node: sw1
+    command: show ethernet-switching interface | display json
+  - node: sw1
+    command: show ethernet-switching interface
