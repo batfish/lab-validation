@@ -1,5 +1,6 @@
 import json
 import math
+from pathlib import Path
 
 import attr
 import pytest
@@ -1046,6 +1047,90 @@ def test_validate_evpn_rib_routes_equal() -> None:
     assert AristaValidator._diff_evpn_routes_cost(
         arista_route, attr.evolve(batfish_route, origin_type="EGP")
     ) == [("origin_type", 1.0)]
+
+
+def test_diff_evpn_routes_cost_communities() -> None:
+    arista_route = AristaEvpnRoute(
+        vrf="vrf",
+        network="1.1.1.0/24",
+        is_active=True,
+        next_hop_ip=None,
+        local_preference=100,
+        as_path=(),
+        weight=0,
+        as_path_type="Local",
+        origin="Igp",
+        origin_protocol=None,
+        route_distinguisher="rd",
+        communities=frozenset({"100:1", "2:20:20", "514:4200000000L:7"}),
+    )
+    batfish_route = EvpnRibRoute(
+        vrf="vrf",
+        network="1.1.1.0/24",
+        next_hop=NextHopDiscard(),
+        protocol="bgp",
+        metric=0,
+        # Other extended and large communities are not compared.
+        communities=(
+            "100:1",
+            "2:20:20",
+            "514:4200000000L:7",
+            "3:65000:5",
+            "780:0:8",
+            "large:65000:1:2",
+        ),
+        local_preference=100,
+        as_path="",
+        origin_protocol="connected",
+        origin_type="IGP",
+        tag=0,
+        route_distinguisher="rd",
+    )
+    assert AristaValidator._diff_evpn_routes_cost(arista_route, batfish_route) == []
+
+    for communities in (
+        ("100:1", "2:1:1", "514:4200000000L:7"),
+        ("2:20:20", "514:4200000000L:7"),
+        ("100:1", "2:20:20", "514:4200000000L:7", "100:2"),
+    ):
+        assert AristaValidator._diff_evpn_routes_cost(
+            arista_route, attr.evolve(batfish_route, communities=communities)
+        ) == [("communities", 1.0)]
+
+    # Not collected: not compared.
+    assert (
+        AristaValidator._diff_evpn_routes_cost(
+            attr.evolve(arista_route, communities=None),
+            attr.evolve(batfish_route, communities=()),
+        )
+        == []
+    )
+
+
+def test_parse_evpn_routes_communities(tmp_path: Path) -> None:
+    route = {
+        "routeKeyDetail": {"ipGenPrefix": "10.1.0.1/32", "rd": "10.255.0.1:1"},
+        "evpnRoutePaths": [
+            {
+                "asPathEntry": {"asPath": "i", "asPathType": "Local"},
+                "nextHop": "",
+                "routeType": {"active": True, "origin": "Igp"},
+                "routeDetail": {
+                    "communities": ["100:1"],
+                    "extCommunities": ["Route-Target-AS:20:20"],
+                },
+            }
+        ],
+    }
+    text = json.dumps({"vrf": "default", "evpnRoutes": {"key": route}})
+    (tmp_path / AristaValidator.SHOW_EVPN_FILENAME).write_text(text)
+    validator = AristaValidator(tmp_path)
+    assert [r.communities for r in validator._parse_evpn_routes()] == [None]
+
+    (tmp_path / AristaValidator.SHOW_EVPN_DETAIL_FILENAME).write_text(text)
+    assert [r.communities for r in validator._parse_evpn_routes()] == [
+        frozenset({"100:1", "2:20:20"})
+    ]
 
 
 def test_diff_evpn_routes_cost_special_nhip_cases() -> None:

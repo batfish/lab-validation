@@ -1,7 +1,13 @@
+import json
+from typing import Any
+
 import pytest
 
 from lab_validation.parsers.arista.commands.evpn_routes import (
     _get_as_path,
+    _route_target,
+    _standard_community,
+    parse_show_bgp_evpn_detail_json_communities,
     parse_show_bgp_evpn_json,
 )
 from lab_validation.parsers.arista.models.routes import AristaEvpnRoute
@@ -210,3 +216,104 @@ def test_parse_show_bgp_evpn_json_route_distinguisher(
         f' "rd": "{printed}"}}, "evpnRoutePaths": [' + _imet_path("") + "]}}}"
     )
     assert [r.route_distinguisher for r in parse_show_bgp_evpn_json(text)] == [expected]
+
+
+def _detail_path(
+    active: bool, communities: list[str], ext_communities: list[str]
+) -> dict[str, Any]:
+    return {
+        "routeType": {"active": active},
+        "routeDetail": {
+            "communities": communities,
+            "extCommunities": ext_communities,
+            "largeCommunities": ["65000:1:2"],
+        },
+    }
+
+
+def test_parse_show_bgp_evpn_detail_json_communities() -> None:
+    """Communities of the active path, as cEOS 4.37.1F prints them. A route
+    with two active paths cannot be told apart, and one with none is absent."""
+    vxlan = ["TunnelEncap:tunnelTypeVxlan", "EvpnRouterMac:00:1c:73:07:34:58"]
+    routes = {
+        "one": [
+            _detail_path(False, ["100:9"], []),
+            _detail_path(
+                True,
+                ["internet", "100:1", "no-export"],
+                ["Route-Target-AS:20:20", *vxlan],
+            ),
+        ],
+        "two": [_detail_path(True, [], []), _detail_path(True, [], [])],
+        "none": [_detail_path(False, [], [])],
+    }
+    text = json.dumps(
+        {"evpnRoutes": {k: {"evpnRoutePaths": v} for k, v in routes.items()}}
+    )
+    assert parse_show_bgp_evpn_detail_json_communities(text) == {
+        "one": frozenset({"0:0", "100:1", "65535:65281", "2:20:20"}),
+        "two": None,
+    }
+    assert (
+        parse_show_bgp_evpn_detail_json_communities('{"errors": ["Not supported"]}')
+        == {}
+    )
+
+
+def test_parse_show_bgp_evpn_json_communities() -> None:
+    """Communities are given to the active path only."""
+    paths = [
+        _imet_path("10.0.0.1"),
+        _imet_path("10.0.0.2").replace('"active": true', '"active": false'),
+    ]
+    text = (
+        '{"vrf": "default", "evpnRoutes": {"key": {"routeKeyDetail":'
+        ' {"ipGenAddr": "10.0.0.1", "rd": "10.0.0.1:1"},'
+        ' "evpnRoutePaths": [' + ",".join(paths) + "]}}}"
+    )
+    routes = parse_show_bgp_evpn_json(text, {"key": frozenset({"2:1:1"})})
+    assert [r.communities for r in routes] == [frozenset({"2:1:1"}), None]
+    assert [r.communities for r in parse_show_bgp_evpn_json(text)] == [None, None]
+    with pytest.raises(KeyError):
+        parse_show_bgp_evpn_json(text, {})
+
+
+@pytest.mark.parametrize(
+    "printed, expected",
+    [
+        ("GSHUT", "65535:0"),
+        ("llgr-stale", "65535:6"),
+        ("no-llgr", "65535:7"),
+        ("no-advertise", "65535:65282"),
+        ("local-as", "65535:65283"),
+        ("65535:65284", "65535:65284"),
+    ],
+)
+def test_standard_community(printed: str, expected: str) -> None:
+    assert _standard_community(printed) == expected
+
+
+@pytest.mark.parametrize(
+    "printed, expected",
+    [
+        ("Route-Target-AS:100:4294967295", "2:100:4294967295"),
+        ("Route-Target-IP:10.255.0.1:9", "258:184483841L:9"),
+        ("Route-Target-AS4:4200000000:7", "514:4200000000L:7"),
+        ("Route-Target-AS4:64086.59904:7", "514:4200000000L:7"),
+    ],
+)
+def test_route_target(printed: str, expected: str) -> None:
+    assert _route_target(printed) == expected
+
+
+@pytest.mark.parametrize(
+    "community", ["Route-Origin-AS:65000:5", "EvpnMacMobility:sticky"]
+)
+def test_route_target_unrecognized(community: str) -> None:
+    with pytest.raises(ValueError, match="Unrecognized extended community"):
+        _route_target(community)
+
+
+def test_standard_community_unrecognized() -> None:
+    with pytest.raises(ValueError, match="Unrecognized community"):
+        _standard_community("new-name")
