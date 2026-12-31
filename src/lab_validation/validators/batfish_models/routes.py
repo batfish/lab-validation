@@ -23,6 +23,11 @@ def convert_as_path(
     current_as_set: list[int] | None = None
 
     for part in text_parts:
+        # An AS_SET of more than one AS, such as "{65003,65004}".
+        if part.startswith("{") and part.endswith("}"):
+            assert current_as_set is None
+            ret.append(tuple(int(a) for a in part[1:-1].split(",")))
+            continue
         if part.startswith("("):
             assert current_as_set is None
             current_as_set = []

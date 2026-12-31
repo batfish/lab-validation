@@ -118,6 +118,24 @@ def _canonicalize_community(community: str) -> str:
     raise ValueError(f"Unrecognized community {community!r}")
 
 
+def _parse_as_path(text: str) -> tuple[int | tuple[int, ...], ...]:
+    """Reads an AS path as IOS prints it, such as "64512 {65003,65004}".
+
+    An AS_SET is printed in braces. One of a single AS is that AS, as in
+    Batfish's AS_Path column, which prints it with no braces; a larger one is
+    a tuple of its ASes, as convert_as_path reads Batfish's "{65003,65004}".
+    """
+    ret: list[int | tuple[int, ...]] = []
+    for part in text.split():
+        if part.startswith("{"):
+            assert part.endswith("}"), text
+            members = tuple(int(a) for a in part[1:-1].split(","))
+            ret.append(members[0] if len(members) == 1 else members)
+        else:
+            ret.append(int(part))
+    return tuple(ret)
+
+
 def _route_from_detail(path: IosBgpPathDetail) -> IosBgpRoute:
     # IOS prints the importing VRF's router ID for a path imported from another
     # VRF "from 0.0.0.0", and Batfish keeps the source VRF's originator.
@@ -133,7 +151,7 @@ def _route_from_detail(path: IosBgpPathDetail) -> IosBgpRoute:
         metric=path.metric or 0,
         local_preference=path.local_preference,
         weight=path.weight or 0,
-        as_path=tuple(map(int, path.as_path.split())),
+        as_path=_parse_as_path(path.as_path),
         origin_type=_ORIGIN_CODES[path.origin],
         communities=frozenset(map(_canonicalize_community, path.communities)),
         originator_id=originator_id,

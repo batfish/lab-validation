@@ -743,3 +743,23 @@ def test_diff_bgp_routes_cost_table_ignores_communities(tmp_path: Path) -> None:
     table_route = attr.evolve(route[1], communities=None, originator_id=None)
     batfish = attr.evolve(_batfish_bgp_route(), originator_id="4.4.4.4")
     assert IosValidator._diff_bgp_routes_cost(("default", table_route), batfish) == []
+
+
+@pytest.mark.parametrize(
+    "device,batfish,expected",
+    [
+        # Batfish prints an AS_SET of one AS with no braces.
+        ("64512 {65003}", "64512 65003", (64512, 65003)),
+        ("64512 {65003,65004}", "64512 {65003,65004}", (64512, (65003, 65004))),
+    ],
+)
+def test_get_bgp_rib_all_vrfs_detail_as_set(
+    tmp_path: Path, device: str, batfish: str, expected: tuple[Any, ...]
+) -> None:
+    text = _BGP_DETAIL.replace(
+        "  65003\n", f"  {device}, (aggregated by 64512 10.0.1.1)\n", 1
+    )
+    (route,) = _bgp_detail_routes(tmp_path, text)
+    assert route[1].as_path == expected
+    bf = attr.evolve(_batfish_bgp_route(), as_path=batfish)
+    assert [k for k, _ in IosValidator._diff_bgp_routes_cost(route, bf)] == []
