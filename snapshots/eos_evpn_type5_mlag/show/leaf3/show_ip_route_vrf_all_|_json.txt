@@ -4,8 +4,24 @@
             "routingDisabled": false,
             "allRoutesProgrammedHardware": true,
             "allRoutesProgrammedKernel": true,
-            "defaultRouteState": "notSet",
+            "defaultRouteState": "reachable",
             "routes": {
+                "0.0.0.0/0": {
+                    "hardwareProgrammed": true,
+                    "routeType": "kernel",
+                    "routeLeaked": false,
+                    "kernelProgrammed": true,
+                    "preference": 40,
+                    "metric": 0,
+                    "routeAction": "forward",
+                    "directlyConnected": false,
+                    "vias": [
+                        {
+                            "nexthopAddr": "172.20.20.1",
+                            "interface": "Management0"
+                        }
+                    ]
+                },
                 "10.0.1.4/31": {
                     "hardwareProgrammed": true,
                     "routeType": "connected",
@@ -185,7 +201,7 @@
                             "nexthopAddr": "",
                             "vtepAddr": "10.255.1.1",
                             "vni": 50002,
-                            "routerMac": "02:1c:73:8b:b4:96",
+                            "routerMac": "02:1c:73:30:3e:d0",
                             "localInterface": "Vxlan1"
                         }
                     ]
@@ -204,7 +220,7 @@
                             "nexthopAddr": "",
                             "vtepAddr": "10.255.1.1",
                             "vni": 50002,
-                            "routerMac": "02:1c:73:8b:b4:96",
+                            "routerMac": "02:1c:73:30:3e:d0",
                             "localInterface": "Vxlan1"
                         }
                     ]
@@ -236,7 +252,7 @@
                             "nexthopAddr": "",
                             "vtepAddr": "10.255.1.1",
                             "vni": 50002,
-                            "routerMac": "02:1c:73:8b:b4:96",
+                            "routerMac": "02:1c:73:30:3e:d0",
                             "localInterface": "Vxlan1"
                         }
                     ]
@@ -263,7 +279,7 @@
                             "nexthopAddr": "",
                             "vtepAddr": "10.255.1.1",
                             "vni": 50001,
-                            "routerMac": "02:1c:73:8b:b4:96",
+                            "routerMac": "02:1c:73:30:3e:d0",
                             "localInterface": "Vxlan1"
                         }
                     ]
@@ -282,7 +298,7 @@
                             "nexthopAddr": "",
                             "vtepAddr": "10.255.1.1",
                             "vni": 50001,
-                            "routerMac": "02:1c:73:8b:b4:96",
+                            "routerMac": "02:1c:73:30:3e:d0",
                             "localInterface": "Vxlan1"
                         }
                     ]
@@ -327,7 +343,7 @@
                             "nexthopAddr": "",
                             "vtepAddr": "10.255.1.1",
                             "vni": 50001,
-                            "routerMac": "02:1c:73:8b:b4:96",
+                            "routerMac": "02:1c:73:30:3e:d0",
                             "localInterface": "Vxlan1"
                         }
                     ]
