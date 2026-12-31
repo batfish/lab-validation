@@ -401,6 +401,7 @@ class JunosValidator(VendorValidator):
             "lc-",  # line card internal
             "mif",  # management infrastructure filter
             "lsi",  # label switched interface (VPLS/MPLS)
+            "lsq-",  # link services queuing (vSRX)
             "lt-",  # logical tunnel
             "mt-",  # multicast tunnel on a tunnel-services PIC
             "mtun",  # multicast tunnel
@@ -426,6 +427,12 @@ class JunosValidator(VendorValidator):
         _EXCLUDE_EXACT = {
             "lo0.16384",  # internal loopback unit
             "lo0.16385",  # non-configurable router control traffic
+            "lo0.32768",  # internal loopback unit (vSRX)
+            "ppd0",  # PIM de-encapsulation (vSRX)
+            "ppe0",  # PIM encapsulation (vSRX)
+            # The physical VLAN interface vSRX always reports; a configured
+            # vlan.N unit is still compared.
+            "vlan",
         }
 
         excluded_exact = _EXCLUDE_EXACT | unconfigured
