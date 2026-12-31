@@ -32,6 +32,8 @@ RT_PREFIX_LENGTH = "rt-prefix-length"
 PEER_AS = "peer-as"
 LOCAL_AS = "local-as"
 TAG = "rt-tag"
+BGP_RT_FLAG = "bgp-rt-flag"
+GATEWAY = "gateway"
 
 
 def _merge_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -81,6 +83,12 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
         network = route[RT_DESTINATION][0][DATA]
         if "/" not in network and RT_PREFIX_LENGTH in route:
             network = f"{network}/{route[RT_PREFIX_LENGTH][0][DATA]}"
+        contributor_gateways = {
+            gateway
+            for entry in route[RT_ENTRY]
+            if "MultipathContrib" in _get_bgp_flags(entry)
+            for gateway in _get_gateways(entry)
+        }
         for entry in route[RT_ENTRY]:
             assert ACTIVE_TAG in entry
             assert PROTOCOL_NAME in entry and len(entry[PROTOCOL_NAME]) == 1
@@ -147,11 +155,21 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
                 )
                 continue
 
+            # A "Multipath" entry also lists the next hops of the entries that
+            # contribute to it, which have rows of their own under their own
+            # attributes. A recursive contributor's gateway is its protocol
+            # next hop, which matches none of the resolved next hops listed.
+            borrowed: set[str] = set()
+            if "Multipath" in _get_bgp_flags(entry):
+                borrowed = contributor_gateways - _get_gateways(entry)
+
             for nh in entry[NH]:
                 assert TO not in nh or len(nh[TO]) == 1
                 assert VIA in nh and len(nh[VIA]) == 1
                 next_hop_int = nh[VIA][0][DATA]
                 next_hop_ip = nh[TO][0][DATA]
+                if next_hop_ip in borrowed:
+                    continue
                 as_path, origin_type = _get_as_path(as_path_str)
 
                 bgp_routes.append(
@@ -174,6 +192,16 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
                     )
                 )
     return bgp_routes
+
+
+def _get_bgp_flags(entry: dict[str, Any]) -> list[str]:
+    """The words of "bgp-rt-flag", which only the detail form has."""
+    flags: str = entry.get(BGP_RT_FLAG, [{}])[0].get(DATA, "")
+    return flags.split()
+
+
+def _get_gateways(entry: dict[str, Any]) -> set[str]:
+    return {gateway[DATA] for gateway in entry.get(GATEWAY, [])}
 
 
 def _get_as_path(as_path_str: str) -> tuple[Sequence[int | tuple[int, ...]], str]:
