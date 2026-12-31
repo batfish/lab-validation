@@ -45,43 +45,47 @@ def match_pairs(
     :return: list of tuples of (element_left, element_right, cost_of_this_match)
     """
     result: list[tuple[S | None, T | None, CostResult]] = []
-    used_left: list[
-        S
-    ] = []  # should ideally be set but not all real route objects are hashable (e.g., Panos)
-    used_right: set[T] = set()
+    # Elements are tracked by position: two that are equal are still two.
+    used_left: set[int] = set()
+    used_right: set[int] = set()
 
     # match right with perfect matches if any
-    for r in right:
+    for j, r in enumerate(right):
         matched_left = next(
-            (l for l in left if l not in used_left and cost_total(l, r, cost) == 0),
+            (
+                i
+                for i, l in enumerate(left)
+                if i not in used_left and cost_total(l, r, cost) == 0
+            ),
             None,
         )
         if matched_left is not None:
-            result.append((matched_left, r, []))
-            used_left.append(matched_left)
-            used_right.add(r)
+            result.append((left[matched_left], r, []))
+            used_left.add(matched_left)
+            used_right.add(j)
 
     # greedy matching for the left for what remains
-    for l in left:
-        if l in used_left:
+    for i, l in enumerate(left):
+        if i in used_left:
             continue
         best_right = min(
             (
-                r
-                for r in right
-                if r not in used_right and cost_total(l, r, cost) != math.inf
+                j
+                for j, r in enumerate(right)
+                if j not in used_right and cost_total(l, r, cost) != math.inf
             ),
-            key=lambda r: cost_total(l, r, cost),
+            key=lambda j: cost_total(l, right[j], cost),
             default=None,
         )
         if best_right is not None:
             # appending cost also for now for debugging purposes
-            result.append((l, best_right, cost(l, best_right)))
+            result.append((l, right[best_right], cost(l, right[best_right])))
             used_right.add(best_right)
         else:
             result.append((l, None, [("unmatched", math.inf)]))
-    for r in set(right) - used_right:
-        result.append((None, r, [("unmatched", math.inf)]))
+    for j, r in enumerate(right):
+        if j not in used_right:
+            result.append((None, r, [("unmatched", math.inf)]))
     return result
 
 

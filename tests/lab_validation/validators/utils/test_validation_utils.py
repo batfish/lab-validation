@@ -110,6 +110,26 @@ def test_match_pairs_more_in_left() -> None:
     ]
 
 
+def _equal_cost(left: str, right: str) -> list[tuple[str, float]]:
+    return [] if left == right else [("value", 1.0)]
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        (["a", "a"], ["a"], [("a", "a"), ("a", None)]),
+        (["a"], ["a", "a"], [("a", "a"), (None, "a")]),
+        (["a", "a"], ["a", "a"], [("a", "a"), ("a", "a")]),
+    ],
+)
+def test_match_pairs_equal_elements(
+    left: list[str],
+    right: list[str],
+    expected: list[tuple[str | None, str | None]],
+) -> None:
+    assert [(l, r) for l, r, _ in match_pairs(left, right, _equal_cost)] == expected
+
+
 def test_match_pairs_duplicate_route_in_different_vrf() -> None:
     left = [
         IosIpRoute(
