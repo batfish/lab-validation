@@ -1,0 +1,143 @@
+{
+  "cases": [
+    {
+      "node": "leaf1",
+      "policy": "RT-OUT",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.1/32",
+        "communities": [
+          "100:1",
+          "2:1:1",
+          "2:2:2"
+        ]
+      },
+      "session": {
+        "localAs": 65101,
+        "remoteAs": 65102,
+        "localIp": "10.255.0.1",
+        "remoteIp": "10.255.0.2"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "100:1",
+          "2:20:20"
+        ]
+      },
+      "device": "before the map: show/leaf1/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 9-10; after: show/leaf2/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 9-10"
+    },
+    {
+      "node": "leaf1",
+      "policy": "RT-OUT",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.2/32",
+        "communities": [
+          "100:2",
+          "2:1:1",
+          "2:2:2"
+        ]
+      },
+      "session": {
+        "localAs": 65101,
+        "remoteAs": 65102,
+        "localIp": "10.255.0.1",
+        "remoteIp": "10.255.0.2"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "100:2",
+          "2:20:20",
+          "2:30:30"
+        ]
+      },
+      "device": "before the map: show/leaf1/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 18-19; after: show/leaf2/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 18-19"
+    },
+    {
+      "node": "leaf1",
+      "policy": "RT-OUT",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.3/32",
+        "communities": [
+          "100:3",
+          "2:1:1",
+          "2:2:2"
+        ]
+      },
+      "session": {
+        "localAs": 65101,
+        "remoteAs": 65102,
+        "localIp": "10.255.0.1",
+        "remoteIp": "10.255.0.2"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "100:3",
+          "2:1:1",
+          "2:2:2",
+          "2:20:20"
+        ]
+      },
+      "device": "before the map: show/leaf1/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 27-28; after: show/leaf2/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 27-28"
+    },
+    {
+      "node": "leaf1",
+      "policy": "RT-OUT",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.4/32",
+        "communities": [
+          "100:4",
+          "2:1:1",
+          "2:2:2"
+        ]
+      },
+      "session": {
+        "localAs": 65101,
+        "remoteAs": 65102,
+        "localIp": "10.255.0.1",
+        "remoteIp": "10.255.0.2"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "100:4",
+          "2:2:2"
+        ]
+      },
+      "device": "before the map: show/leaf1/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 36-37; after: show/leaf2/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 36-37"
+    },
+    {
+      "node": "leaf1",
+      "policy": "RT-OUT",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.5/32",
+        "communities": [
+          "100:5",
+          "2:1:1",
+          "2:2:2"
+        ]
+      },
+      "session": {
+        "localAs": 65101,
+        "remoteAs": 65102,
+        "localIp": "10.255.0.1",
+        "remoteIp": "10.255.0.2"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "100:5",
+          "2:1:1",
+          "2:2:2"
+        ]
+      },
+      "device": "before the map: show/leaf1/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 45-46; after: show/leaf2/show_bgp_evpn_route-type_ip-prefix_ipv4_detail.txt lines 45-46"
+    }
+  ]
+}
