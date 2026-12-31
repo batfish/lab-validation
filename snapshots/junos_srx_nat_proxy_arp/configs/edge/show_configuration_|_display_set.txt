@@ -1,0 +1,15 @@
+set version 25.4R1.12
+set system host-name edge
+set system root-authentication encrypted-password "$6$xC2JFGfX$wFEuiGRQP5f2Kc8bZFgp.OP1IPDdEQH/qHRVZXtcGBha2xVoWX.3fjHgvsdUY5WqNrR7xUsMwhNRZFG9fZljI/"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$pnTZf2yx$BaGZAbSlm2PTw55G2riia7IuSjg18R.eLDLFGnGKgrGEAROTExVmx7zuTgS08tnp/h4yu9QSigl7TYXCNCnRu1"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family inet address 198.51.100.1/28
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2

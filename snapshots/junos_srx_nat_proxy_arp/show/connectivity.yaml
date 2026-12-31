@@ -1,0 +1,32 @@
+# edge's pings from 198.51.100.1, which source/checks.yaml asserts and
+# show/edge/ping_198.51.100.*_count_3_rapid.txt record. edge resolved srx's
+# own 198.51.100.2 and the NAT addresses 198.51.100.10 and .11 to one MAC
+# address (show/edge/show_arp_no-resolve_|_display_json.txt): srx answers
+# ARP for the two NAT addresses because `security nat proxy-arp` lists them.
+# - 198.51.100.2: srx's own address, answered.
+# - 198.51.100.10: translated to 10.20.0.10 (rule web-01) and permitted by
+#   policy ping-in; answered by the inside host.
+# - 198.51.100.11: translated to 10.20.0.11 (rule web-02) and denied by
+#   policy deny-web-02 (show/srx/show_security_nat_static_rule_all.txt,
+#   show/srx/show_security_policies_hit-count.txt); no answer.
+# edge's ping to 198.51.100.12, which srx does not proxy-ARP for, is left
+# out: no device answers ARP for it.
+entries:
+  - src_hostname: edge
+    disposition: success
+    flow:
+      src_ip: 198.51.100.1
+      dst_ip: 198.51.100.2
+      application: icmp
+  - src_hostname: edge
+    disposition: success
+    flow:
+      src_ip: 198.51.100.1
+      dst_ip: 198.51.100.10
+      application: icmp
+  - src_hostname: edge
+    disposition: failure
+    flow:
+      src_ip: 198.51.100.1
+      dst_ip: 198.51.100.11
+      application: icmp

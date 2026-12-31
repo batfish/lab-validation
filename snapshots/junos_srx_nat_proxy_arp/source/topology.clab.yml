@@ -1,0 +1,35 @@
+# Junos SRX static NAT with `security nat proxy-arp` (batfish/batfish#10685).
+#
+#            198.51.100.0/28                    10.20.0.0/24
+#   edge ge-0/0/0 .1 ---- .2 ge-0/0/0 srx ge-0/0/1 .1 ---- web .10 .11 .12
+#
+# srx publishes 10.20.0.10, .11 and .12 as 198.51.100.10, .11 and .12 on
+# its outside subnet. It proxy-ARPs for .10 and .11 only. "web" is a Linux
+# host holding the three inside addresses; it has no configuration in the
+# snapshot.
+
+name: junos-srx-nat-proxy-arp
+
+topology:
+  nodes:
+    srx:
+      kind: juniper_vsrx
+      image: vrnetlab/juniper_vsrx:21.3R1.9
+      startup-config: configs/srx.cfg
+    edge:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/edge.cfg
+    web:
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool
+      exec:
+        - ip link set eth1 up
+        - ip addr add 10.20.0.10/24 dev eth1
+        - ip addr add 10.20.0.11/24 dev eth1
+        - ip addr add 10.20.0.12/24 dev eth1
+        - ip route replace default via 10.20.0.1 dev eth1
+
+  links:
+    - endpoints: ["edge:eth1", "srx:eth1"]
+    - endpoints: ["srx:eth2", "web:eth1"]
