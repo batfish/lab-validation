@@ -1,0 +1,17 @@
+entries:
+  # Junos prints a static ARP entry with `publish` as two `display set`
+  # lines, the second `arp <ip> publish` with no `mac`
+  # (configs/r1/show_configuration_|_display_set.txt, lines 13 and 15).
+  # Batfish recognizes `publish` only after `mac <mac>` on the same line,
+  # so it reports these lines unrecognized and treats both entries as
+  # unpublished. That is also why test_connectivity_matrix passes for
+  # now: with the entries published, Batfish has r1 take r2's packets to
+  # 10.1.0.5 and discard them by FROM-LAN (DENIED_IN), though the device
+  # delivers them to the host (batfish/batfish#10876).
+  - hostname: r1
+    test_name: test_recognized_lines
+    skip:
+      reason: "https://github.com/batfish/batfish/issues/10896"
+    failures:
+      - "set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.1/24 arp 10.1.0.5 publish"
+      - "set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.1/24 arp 10.1.0.6 publish"
