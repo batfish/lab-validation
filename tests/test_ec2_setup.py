@@ -201,6 +201,15 @@ def test_warns_of_each_image_the_bucket_did_not_give(tmp_path: Path) -> None:
     ]
 
 
+def test_hyphenated_vjunos_switch_tarball_is_loaded(tmp_path: Path) -> None:
+    tarball = "vjunos-switch-25.4R1.12.tar.gz"
+
+    output = load_images(tmp_path, "vjunos-switch", [f"docker-images/{tarball}"])
+
+    assert f"Loading Docker image: {tarball}" in output
+    assert warnings(output) == []
+
+
 @pytest.mark.parametrize("image_filter", ["all", "none"])
 def test_no_warning_for_all_or_none(tmp_path: Path, image_filter: str) -> None:
     assert warnings(load_images(tmp_path, image_filter, [])) == []

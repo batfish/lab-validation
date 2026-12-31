@@ -145,7 +145,7 @@ classify_image() {
             image_tag="vjunos-evolved"
             image_grep="junos"
             dest="/home/ubuntu/vrnetlab/juniper/vjunosevolved" ;;
-        vJunos-switch-*|vjunosswitch-*|vjunos-switch_*)
+        vJunos-switch-*|vjunos-switch-*|vjunosswitch-*|vjunos-switch_*)
             image_tag="vjunos-switch"
             image_grep="junos"
             dest="/home/ubuntu/vrnetlab/juniper/vjunosswitch" ;;
