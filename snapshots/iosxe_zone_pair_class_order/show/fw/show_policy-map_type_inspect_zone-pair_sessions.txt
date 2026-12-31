@@ -1,0 +1,31 @@
+  Zone-pair: ZP-IN-OUT 
+  Service-policy inspect : PM-IN-OUT
+
+    Class-map: Z-LINK-BGP (match-any)  
+      Match: access-group name ACL-LINK-BGP
+      Drop
+        35 packets, 2030 bytes
+
+    Class-map: Y-LOOP-BGP (match-any)  
+      Match: access-group name ACL-LOOP-BGP
+      Inspect
+        Established Sessions
+         Session ID 0x00000000 (1.1.1.1:22096)=>(2.2.2.2:179) bgp SIS_OPEN
+          Created 00:05:45, Last heard 00:00:08
+          Bytes sent (initiator:responder) [248:267]
+
+
+    Class-map: B-LINK-TCP (match-any)  
+      Match: access-group name ACL-LINK-TCP
+      Inspect
+
+
+    Class-map: A-LOOP-TCP (match-any)  
+      Match: access-group name ACL-LOOP-TCP
+      Drop
+        0 packets, 0 bytes
+
+    Class-map: class-default (match-any)  
+      Match: any 
+      Drop
+        0 packets, 0 bytes
