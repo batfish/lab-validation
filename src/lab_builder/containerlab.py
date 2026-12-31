@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import subprocess
 import time
@@ -12,6 +13,142 @@ import yaml
 from lab_builder.config import get_profile
 from lab_builder.models import NodeInfo
 
+# containerlab's default management subnets. Each gateway is the first address.
+MGMT_SUBNETS = {
+    "mgmt-ipv4": ipaddress.ip_network("172.20.20.0/24"),
+    "mgmt-ipv6": ipaddress.ip_network("3fff:172:20:20::/64"),
+}
+
+# Node kinds that containerlab gives no management address.
+KINDS_WITHOUT_MGMT = {"bridge", "ovs-bridge", "host", "ext-container"}
+
+
+def _addressed_copy_path(topology_file: Path) -> Path:
+    # Not *.clab.yml, which containerlab takes for a topology of its own.
+    return topology_file.with_name(f"{topology_file.stem}.with-mgmt.yml")
+
+
+def _has_mgmt_address(topology: dict, name: str) -> bool:
+    """Whether containerlab gives the node a management address.
+
+    A setting comes from the node, its group, its kind, or the defaults,
+    in that order.
+    """
+    node = topology["nodes"][name] or {}
+    defaults = topology.get("defaults") or {}
+    groups = topology.get("groups") or {}
+    kinds = topology.get("kinds") or {}
+
+    def group(group_name: str | None) -> dict:
+        return groups.get(group_name) or {}
+
+    kind_name = (
+        node.get("kind")
+        or group(node.get("group")).get("kind")
+        or group(defaults.get("group")).get("kind")
+        or defaults.get("kind")
+    )
+    kind = kinds.get(kind_name) or {}
+    network_mode = (
+        node.get("network-mode")
+        or group(node.get("group") or kind.get("group") or defaults.get("group")).get(
+            "network-mode"
+        )
+        or kind.get("network-mode")
+        or defaults.get("network-mode")
+        or ""
+    )
+    return (
+        kind_name not in KINDS_WITHOUT_MGMT
+        and network_mode not in ("host", "none")
+        and not network_mode.startswith("container:")
+    )
+
+
+def _addresses_held_by_others(
+    lab: str, nodes: set[str]
+) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    """Return the addresses of the containers that deploying will not replace.
+
+    A container of a node since renamed or removed counts: --reconfigure
+    leaves it, and containerlab then says that the lab is already deployed.
+    Were its address taken again, containerlab would report that instead.
+    """
+
+    def docker(*args: str) -> str:
+        result = subprocess.run(
+            ["sudo", "docker", *args], capture_output=True, text=True
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"docker {args[0]} failed (exit {result.returncode}):\n{result.stderr}"
+            )
+        return result.stdout
+
+    ids = docker("ps", "--all", "--quiet").split()
+    if not ids:
+        return set()
+
+    held = set()
+    for container in json.loads(docker("inspect", *ids)):
+        labels = container["Config"]["Labels"] or {}
+        # An SR-SIM node with components holds its address on a helper
+        # container, which names the node as its root.
+        if labels.get("containerlab") == lab and (
+            labels.get("clab-node-name") in nodes
+            or labels.get("clab-root-node-name") in nodes
+        ):
+            continue
+        for network in (container["NetworkSettings"]["Networks"] or {}).values():
+            # A stopped container has only the addresses it asked for.
+            requested = network.get("IPAMConfig") or {}
+            for address in (
+                network.get("IPAddress"),
+                network.get("GlobalIPv6Address"),
+                requested.get("IPv4Address"),
+                requested.get("IPv6Address"),
+            ):
+                if address:
+                    held.add(ipaddress.ip_address(address))
+    return held
+
+
+def _write_addressed_copy(topology_file: Path) -> Path:
+    """Return the topology file to deploy, with every management address set.
+
+    containerlab hands out addresses to the nodes without one in the order
+    of a Go map, which differs from one deploy to the next. This stands in
+    for the missing sort and can go once containerlab sorts. A topology with
+    its own `mgmt:` section is deployed as it is.
+    """
+    data = yaml.safe_load(topology_file.read_text())
+    if "mgmt" in data:
+        return topology_file
+
+    topology = data["topology"]
+    nodes = topology["nodes"]
+    names = sorted(name for name in nodes if _has_mgmt_address(topology, name))
+    # Copies, as two nodes can be one object through a YAML alias.
+    for name in names:
+        nodes[name] = dict(nodes[name] or {})
+
+    held = _addresses_held_by_others(data["name"], set(nodes))
+    for key, subnet in MGMT_SUBNETS.items():
+        taken = held | {subnet[1]}
+        taken |= {
+            ipaddress.ip_address(node[key])
+            for node in nodes.values()
+            if node and node.get(key)
+        }
+        free = (address for address in subnet.hosts() if address not in taken)
+        for name in names:
+            if not nodes[name].get(key):
+                nodes[name][key] = str(next(free))
+
+    copy = _addressed_copy_path(topology_file)
+    copy.write_text(yaml.safe_dump(data, sort_keys=False))
+    return copy
+
 
 def deploy(topology_file: str | Path) -> list[NodeInfo]:
     """Deploy a containerlab topology and return discovered nodes."""
@@ -19,8 +156,9 @@ def deploy(topology_file: str | Path) -> list[NodeInfo]:
     if not topology_file.exists():
         raise FileNotFoundError(f"Topology file not found: {topology_file}")
 
+    deployed_file = _write_addressed_copy(topology_file)
     result = subprocess.run(
-        ["sudo", "containerlab", "deploy", "-t", str(topology_file), "--reconfigure"],
+        ["sudo", "containerlab", "deploy", "-t", str(deployed_file), "--reconfigure"],
         capture_output=True,
         text=True,
     )
@@ -123,6 +261,9 @@ def destroy(topology_file: str | Path) -> None:
             f"containerlab destroy failed (exit {result.returncode}):\n{result.stderr}"
         )
     print(result.stdout)
+    # containerlab's destroy reads the file it deployed, so the copy stays
+    # until destroy succeeds.
+    _addressed_copy_path(topology_file).unlink(missing_ok=True)
 
 
 # Node kinds whose config a startup config cannot apply. A node of such a
