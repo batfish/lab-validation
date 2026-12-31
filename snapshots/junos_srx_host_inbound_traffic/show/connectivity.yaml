@@ -1,0 +1,51 @@
+# What srx1 answered to each host's probe of the address of the port the
+# host is on, which source/checks.yaml asserts before collection: c1 is in
+# zone trust (host-inbound-traffic allows only ping), c2 in zone mgmt (only
+# SSH). srx1 listens on TCP 22 and 443 on all addresses
+# (show/srx1/show_system_connections_inet.txt), so each failure below is
+# the zone dropping the packet; the TCP connects time out, with no reset.
+# Each entry is a round trip, as ping and a TCP connect are: Batfish's
+# bidirectional traceroute from the host must have the same outcome.
+entries:
+  # show/c1/ping_-c_3_-W_1_10.1.1.1.txt: 3 echoes answered
+  - src_hostname: c1
+    disposition: success
+    flow:
+      src_ip: 10.1.1.10
+      dst_ip: 10.1.1.1
+      headers: { ipProtocols: [icmp], icmpTypes: [8], icmpCodes: [0] }
+  # show/c1/nc_-zv_-w_3_10.1.1.1_22.txt: timed out
+  - src_hostname: c1
+    disposition: failure
+    flow:
+      src_ip: 10.1.1.10
+      dst_ip: 10.1.1.1
+      headers: { ipProtocols: [tcp], dstPorts: "22" }
+  # show/c1/nc_-zv_-w_3_10.1.1.1_443.txt: timed out
+  - src_hostname: c1
+    disposition: failure
+    flow:
+      src_ip: 10.1.1.10
+      dst_ip: 10.1.1.1
+      headers: { ipProtocols: [tcp], dstPorts: "443" }
+  # show/c2/ping_-c_3_-W_1_10.1.2.1.txt: no echo answered
+  - src_hostname: c2
+    disposition: failure
+    flow:
+      src_ip: 10.1.2.10
+      dst_ip: 10.1.2.1
+      headers: { ipProtocols: [icmp], icmpTypes: [8], icmpCodes: [0] }
+  # show/c2/nc_-zv_-w_3_10.1.2.1_22.txt: open
+  - src_hostname: c2
+    disposition: success
+    flow:
+      src_ip: 10.1.2.10
+      dst_ip: 10.1.2.1
+      headers: { ipProtocols: [tcp], dstPorts: "22" }
+  # show/c2/nc_-zv_-w_3_10.1.2.1_443.txt: timed out
+  - src_hostname: c2
+    disposition: failure
+    flow:
+      src_ip: 10.1.2.10
+      dst_ip: 10.1.2.1
+      headers: { ipProtocols: [tcp], dstPorts: "443" }

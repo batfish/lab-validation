@@ -1,0 +1,36 @@
+# Junos SRX security-zone host-inbound-traffic (batfish/batfish#10630).
+#
+#   c1 eth1 10.1.1.10 -- srx1 eth1 (ge-0/0/0) 10.1.1.1, zone trust   10.1.1.0/24
+#   c2 eth1 10.1.2.10 -- srx1 eth2 (ge-0/0/1) 10.1.2.1, zone mgmt    10.1.2.0/24
+#
+# Zone trust allows only ping to the device; zone mgmt allows only SSH.
+# srx1 runs both SSH and HTTPS (web-management) on every interface, so
+# what a zone does not allow is dropped by the zone alone. c1 and c2 are
+# FRR routers used as hosts: the checks ping srx1 and open TCP connections
+# to it from each, to the address of the port it is on. The README says
+# what the device answers.
+
+name: junos-srx-host-inbound-traffic
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+
+  nodes:
+    srx1:
+      kind: juniper_vsrx
+      image: vrnetlab/juniper_vsrx:21.3R1.9
+      startup-config: configs/srx1.cfg
+    c1:
+      kind: frr
+      startup-config: configs/c1.conf
+    c2:
+      kind: frr
+      startup-config: configs/c2.conf
+
+  links:
+    - endpoints: ["c1:eth1", "srx1:eth1"]
+      mtu: 1500
+    - endpoints: ["c2:eth1", "srx1:eth2"]
+      mtu: 1500
