@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -191,3 +192,90 @@ def test_validate_bgp_rib_routes_missing_in_batfish(tmp_path: Path) -> None:
 def test_validate_bgp_rib_routes_not_collected(tmp_path: Path) -> None:
     with pytest.raises(ValidationError, match="was not collected"):
         FrrValidator(tmp_path).validate_bgp_rib_routes([])
+
+
+# The paths of SHOW_BGP_VRF_ALL_IPV4_UNICAST_JSON in the form of FRR 10.7.1's
+# detail output, with communities added by hand.
+SHOW_BGP_VRF_ALL_IPV4_UNICAST_DETAIL_JSON = """\
+{
+"default":{
+ "vrfId": 0,
+ "vrfName": "default",
+ "routes": { "192.0.2.0/24": [{"aspath":{"string":"Local","segments":[],
+   "length":0},"origin":"IGP","metric":0,"weight":32768,"valid":true,
+   "sourced":true,"local":true,"bestpath":{"overall":true},
+   "nexthops":[{"ip":"0.0.0.0","afi":"ipv4","used":true}],
+   "peer":{"peerId":"0.0.0.0","routerId":"10.255.0.3"}}],
+ "198.51.100.0/24": [{"aspath":{"string":"64500 64500"},"origin":"incomplete",
+   "valid":true,"bestpath":{"overall":true},
+   "community":{"string":"65000:100 no-export","list":["65000:100","no-export"]},
+   "extendedCommunity":{"string":"RT:65000:1 RT:10.0.0.1:7 SoO:4200000000:2"},
+   "largeCommunity":{"string":"65000:1:2","list":["65000:1:2"]},
+   "nexthops":[{"ip":"10.0.23.0","afi":"ipv4","used":true}],
+   "peer":{"peerId":"10.0.23.0","routerId":"10.255.0.2","type":"external"}},
+  {"aspath":{"string":"64499 64601 64601"},"origin":"IGP","valid":true,
+   "nexthops":[{"ip":"10.0.34.0","afi":"ipv4","used":true}],
+   "peer":{"peerId":"10.0.34.0","routerId":"10.255.0.4","type":"external"}}]
+ } }
+}
+"""
+
+LEARNED_COMMUNITIES = [
+    "65000:100",
+    "65535:65281",
+    "2:65000:1",
+    "258:167772161L:7",
+    "515:4200000000L:2",
+    "large:65000:1:2",
+]
+
+
+def _bgp_detail_validator(tmp_path: Path) -> FrrValidator:
+    (tmp_path / FrrValidator.SHOW_BGP_DETAIL_FILENAME_TXT).write_text(
+        SHOW_BGP_VRF_ALL_IPV4_UNICAST_DETAIL_JSON
+    )
+    return _bgp_validator(tmp_path)
+
+
+def _with_communities(
+    routes: list[BgpRibRoute], communities: Sequence[str]
+) -> list[BgpRibRoute]:
+    learned = routes[1]
+    return [
+        routes[0],
+        BgpRibRoute(
+            learned.next_hop,
+            vrf=learned.vrf,
+            network=learned.network,
+            protocol=learned.protocol,
+            as_path=" ".join(map(str, learned.as_path)),
+            metric=learned.metric,
+            local_preference=learned.local_preference,
+            # The attrs plugin cannot type a converter=tuple field.
+            communities=communities,  # type: ignore[arg-type]
+            origin_protocol=None,
+            origin_type=learned.origin_type,
+            weight=learned.weight,
+            tag=None,
+        ),
+    ]
+
+
+def test_validate_bgp_rib_routes_communities_match(tmp_path: Path) -> None:
+    routes = _with_communities(_batfish_bgp_routes("64500 64500"), LEARNED_COMMUNITIES)
+    assert _bgp_detail_validator(tmp_path).validate_bgp_rib_routes(routes) == {}
+
+
+def test_validate_bgp_rib_routes_extended_community_missing(tmp_path: Path) -> None:
+    """A path whose extended community Batfish lacks is a difference."""
+    communities = [c for c in LEARNED_COMMUNITIES if c != "2:65000:1"]
+    routes = _with_communities(_batfish_bgp_routes("64500 64500"), communities)
+    failures = _bgp_detail_validator(tmp_path).validate_bgp_rib_routes(routes)
+    assert len(failures) == 1
+    assert "communities" in next(iter(failures.values()))
+
+
+def test_validate_bgp_rib_routes_communities_not_collected(tmp_path: Path) -> None:
+    """Without the detail form, communities are not compared."""
+    routes = _batfish_bgp_routes("64500 64500")
+    assert _bgp_validator(tmp_path).validate_bgp_rib_routes(routes) == {}

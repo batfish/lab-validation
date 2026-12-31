@@ -595,6 +595,8 @@ FRR = VendorProfile(
         "vtysh -c 'show ip ospf neighbor json'",
         "vtysh -c 'show ip ospf database'",
         "vtysh -c 'show bgp vrf all ipv4 unicast json'",
+        # The only form that prints each path's communities.
+        "vtysh -c 'show bgp vrf all ipv4 unicast detail json'",
         "vtysh -c 'show bgp vrf all summary json'",
     ],
     config_command="vtysh -c 'show running-config'",

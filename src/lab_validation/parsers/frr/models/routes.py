@@ -49,3 +49,7 @@ class FrrBgpRoute:
     local_pref: int | None = attr.ib(converter=optional_int_converter, default=None)
     as_path: Sequence[int]
     weight: int
+    # The path's standard, extended and large communities, written as Batfish
+    # writes them. None when they were not collected: only
+    # 'show bgp ... detail json' prints them.
+    communities: frozenset[str] | None = None
