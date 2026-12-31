@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+from itertools import combinations
 from pathlib import Path
 
 import yaml
@@ -262,17 +263,56 @@ def _batfish_interface_name(eth_name: str, node: NodeInfo, snapshot_dir: Path) -
     return iface
 
 
+def _bridges(exec_lines: list[str]) -> list[set[str]]:
+    """The ports of each Linux bridge that a node's ``ip link`` lines set up.
+
+    A port's ``master`` can also be a bond or a VRF, so only a device added
+    with ``type bridge`` counts.
+    """
+    bridges: dict[str, set[str]] = {}
+    for line in exec_lines:
+        words = line.split()
+        if words[:3] == ["ip", "link", "add"]:
+            args = words[4:] if words[3:4] == ["name"] else words[3:]
+            if args[1:3] == ["type", "bridge"]:
+                bridges.setdefault(args[0], set())
+        elif words[:3] == ["ip", "link", "set"]:
+            args = words[4:] if words[3:4] == ["dev"] else words[3:]
+            if args[1:2] == ["master"] and args[2] in bridges:
+                bridges[args[2]].add(args[0])
+    return [ports for ports in bridges.values() if ports]
+
+
 def _generate_layer1_topology(
     topology_file: Path, nodes: list[NodeInfo], snapshot_dir: Path
 ) -> None:
-    """Generate batfish/layer1_topology.json from containerlab topology links."""
-    topo = yaml.safe_load(topology_file.read_text())
-    links = topo.get("topology", {}).get("links", [])
+    """Generate batfish/layer1_topology.json from containerlab topology links.
+
+    A link between two vendor nodes is an edge. A ``linux`` node that bridges
+    its ports is not itself in the snapshot: every two vendor interfaces
+    attached to one of its bridges get an edge.
+    """
+    topo = yaml.safe_load(topology_file.read_text()).get("topology", {})
+    links = topo.get("links", [])
     if not links:
         return
 
     nodes_by_name = {n.name: n for n in nodes}
+    default_kind = (topo.get("defaults") or {}).get("kind")
+    linux_nodes = {
+        name: node or {}
+        for name, node in (topo.get("nodes") or {}).items()
+        if (node or {}).get("kind", default_kind) == "linux"
+    }
+
+    def vendor_end(node_name: str, eth: str) -> dict[str, str]:
+        node = nodes_by_name[node_name]
+        iface = _batfish_interface_name(eth, node, snapshot_dir)
+        return {"hostname": node_name, "interfaceName": iface}
+
     edges = []
+    # For each linux node, its links to vendor nodes: (its port, the far end).
+    attached: dict[str, list[tuple[str, str, str]]] = {}
     for link in links:
         endpoints = link.get("endpoints", [])
         if len(endpoints) != 2:
@@ -282,18 +322,35 @@ def _generate_layer1_topology(
             continue
         node1_name, eth1 = parts[0]
         node2_name, eth2 = parts[1]
-        node1 = nodes_by_name.get(node1_name)
-        node2 = nodes_by_name.get(node2_name)
-        if node1 is None or node2 is None:
+        if node1_name in nodes_by_name and node2_name in nodes_by_name:
+            edges.append(
+                {
+                    "node1": vendor_end(node1_name, eth1),
+                    "node2": vendor_end(node2_name, eth2),
+                }
+            )
             continue
-        iface1 = _batfish_interface_name(eth1, node1, snapshot_dir)
-        iface2 = _batfish_interface_name(eth2, node2, snapshot_dir)
-        edges.append(
-            {
-                "node1": {"hostname": node1_name, "interfaceName": iface1},
-                "node2": {"hostname": node2_name, "interfaceName": iface2},
-            }
-        )
+        for (name, port), (peer, peer_eth) in (parts, parts[::-1]):
+            if name in linux_nodes and peer in nodes_by_name:
+                attached.setdefault(name, []).append((port, peer, peer_eth))
+
+    for name, vendor_links in attached.items():
+        bridges = _bridges(linux_nodes[name].get("exec") or [])
+        if not bridges:
+            peers = sorted({peer for _, peer, _ in vendor_links})
+            if len(peers) > 1:
+                print(
+                    f"  No layer-1 edges written for {name}: a linux node linked "
+                    f"to {', '.join(peers)} that is not read as a bridge"
+                )
+            continue
+        for ports in bridges:
+            ends = [
+                vendor_end(peer, peer_eth)
+                for port, peer, peer_eth in vendor_links
+                if port in ports
+            ]
+            edges += [{"node1": a, "node2": b} for a, b in combinations(ends, 2)]
 
     if edges:
         batfish_dir = snapshot_dir / "batfish"

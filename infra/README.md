@@ -551,6 +551,9 @@ ssh lab \
     'cd ~/lab && PYTHONPATH=src python3 -m lab_builder build-snapshot mylab/topology.clab.yml --name junos_my_feature --collected-dir /tmp/collected --snapshots-dir /tmp/snapshots'
 ```
 
+The layer-1 topology it writes includes the edges of a LAN that runs through a
+`linux` node's bridge, set up by `ip link` lines in the node's `exec`.
+
 ### Step 7: Download Snapshot
 
 ```bash
