@@ -1,0 +1,101 @@
+{
+    "vrfs": {
+        "default": {
+            "routeDistinguisher": "",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback0",
+                "Loopback1",
+                "Management0",
+                "Ethernet1",
+                "Ethernet2"
+            ],
+            "interfacesV6": [
+                "Management0"
+            ],
+            "interfaces": [
+                "Loopback0",
+                "Loopback1",
+                "Management0",
+                "Ethernet1",
+                "Ethernet2"
+            ],
+            "description": "",
+            "vrfId": 0
+        },
+        "BLUE": {
+            "routeDistinguisher": "10.255.0.3:50002",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback102",
+                "Vlan4098"
+            ],
+            "interfacesV6": [
+                "Vlan4098"
+            ],
+            "interfaces": [
+                "Loopback102",
+                "Vlan4098"
+            ],
+            "description": "",
+            "vrfId": 1
+        },
+        "RED": {
+            "routeDistinguisher": "10.255.0.3:50001",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Vlan10",
+                "Ethernet3",
+                "Vlan4097",
+                "Loopback101"
+            ],
+            "interfacesV6": [
+                "Vlan4097"
+            ],
+            "interfaces": [
+                "Vlan10",
+                "Ethernet3",
+                "Vlan4097",
+                "Loopback101"
+            ],
+            "description": "",
+            "vrfId": 2
+        }
+    }
+}

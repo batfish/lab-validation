@@ -1,0 +1,163 @@
+! Command: show running-config
+! device: leaf2 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$svTtJHG2o76wrRUp$DPwvTyZmBNhZgcr8hmRd3XGTockfKFGWmU1xlAirPc0A6Awo32maIHTnhWF1djPaOFO3Hr8EmUOkrS4USupG31
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname leaf2
+!
+spanning-tree mode mstp
+no spanning-tree vlan-id 4094
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vlan 10,20
+!
+vlan 3001-3002,4094
+   trunk group MLAG
+!
+vrf instance BLUE
+!
+vrf instance RED
+!
+aaa authorization exec default local
+!
+interface Port-Channel1000
+   switchport mode trunk
+   switchport trunk group MLAG
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.1.3/31
+!
+interface Ethernet2
+   no switchport
+   ip address 10.0.2.3/31
+!
+interface Ethernet3
+   channel-group 1000 mode active
+!
+interface Loopback0
+   ip address 10.255.0.2/32
+!
+interface Loopback1
+   ip address 10.255.1.1/32
+!
+interface Loopback101
+   vrf RED
+   ip address 10.1.0.2/32
+!
+interface Loopback102
+   vrf BLUE
+   ip address 10.2.0.2/32
+!
+interface Management0
+   ip address 172.20.20.4/24
+   ipv6 address 3fff:172:20:20::4/64
+!
+interface Vlan10
+   no autostate
+   vrf RED
+   ip address virtual 10.1.10.1/24
+!
+interface Vlan3001
+   no autostate
+   vrf RED
+   ip address 10.1.255.1/31
+!
+interface Vlan3002
+   no autostate
+   vrf BLUE
+   ip address 10.2.255.1/31
+!
+interface Vlan4094
+   no autostate
+   ip address 10.0.255.1/31
+!
+interface Vxlan1
+   vxlan source-interface Loopback1
+   vxlan virtual-router encapsulation mac-address mlag-system-id
+   vxlan udp-port 4789
+   vxlan vlan 10 vni 10010
+   vxlan vlan 20 vni 10020
+   vxlan vrf BLUE vni 50002
+   vxlan vrf RED vni 50001
+!
+ip virtual-router mac-address 00:1c:73:00:00:01
+!
+ip routing
+ip routing vrf BLUE
+ip routing vrf RED
+!
+mlag configuration
+   domain-id LEAF12
+   local-interface Vlan4094
+   peer-address 10.0.255.0
+   peer-link Port-Channel1000
+   reload-delay mlag 0
+   reload-delay non-mlag 0
+!
+route-map MLAG-PEER-IN permit 10
+   set origin incomplete
+!
+router bgp 65101
+   router-id 10.255.0.2
+   distance bgp 20 200 200
+   maximum-paths 4 ecmp 4
+   neighbor EVPN peer group
+   neighbor EVPN remote-as 65100
+   neighbor EVPN update-source Loopback0
+   neighbor EVPN ebgp-multihop 3
+   neighbor EVPN send-community extended
+   neighbor MLAG peer group
+   neighbor MLAG remote-as 65101
+   neighbor MLAG next-hop-self
+   neighbor MLAG route-map MLAG-PEER-IN in
+   neighbor 10.0.1.2 remote-as 65100
+   neighbor 10.0.2.2 remote-as 65100
+   neighbor 10.0.255.0 peer group MLAG
+   neighbor 10.255.0.11 peer group EVPN
+   neighbor 10.255.0.12 peer group EVPN
+   !
+   vlan 10
+      rd 10.255.0.2:10010
+      route-target both 10010:10010
+      redistribute learned
+   !
+   vlan 20
+      rd 10.255.0.2:10020
+      route-target both 10020:10020
+      redistribute learned
+   !
+   address-family evpn
+      neighbor EVPN activate
+   !
+   address-family ipv4
+      no neighbor EVPN activate
+      network 10.255.0.2/32
+      network 10.255.1.1/32
+   !
+   vrf BLUE
+      rd 10.255.0.2:50002
+      route-target import evpn 50002:50002
+      route-target export evpn 50002:50002
+      router-id 10.255.0.2
+      neighbor 10.2.255.0 peer group MLAG
+      redistribute connected
+   !
+   vrf RED
+      rd 10.255.0.2:50001
+      route-target import evpn 50001:50001
+      route-target export evpn 50001:50001
+      router-id 10.255.0.2
+      neighbor 10.1.255.0 peer group MLAG
+      redistribute connected
+!
+end
