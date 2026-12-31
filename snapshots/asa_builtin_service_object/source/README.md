@@ -2,9 +2,7 @@
 
 One Cisco ASAv (9.5(2)204) between two Linux hosts. Its ACLs name a
 service object-group whose only member is the ASA's built-in (pre-defined)
-service object `icmp`. The ASA matches only ICMP with it. Batfish defines
-the object with no protocol, so the group matches every packet, and the
-lab's two tcp/443 cases are expected failures.
+service object `icmp`. The ASA matches only ICMP with it.
 
 The group is the construct of batfish/batfish#5223. The config does not
 define `object service icmp`:
@@ -57,14 +55,6 @@ built-in object (`object service icmp` in config mode answers `ERROR: cannot
 modify system-defined object (icmp)`). The lab does not exercise that: a
 rejected line does not reach the running config, which is what Batfish is
 given.
-
-## What Batfish does
-
-Batfish accepts `service-object object icmp` and reports no undefined
-reference, but it defines the built-in object with no protocol, so the group
-matches every packet: `ACL-IN` permits tcp/443 and `ACL-DENY` denies it. The
-two tcp/443 cases of `test_filter_matches` fail, and `validation/sickbay.yaml`
-expects that, citing batfish/batfish#5223.
 
 ## Notes
 
