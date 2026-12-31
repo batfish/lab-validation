@@ -268,8 +268,15 @@ scp configs/*.cfg lab:~/lab/mylab/configs/
 
 ```bash
 ssh lab \
-    'cd ~/lab/mylab && sudo containerlab deploy -t topology.clab.yml'
+    'cd ~/lab && PYTHONPATH=src python3 -m lab_builder deploy mylab/topology.clab.yml'
 ```
+
+`deploy` gives each node that lacks a management address one from
+containerlab's default subnets, in the order of the node names, so that
+collecting a lab again does not move them between nodes. Addresses that
+other containers on the host hold are passed over, and a topology with a
+`mgmt:` section is deployed as it is. It deploys a copy,
+`topology.clab.with-mgmt.yml`, which `lab_builder destroy` removes.
 
 vJunos-router takes 5-10 minutes to boot. Monitor with:
 
