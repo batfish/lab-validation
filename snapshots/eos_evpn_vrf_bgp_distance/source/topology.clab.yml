@@ -1,0 +1,41 @@
+# Distance of EVPN routes in a VRF, with `distance bgp` set only under
+# `router bgp`, on three leafs configured in three styles. See README.md.
+#
+#                 spine (AS 65100)
+#              eth1    eth2    eth3
+#               |       |       |
+#             leaf1   leaf2   leaf3
+#           (65101)  (65102)  (65103)
+#              |
+#     eth3, VRF RED
+#              |
+#             ce (AS 65200)
+
+name: eos-evpn-vrf-bgp-distance
+
+topology:
+  kinds:
+    arista_ceos:
+      image: ceos:4.37.1F
+  nodes:
+    spine:
+      kind: arista_ceos
+      startup-config: configs/spine.cfg
+    leaf1:
+      kind: arista_ceos
+      startup-config: configs/leaf1.cfg
+    leaf2:
+      kind: arista_ceos
+      startup-config: configs/leaf2.cfg
+    leaf3:
+      kind: arista_ceos
+      startup-config: configs/leaf3.cfg
+    ce:
+      kind: arista_ceos
+      startup-config: configs/ce.cfg
+
+  links:
+    - endpoints: ["spine:eth1", "leaf1:eth1"]
+    - endpoints: ["spine:eth2", "leaf2:eth1"]
+    - endpoints: ["spine:eth3", "leaf3:eth1"]
+    - endpoints: ["leaf1:eth3", "ce:eth1"]
