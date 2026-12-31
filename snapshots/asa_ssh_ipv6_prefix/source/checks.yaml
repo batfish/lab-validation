@@ -1,0 +1,19 @@
+# Preconditions for the ASA `ssh <ipv6-prefix> <interface>` lab
+# (batfish/batfish#10796).
+#
+# The lab has no routing sessions. asa1's inside interface being up shows
+# that it has booted; its running config listing every `ssh` line shows
+# that it accepted the startup configuration's IPv4 and IPv6 forms.
+
+checks:
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/0
+  - type: command_output
+    description: asa1 accepted the IPv4 and IPv6 forms of `ssh`
+    node: asa1
+    command: show running-config ssh
+    matches:
+      - '^ssh 10\.0\.1\.0 255\.255\.255\.0 inside *$'
+      - "^ssh 2001:db8:1::/64 inside *$"
+      - "^ssh 2001:db8:1::2/128 inside *$"
