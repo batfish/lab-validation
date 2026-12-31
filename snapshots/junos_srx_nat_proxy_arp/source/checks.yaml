@@ -1,0 +1,101 @@
+# srx publishes 10.20.0.10, .11 and .12 by static NAT as 198.51.100.10,
+# .11 and .12 on its outside subnet, and proxy-ARPs for .10 and .11 only
+# (batfish/batfish#10685). edge, on that subnet, reaches each NAT address
+# by ARP.
+checks:
+  - type: interface_up
+    node: edge
+    interface: ge-0/0/0
+    description: "edge outside port"
+  - type: interface_up
+    node: srx
+    interface: ge-0/0/0
+    description: "srx outside port"
+  - type: interface_up
+    node: srx
+    interface: ge-0/0/1
+    description: "srx inside port"
+  # srx committed the two proxy ARP entries on its outside interface.
+  - type: command_output
+    node: srx
+    command: show configuration security nat proxy-arp
+    matches:
+      - '^interface ge-0/0/0\.0 \{$'
+      - '^ +198\.51\.100\.10/32;$'
+      - '^ +198\.51\.100\.11/32;$'
+    excludes:
+      - '198\.51\.100\.12'
+    description: "srx has proxy ARP for 198.51.100.10 and .11"
+  # The SRX's own address, as a control for the link.
+  - type: command_output
+    node: edge
+    command: ping 198.51.100.2 count 3 rapid
+    matches:
+      - "3 packets transmitted, 3 packets received"
+    description: "edge reaches srx's own address"
+  # Proxy ARP, translated to 10.20.0.10 and permitted by ping-in.
+  - type: command_output
+    node: edge
+    command: ping 198.51.100.10 count 3 rapid
+    matches:
+      - "3 packets transmitted, 3 packets received"
+    description: "edge reaches 198.51.100.10 through srx"
+  # Proxy ARP, translated to 10.20.0.11 and denied by deny-web-02.
+  - type: command_output
+    node: edge
+    command: ping 198.51.100.11 count 3 rapid
+    matches:
+      - "3 packets transmitted, 0 packets received"
+    description: "srx denies edge's ping to 198.51.100.11"
+  # No proxy ARP: srx does not answer ARP for it, though its policy
+  # would permit the ping.
+  - type: command_output
+    node: edge
+    command: ping 198.51.100.12 count 3 rapid
+    matches:
+      - "3 packets transmitted, 0 packets received"
+    description: "edge does not reach 198.51.100.12"
+  # edge resolved .10 and .11, to the MAC address it has for srx's
+  # 198.51.100.2, and has no entry for .12.
+  - type: command_output
+    node: edge
+    command: show arp no-resolve
+    matches:
+      - '^(\S+) +198\.51\.100\.2 +ge-0/0/0\.0 (?s:.*)^\1 +198\.51\.100\.10 +ge-0/0/0\.0 (?s:.*)^\1 +198\.51\.100\.11 +ge-0/0/0\.0 '
+    excludes:
+      - ' 198\.51\.100\.12 '
+    description: "edge resolved .10 and .11 to srx's MAC address"
+  # edge's pings reached srx's policies: ping-in permitted those to .10,
+  # deny-web-02 denied those to .11.
+  - type: command_output
+    node: srx
+    command: show security policies hit-count
+    matches:
+      - 'untrust +dmz +ping-in +[1-9]\d*'
+      - 'untrust +dmz +deny-web-02 +[1-9]\d*'
+    description: "srx's policies saw edge's pings"
+  # srx translated edge's pings to .10 and .11, and none to .12 reached it.
+  - type: command_output
+    node: srx
+    command: show security nat static rule all
+    matches:
+      - '^Static NAT rule: web-01 .*\n(?:.*\n){7} +Translation hits +: [1-9]\d*\n +Successful sessions +: [1-9]\d*$'
+      - '^Static NAT rule: web-02 .*\n(?:.*\n){7} +Translation hits +: [1-9]\d*$'
+      - '^Static NAT rule: web-03 .*\n(?:.*\n){7} +Translation hits +: 0$'
+    description: "srx translated .10 and .11, and saw nothing for .12"
+
+# On record beside the profile's commands: edge's pings, and what srx did
+# with them (the checks above have pinged by then).
+collect:
+  - node: edge
+    command: ping 198.51.100.2 count 3 rapid
+  - node: edge
+    command: ping 198.51.100.10 count 3 rapid
+  - node: edge
+    command: ping 198.51.100.11 count 3 rapid
+  - node: edge
+    command: ping 198.51.100.12 count 3 rapid
+  - node: srx
+    command: show security nat static rule all
+  - node: srx
+    command: show security policies hit-count
