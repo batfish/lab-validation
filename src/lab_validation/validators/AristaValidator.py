@@ -1,4 +1,5 @@
 import math
+import re
 from collections.abc import Sequence
 from pathlib import Path
 from typing import AbstractSet, Any
@@ -44,6 +45,7 @@ from .batfish_models.routes import BgpRibRoute, EvpnRibRoute, MainRibRoute
 from .batfish_models.runtime_data import InterfaceRuntimeData, NodeRuntimeData
 from .batfish_models.vxlan import VxlanVniProperties
 from .utils.bgp_sessions import compare_bgp_sessions
+from .utils.running_config import running_config_lines
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -188,6 +190,7 @@ class AristaValidator(VendorValidator):
             self._parse_interfaces(),
             batfish_interfaces,
             self._parse_switchport_modes(),
+            self._parse_configured_vlan_interfaces(),
         )
 
     def validate_evpn_rib_routes(
@@ -618,11 +621,20 @@ class AristaValidator(VendorValidator):
         with open(path) as fp:
             return parse_show_interfaces_switchport_json(fp.read())
 
+    def _parse_configured_vlan_interfaces(self) -> frozenset[str]:
+        """Lowercased names of the VLAN interfaces in the running config."""
+        return frozenset(
+            match[1].lower()
+            for line in running_config_lines(self.device_path)
+            if (match := re.fullmatch(r"interface (Vlan\d+)", line))
+        )
+
     @staticmethod
     def _compare_all_interfaces(
         arista_interfaces: Sequence[AristaInterface],
         batfish_interfaces: Sequence[InterfaceProperties],
         switchport_modes: dict[str, str] | None = None,
+        configured_vlans: AbstractSet[str] = frozenset(),
     ) -> dict[Any, Any]:
         diffs: dict[Any, Any] = {}
         batfish_index = {i.name.lower(): i for i in batfish_interfaces}
@@ -633,11 +645,15 @@ class AristaValidator(VendorValidator):
             # excluding below interfaces & reasons
             # vxlan: Batfish does not create this interface
             # management: Batfish deactivates mgmt interface
-            # Todo: To identify dynamic vlan interfaces, we need `show vlan` output
-            # vlan: vxlan L3VNI creates dynamic VLAN interfaces that Batfish does not create
-
-            exclude_iface = ("vxlan", "vlan", "management")
-            if name.lower().startswith(exclude_iface):
+            if name.startswith(("vxlan", "management")):
+                continue
+            # EOS creates VLAN interfaces of its own for L3 VNIs, which are in
+            # neither the running config nor Batfish.
+            if (
+                name.startswith("vlan")
+                and name not in batfish_index
+                and name not in configured_vlans
+            ):
                 continue
             if name not in batfish_index:
                 diffs[name] = f"Missing interface in Batfish: {arista_if}"

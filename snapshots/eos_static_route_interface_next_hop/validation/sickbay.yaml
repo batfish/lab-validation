@@ -7,3 +7,7 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/10703
+  - hostname: sw
+    test_name: test_interface_properties
+    skip:
+      reason: Vlan123 in vrf MGMT is up on the device and inactive in Batfish, https://github.com/batfish/batfish/issues/10703
