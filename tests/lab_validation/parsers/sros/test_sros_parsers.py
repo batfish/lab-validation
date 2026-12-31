@@ -6,6 +6,7 @@ equality), plus targeted tests for the non-obvious bits (attr-set join, as-path
 flattening, optional/empty containers).
 """
 
+import json
 from pathlib import Path
 
 import pytest
@@ -17,8 +18,10 @@ from lab_validation.parsers.sros.commands.bgp_routes import (
     parse_bgp_rib_out_json,
 )
 from lab_validation.parsers.sros.commands.interfaces import (
+    SrosBinding,
     parse_ies_interfaces_show,
     parse_interface_state_json,
+    parse_router_interface_bindings_show,
 )
 from lab_validation.parsers.sros.commands.routes import parse_route_table_json
 from lab_validation.parsers.sros.models.interfaces import SrosInterface
@@ -38,7 +41,7 @@ def _read(name: str) -> str:
 
 
 def test_parse_ies_interfaces_show() -> None:
-    """Only IES rows are read; a long name wraps and an address may be absent."""
+    """Only IES rows are returned; a long name wraps and an address may be absent."""
     text = """
 Interface-Name                   Adm       Opr(v4/v6)  Mode    Port/SapId
    IP-Address                                                  PfxState
@@ -65,8 +68,57 @@ an-interface-name-longer-than-the-column
             oper_up=False,
             ipv4_up=False,
             primary_address=None,
+            port="1/1/c2/1",
+            vlan=60,
         ),
     ]
+
+
+def test_parse_router_interface_bindings_show() -> None:
+    text = """
+system                           Up        Up/Down     Network system
+   1.1.1.1/32                                                  n/a
+lo1                              Up        Up/Down     Network loopback
+to-r2                            Up        Up/Down     Network 1/1/c1/1
+to-r3                            Up        Up/Down     Network 1/1/c1/1:100
+to-r4                            Up        Up/Down     Network lag-1
+an-interface-name-longer-than-the-column
+                                 Down      Down/Down   IES     1/1/2:60
+to-ce                            Up        Up/Down     IES     rvpls
+"""
+    assert parse_router_interface_bindings_show(text) == {
+        "system": SrosBinding(loopback=True),
+        "lo1": SrosBinding(loopback=True),
+        "to-r2": SrosBinding(port="1/1/c1/1"),
+        "to-r3": SrosBinding(port="1/1/c1/1", vlan=100),
+        "to-r4": SrosBinding(port="lag-1"),
+        "an-interface-name-longer-than-the-column": SrosBinding(port="1/1/2", vlan=60),
+        "to-ce": SrosBinding(),
+    }
+
+
+@pytest.mark.parametrize("binding", ["n/a", "1/1/c1/1:*", "1/1/c1/1:100.200", "pxc-1"])
+def test_parse_router_interface_bindings_show_unknown(binding: str) -> None:
+    row = f"to-r2    Up        Up/Down     Network {binding}\n"
+    with pytest.raises(AssertionError):
+        parse_router_interface_bindings_show(row)
+
+
+def _vprn_state(**kwargs) -> str:
+    entry = {"interface-name": "to-ce", "oper-state": "up", **kwargs}
+    return json.dumps({"nokia-state:interface": [entry]})
+
+
+def test_parse_interface_state_sap() -> None:
+    (iface,) = parse_interface_state_json(
+        _vprn_state(sap=[{"sap-id": "1/1/c10/1:300"}])
+    )
+    assert (iface.port, iface.vlan, iface.loopback) == ("1/1/c10/1", 300, False)
+
+
+def test_parse_interface_state_unknown_sap_encapsulation() -> None:
+    with pytest.raises(AssertionError):
+        parse_interface_state_json(_vprn_state(sap=[{"sap-id": "1/1/c10/1:*"}]))
 
 
 def test_parse_interfaces_full_model() -> None:

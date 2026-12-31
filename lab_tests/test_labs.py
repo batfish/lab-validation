@@ -255,6 +255,7 @@ def interface_properties(bf, snapshot) -> TableAnswer:
         "Allowed_VLANs",
         "Bandwidth",
         "Description",
+        "Encapsulation_VLAN",
         "Interface_Type",
         "MTU",
         "Native_VLAN",

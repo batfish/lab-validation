@@ -8,3 +8,31 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: Batfish takes the dot1q tag of `port <port>:<tag>` as part of the port name, so the layer-1 topology is not applied, https://github.com/batfish/batfish/issues/10791
+  - hostname: r1
+    test_name: test_interface_properties
+    skip:
+      reason: Batfish takes the dot1q tag of `port <port>:<tag>` as part of the port name, https://github.com/batfish/batfish/issues/10791
+    failures:
+      - "to-r2\n    port: Batfish has no port or LAG interface named 1/1/c1/1"
+      - "to-r2\n    encapsulation_vlan: Batfish: None, SR OS: 100"
+  - hostname: r2
+    test_name: test_interface_properties
+    skip:
+      reason: Batfish takes the dot1q tag of `port <port>:<tag>` as part of the port name, https://github.com/batfish/batfish/issues/10791
+    failures:
+      - "to-r1\n    port: Batfish has no port or LAG interface named 1/1/c1/1"
+      - "to-r1\n    encapsulation_vlan: Batfish: None, SR OS: 100"
+  - hostname: r3
+    test_name: test_interface_properties
+    skip:
+      reason: Batfish takes the dot1q tag of `port <port>:<tag>` as part of the port name, https://github.com/batfish/batfish/issues/10791
+    failures:
+      - "to-r4\n    port: Batfish has no port or LAG interface named 1/1/c1/1"
+      - "to-r4\n    encapsulation_vlan: Batfish: None, SR OS: 100"
+  - hostname: r4
+    test_name: test_interface_properties
+    skip:
+      reason: Batfish takes the dot1q tag of `port <port>:<tag>` as part of the port name, https://github.com/batfish/batfish/issues/10791
+    failures:
+      - "to-r3\n    port: Batfish has no port or LAG interface named 1/1/c1/1"
+      - "to-r3\n    encapsulation_vlan: Batfish: None, SR OS: 100"
