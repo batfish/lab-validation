@@ -1,0 +1,91 @@
+# Preconditions for the FortiOS negated policy fields lab (batfish/batfish#10569).
+#
+# The policy_lookup checks run the FortiGate's own policy lookup
+# (diagnose firewall iprope lookup) for each packet in
+# validation/filter_matches.json and require the policy recorded there, so a
+# collection only succeeds when the device still decides as the lab says.
+# Policy 0 is the implicit deny.
+#
+# The source port is a single digit so that each lookup command, after the
+# "fgt # " prompt, fits in the FortiGate's 80-column terminal: a longer one
+# is wrapped, and its output is then not collected.
+
+checks:
+  - type: interface_up
+    node: fgt
+    interface: port2
+    description: fgt link to h2 up
+  - type: interface_up
+    node: fgt
+    interface: port3
+    description: fgt link to h3 up
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 192.0.2.0/24
+    description: h2 subnet connected
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 198.51.100.0/24
+    description: h3 subnet connected
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.10
+    destination_port: 443
+    policy: 1
+    description: policy 1 (srcaddr blocked_net, negated) accepts tcp/443 from 192.0.2.10, outside blocked_net
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 192.0.2.200
+    source_port: 9
+    destination: 198.51.100.10
+    destination_port: 443
+    policy: 0
+    description: 192.0.2.200 is inside blocked_net, so policy 1 does not match; tcp/443 hits the implicit deny
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.10
+    destination_port: 8080
+    policy: 0
+    description: policy 2 (dstaddr server, negated) does not match tcp/8080 to server; implicit deny
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.20
+    destination_port: 8080
+    policy: 2
+    description: policy 2 (dstaddr server, negated) accepts tcp/8080 to 198.51.100.20, which is not server
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.30
+    destination_port: 22
+    policy: 0
+    description: policy 3 (service TCP-22, negated) does not match tcp/22 to server3; implicit deny
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: tcp
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.30
+    destination_port: 23
+    policy: 3
+    description: policy 3 (service TCP-22, negated) accepts tcp/23 to server3
