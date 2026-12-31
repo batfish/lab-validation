@@ -40,6 +40,10 @@ from lab_validation.parsers.junos.commands.routes import (
 from lab_validation.parsers.junos.commands.spanning_tree import (
     parse_show_spanning_tree_interface_detail_json,
 )
+from lab_validation.parsers.junos.commands.vlans import (
+    parse_show_bridge_domain_json,
+    parse_show_vlans_json,
+)
 from lab_validation.parsers.junos.models.interfaces import JunosInterface
 from lab_validation.parsers.junos.models.routes import (
     JunosBgpRoute,
@@ -47,6 +51,7 @@ from lab_validation.parsers.junos.models.routes import (
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
+from lab_validation.parsers.junos.models.vlans import JunosVlan
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
@@ -93,6 +98,9 @@ class JunosValidator(VendorValidator):
     )
     SHOW_ISIS_INTERFACE_FILENAME = "show_isis_interface_detail_|_display_json.txt"
     SHOW_INTERFACES_FILTERS_FILENAME = "show_interfaces_filters_|_display_json.txt"
+    # vJunos-router's and vJunos-switch's commands for the ports of each VLAN.
+    SHOW_BRIDGE_DOMAIN_FILENAME = "show_bridge_domain_|_display_json.txt"
+    SHOW_VLANS_FILENAME = "show_vlans_|_display_json.txt"
 
     def __init__(self, device_path: PathLike) -> None:
         self.device_path: PathLike = device_path
@@ -229,9 +237,10 @@ class JunosValidator(VendorValidator):
                 diffs[name] = f"Missing interface in Batfish: {real_index[name]}"
 
         # Get the diff for common interfaces
+        vlans = self._parse_vlans()
         for name in real_index.keys() & batfish_index.keys():
             diff = JunosValidator._compare_interfaces(
-                real_index[name], batfish_index[name], vni_ifaces
+                real_index[name], batfish_index[name], vni_ifaces, vlans
             )
             if diff:
                 diffs[name] = diff
@@ -366,6 +375,18 @@ class JunosValidator(VendorValidator):
                 diffs[key] = diff
         return diffs
 
+    def _parse_vlans(self) -> Sequence[JunosVlan] | None:
+        """The device's VLANs, or None if the lab did not collect them."""
+        for filename, parse in (
+            (JunosValidator.SHOW_BRIDGE_DOMAIN_FILENAME, parse_show_bridge_domain_json),
+            (JunosValidator.SHOW_VLANS_FILENAME, parse_show_vlans_json),
+        ):
+            vlans_path = path.join(self.device_path, filename)
+            if path.isfile(vlans_path):
+                with open(vlans_path) as fp:
+                    return parse(fp.read())
+        return None
+
     def _parse_stp_edge(self) -> Mapping[str, bool]:
         stp_path = path.join(
             self.device_path, JunosValidator.SHOW_STP_INTERFACE_FILENAME
@@ -465,6 +486,7 @@ class JunosValidator(VendorValidator):
         real_interface: JunosInterface,
         batfish_interface: InterfaceProperties,
         vni_ifaces: AbstractSet[str] = frozenset(),
+        vlans: Sequence[JunosVlan] | None = None,
     ) -> dict[str, str]:
         diff = {}
 
@@ -553,6 +575,20 @@ class JunosValidator(VendorValidator):
             diff["mtu"] = (
                 f"Batfish: {batfish_interface.mtu}, JUNOS: inet MTU {real_interface.inet_mtu}"
             )
+
+        if not is_mgmt and real_interface.switchport_mode is not None:
+            bf_mode = batfish_interface.switchport_mode or "NONE"
+            if bf_mode != real_interface.switchport_mode:
+                diff["switchport_mode"] = (
+                    f"Batfish: {bf_mode}, JUNOS: {real_interface.switchport_mode}"
+                )
+
+        if (
+            vlans is not None
+            and not is_mgmt
+            and real_interface.switchport_mode in ("TRUNK", "ACCESS")
+        ):
+            diff.update(_compare_vlans(real_interface.name, batfish_interface, vlans))
 
         return diff
 
@@ -749,6 +785,42 @@ class JunosValidator(VendorValidator):
                 if right is not None or (left is not None and left.is_active)
             ]
         )
+
+
+def _compare_vlans(
+    name: str, batfish: InterfaceProperties, vlans: Sequence[JunosVlan]
+) -> dict[str, str]:
+    """Compares the VLANs that list a switch port with Batfish's.
+
+    Batfish's VLANs that the device does not have are ignored: a trunk may
+    allow them. The device's VLANs are those of the routing instances that
+    list the port, or of every instance if none does.
+    """
+    members = [v for v in vlans if name in v.interfaces]
+    instances = {v.instance for v in members}
+    exist = {v.vlan_id for v in vlans if not instances or v.instance in instances}
+
+    if batfish.switchport_mode == "TRUNK":
+        bf_vlans = _expand_vlan_ranges(batfish.allowed_vlans)
+    elif batfish.switchport_mode == "ACCESS" and batfish.access_vlan is not None:
+        bf_vlans = {batfish.access_vlan}
+    else:
+        bf_vlans = set()
+
+    device = {v.vlan_id for v in members}
+    if bf_vlans & exist == device:
+        return {}
+    return {"vlans": f"Batfish: {sorted(bf_vlans & exist)}, JUNOS: {sorted(device)}"}
+
+
+def _expand_vlan_ranges(ranges: str | None) -> set[int]:
+    """The VLANs in Batfish's form of a set of them, e.g. "10,20-22"."""
+    vlans: set[int] = set()
+    for part in (ranges or "").split(","):
+        if part:
+            low, _, high = part.partition("-")
+            vlans.update(range(int(low), int(high or low) + 1))
+    return vlans
 
 
 # Junos prints a few well-known communities symbolically; Batfish may emit

@@ -83,6 +83,28 @@ class VendorProfile:
 # as a config disk. The collected "show configuration | display set" output
 # is what goes into the lab-validation snapshot.
 
+# Commands every Junos profile runs.
+_JUNOS_SHOW_COMMANDS = [
+    "show configuration | display set",
+    "show route instance | display json",
+    "show interfaces | display json",
+    "show route | display json",
+    "show route protocol bgp detail | display json",
+    "show version | display json",
+    "show bgp neighbor | display json",
+    "show ospf neighbor | display json",
+    "show isis adjacency | display json",
+    "show isis interface detail | display json",
+    "show spanning-tree interface detail | display json",
+    "show bfd session extensive | display json",
+    # Static and learned ARP entries, with their flags (permanent, published).
+    "show arp no-resolve | display json",
+    # The firewall filters each logical interface applies, per family
+    # and direction: what the JunosValidator checks Batfish's unused
+    # firewall filters against.
+    "show interfaces filters | display json",
+]
+
 VJUNOS_ROUTER = VendorProfile(
     name="junos",
     containerlab_kind="juniper_vjunosrouter",
@@ -92,24 +114,9 @@ VJUNOS_ROUTER = VendorProfile(
     interface_prefix="ge-0/0/",
     interface_offset=0,  # eth1 -> ge-0/0/0, eth2 -> ge-0/0/1, ...
     show_commands=[
-        "show configuration | display set",
-        "show route instance | display json",
-        "show interfaces | display json",
-        "show route | display json",
-        "show route protocol bgp detail | display json",
-        "show version | display json",
-        "show bgp neighbor | display json",
-        "show ospf neighbor | display json",
-        "show isis adjacency | display json",
-        "show isis interface detail | display json",
-        "show spanning-tree interface detail | display json",
-        "show bfd session extensive | display json",
-        # Static and learned ARP entries, with their flags (permanent, published).
-        "show arp no-resolve | display json",
-        # The firewall filters each logical interface applies, per family
-        # and direction: what the JunosValidator checks Batfish's unused
-        # firewall filters against.
-        "show interfaces filters | display json",
+        *_JUNOS_SHOW_COMMANDS,
+        # The ports of each bridge domain.
+        "show bridge domain | display json",
     ],
     config_command="show configuration | display set",
     boot_timeout_seconds=900,
@@ -123,7 +130,11 @@ VJUNOS_SWITCH = VendorProfile(
     netmiko_device_type="juniper_junos",
     interface_prefix="ge-0/0/",
     interface_offset=0,
-    show_commands=VJUNOS_ROUTER.show_commands,
+    show_commands=[
+        *_JUNOS_SHOW_COMMANDS,
+        # The ports of each VLAN.
+        "show vlans | display json",
+    ],
     config_command=VJUNOS_ROUTER.config_command,
     boot_timeout_seconds=900,
 )
@@ -136,7 +147,7 @@ VJUNOS_EVOLVED = VendorProfile(
     netmiko_device_type="juniper_junos",
     interface_prefix="et-0/0/",
     interface_offset=0,
-    show_commands=VJUNOS_ROUTER.show_commands,
+    show_commands=_JUNOS_SHOW_COMMANDS,
     config_command=VJUNOS_ROUTER.config_command,
     boot_timeout_seconds=1200,
 )
@@ -149,7 +160,7 @@ VSRX = VendorProfile(
     netmiko_device_type="juniper_junos",
     interface_prefix="ge-0/0/",
     interface_offset=0,
-    show_commands=VJUNOS_ROUTER.show_commands,
+    show_commands=_JUNOS_SHOW_COMMANDS,
     config_command=VJUNOS_ROUTER.config_command,
     boot_timeout_seconds=900,
 )
@@ -162,7 +173,7 @@ CRPD = VendorProfile(
     netmiko_device_type="juniper_junos",
     interface_prefix="eth",
     interface_offset=1,  # cRPD uses linux interface names directly
-    show_commands=VJUNOS_ROUTER.show_commands,
+    show_commands=_JUNOS_SHOW_COMMANDS,
     config_command=VJUNOS_ROUTER.config_command,
     boot_timeout_seconds=60,
 )

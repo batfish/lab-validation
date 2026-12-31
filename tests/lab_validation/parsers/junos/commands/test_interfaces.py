@@ -1862,3 +1862,65 @@ def test_inet_mtu() -> None:
     assert _inet_mtu({"address-family": [family("inet6", "9178")]}) is None
     assert _inet_mtu({"address-family": [family("inet", "Unlimited")]}) is None
     assert _inet_mtu({}) is None
+
+
+def test_switchport_mode() -> None:
+    """The mode of each logical unit, from its families and their flags."""
+
+    def unit(name: str, family: str, encapsulation: str, *flags: str) -> dict:
+        address_family: dict = {"address-family-name": [{"data": family}]}
+        if flags:
+            address_family["address-family-flags"] = [
+                {flag: [{"data": [None]}] for flag in flags}
+            ]
+        return {
+            "name": [{"data": name}],
+            "if-config-flags": [{"iff-up": [{"data": [None]}]}],
+            "encapsulation": [{"data": encapsulation}],
+            "address-family": [address_family],
+        }
+
+    text = json.dumps(
+        {
+            "interface-information": [
+                {
+                    "physical-interface": [
+                        {
+                            "name": [{"data": "ge-0/0/0"}],
+                            "admin-status": [{"data": "up"}],
+                            "oper-status": [{"data": "up"}],
+                            "logical-interface": [
+                                unit(
+                                    "ge-0/0/0.0",
+                                    "bridge",
+                                    "Ethernet-Bridge",
+                                    "ifff-port-mode-trunk",
+                                ),
+                                unit("ge-0/0/0.1", "bridge", "Ethernet-Bridge"),
+                                unit(
+                                    "ge-0/0/0.2",
+                                    "eth-switch",
+                                    "Ethernet-Bridge",
+                                    "ifff-is-primary",
+                                    "ifff-port-mode-trunk",
+                                ),
+                                unit("ge-0/0/0.3", "eth-switch", "Ethernet-Bridge"),
+                                unit("ge-0/0/0.4", "inet", "ENET2"),
+                                unit("ge-0/0/0.5", "bridge", "VLAN-Bridge"),
+                            ],
+                        }
+                    ]
+                }
+            ]
+        }
+    )
+    parsed = {i.name: i.switchport_mode for i in parse_show_interfaces_json(text)}
+    assert parsed == {
+        "ge-0/0/0": None,
+        "ge-0/0/0.0": "TRUNK",
+        "ge-0/0/0.1": "ACCESS",
+        "ge-0/0/0.2": "TRUNK",
+        "ge-0/0/0.3": "ACCESS",
+        "ge-0/0/0.4": "NONE",
+        "ge-0/0/0.5": None,
+    }
