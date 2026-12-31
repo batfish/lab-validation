@@ -1,0 +1,46 @@
+# Router interface on a dot1q-tagged port: four Nokia SR-SIM routers.
+#
+# Each router's Base interface toward its neighbor is bound by
+# `port 1/1/c1/1:100` (port 1/1/c1/1, dot1q tag 100). The lab has two links
+# that are not connected to each other, r1-r2 and r3-r4, and both reuse
+# 10.0.0.0/31. Each router runs OSPF area 0 on the link and its system
+# address, so each router learns only its own neighbor's system /32.
+#
+#   r1 [1/1/c1/1:100] ---- [1/1/c1/1:100] r2
+#     10.0.0.0/31, 1.1.1.1      10.0.0.1/31, 2.2.2.2
+#   r3 [1/1/c1/1:100] ---- [1/1/c1/1:100] r4
+#     10.0.0.0/31, 3.3.3.3      10.0.0.1/31, 4.4.4.4
+#
+# See README.md. batfish/batfish#10791.
+#
+# REQUIRES A LICENSE: SR-SIM needs a Nokia license at /nokia/license/license.txt.
+
+name: srsim-port-dot1q
+
+topology:
+  kinds:
+    nokia_srsim:
+      image: localhost/nokia/srsim:26.3.R1
+      license: /home/ubuntu/srsim-license.txt
+
+  nodes:
+    r1:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r1.cfg
+    r2:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r2.cfg
+    r3:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r3.cfg
+    r4:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r4.cfg
+
+  links:
+    - endpoints: ["r1:e1-1-c1-1", "r2:e1-1-c1-1"]
+    - endpoints: ["r3:e1-1-c1-1", "r4:e1-1-c1-1"]

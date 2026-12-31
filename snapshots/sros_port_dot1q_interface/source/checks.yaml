@@ -1,0 +1,46 @@
+# Preconditions for the dot1q router-interface lab. Each OSPF adjacency over a
+# `port 1/1/c1/1:100` interface is up (each router has its neighbor's system
+# /32), and the two links, which reuse 10.0.0.0/31, stay separate (no router has
+# a system /32 from the other link).
+
+checks:
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 2.2.2.2/32
+    description: r1 learned r2 system via OSPF over 1/1/c1/1:100
+  - type: route_exists
+    node: r2
+    table: Base
+    prefix: 1.1.1.1/32
+    description: r2 learned r1 system via OSPF over 1/1/c1/1:100
+  - type: route_exists
+    node: r3
+    table: Base
+    prefix: 4.4.4.4/32
+    description: r3 learned r4 system via OSPF over 1/1/c1/1:100
+  - type: route_exists
+    node: r4
+    table: Base
+    prefix: 3.3.3.3/32
+    description: r4 learned r3 system via OSPF over 1/1/c1/1:100
+  - type: route_absent
+    node: r1
+    table: Base
+    prefix: 4.4.4.4/32
+    description: r1 has no route to r4 (r4 is on the other link)
+  - type: route_absent
+    node: r2
+    table: Base
+    prefix: 3.3.3.3/32
+    description: r2 has no route to r3 (r3 is on the other link)
+  - type: route_absent
+    node: r3
+    table: Base
+    prefix: 2.2.2.2/32
+    description: r3 has no route to r2 (r2 is on the other link)
+  - type: route_absent
+    node: r4
+    table: Base
+    prefix: 1.1.1.1/32
+    description: r4 has no route to r1 (r1 is on the other link)

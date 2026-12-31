@@ -1,0 +1,10 @@
+entries:
+  # Batfish names the physical port of `port 1/1/c1/1:100` "1/1/c1/1:100", so
+  # the layer-1 edges between the 1/1/c1/1 ports do not apply, and it connects
+  # every interface in the reused 10.0.0.0/31. Its OSPF adjacencies over those
+  # extra edges give each router the other link's system addresses, which the
+  # devices do not have.
+  - hostname: ".*"
+    test_name: test_main_rib_routes
+    skip:
+      reason: Batfish takes the dot1q tag of `port <port>:<tag>` as part of the port name, so the layer-1 topology is not applied, https://github.com/batfish/batfish/issues/10791
