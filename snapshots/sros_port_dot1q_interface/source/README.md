@@ -34,13 +34,10 @@ r3 or r4. r3 and r4 learn each other's system /32 and nothing from r1 or r2.
 and has no route to the system /32 of either router on the other link. Every
 session in the lab is meant to be up.
 
-## What Batfish does
+## What Batfish did
 
-As of batfish/batfish#10791, Batfish takes `1/1/c1/1:100` as the name of the
-physical port. The layer-1 topology names `1/1/c1/1`, so it does not apply to
-these interfaces. Batfish then connects every interface in 10.0.0.0/31, which
-adds layer-3 edges r1-r4 and r2-r3 that are not cabled. Over those edges it
-forms OSPF adjacencies, so each router gets routes to the system addresses on
-the other link. `test_main_rib_routes` fails on every node, and so does
-`test_interface_properties`, which finds no port `1/1/c1/1` and no VLAN 100.
-Both are expected failures in `../validation/sickbay.yaml`.
+Before batfish/batfish#10791 was fixed, Batfish took `1/1/c1/1:100` as the
+name of the physical port. The layer-1 topology names `1/1/c1/1`, so it did
+not apply to these interfaces. Batfish connected every interface in
+10.0.0.0/31, which added layer-3 edges r1-r4 and r2-r3 that are not cabled,
+and each router got OSPF routes to the system addresses on the other link.
