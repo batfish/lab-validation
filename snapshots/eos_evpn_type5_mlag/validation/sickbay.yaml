@@ -25,12 +25,6 @@ entries:
     failures:
       - "Device only: AristaBgpRoute"
   # No type 3 routes for VLAN 20, which has no SVI.
-  - hostname: leaf.|spine.
-    test_name: test_evpn_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10904
-    failures:
-      - ":10020'"
   # The next hop of received type 3 routes is the BGP peering address, not the
   # VTEP address.
   - hostname: leaf.|spine.
