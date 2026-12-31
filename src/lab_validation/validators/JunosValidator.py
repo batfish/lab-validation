@@ -3,6 +3,7 @@ import re
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from os import PathLike, path
+from pathlib import Path
 from typing import (
     AbstractSet,
     Any,
@@ -70,6 +71,7 @@ from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
 from lab_validation.validators.utils.admin_states import compare_admin_state
+from lab_validation.validators.utils.running_config import junos_config_lines
 
 from .utils.bgp_sessions import compare_bgp_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
@@ -86,6 +88,16 @@ _PHYSICAL_PORT = re.compile(r"(?:ge|xe|et)-\d+/\d+/\d+(?::\d+)?")
 # renders it. Junos stores this when it rejects a non-ASCII character outside
 # quotes, and Batfish leaves such a description unset.
 _LONE_LEAD_BYTE = re.compile(r"\\x(?:c[2-9a-f]|[de][0-9a-f]|f[0-4])")
+
+# Interfaces that Junos lists with no configuration and that people also
+# configure.
+_CONFIGURABLE_PREFIXES = ("lt-", "gr-", "ip-", "irb", "st0")
+
+# A `display set` line that sets something in a unit of an interface.
+_SET_UNIT = re.compile(
+    r"set (?P<path>(?:logical-systems \S+ )?interfaces (?P<name>\S+) "
+    r"unit (?P<unit>\d+))(?: .*)?"
+)
 
 
 class JunosValidator(VendorValidator):
@@ -232,8 +244,16 @@ class JunosValidator(VendorValidator):
             for name, iface in real_index.items()
             if (name == "lo0.0" and iface.addressless) or iface.lag_member
         }
+        # Only these names need the configuration.
+        configured = (
+            self._parse_configured_tunnel_units()
+            if any(n.startswith(_CONFIGURABLE_PREFIXES) for n in missing_in_batfish)
+            else frozenset()
+        )
         for name in missing_in_batfish:
-            if not self._exclude_iface(name, missing_in_batfish, unconfigured):
+            if not self._exclude_iface(
+                name, missing_in_batfish, unconfigured, configured
+            ):
                 diffs[name] = f"Missing interface in Batfish: {real_index[name]}"
 
         # Get the diff for common interfaces
@@ -396,11 +416,39 @@ class JunosValidator(VendorValidator):
         with open(stp_path) as fp:
             return parse_show_spanning_tree_interface_detail_json(fp.read())
 
+    def _parse_configured_tunnel_units(self) -> frozenset[str]:
+        """Lowercased names of the active units of _CONFIGURABLE_PREFIXES
+        interfaces that the configuration sets.
+
+        A unit that comes only from an apply-group or an interface-range is
+        not found.
+        """
+        lines = junos_config_lines(Path(self.device_path))
+        deactivated = {
+            line.removeprefix("deactivate ")
+            for line in lines
+            if line.startswith("deactivate ")
+        }
+        units = set()
+        for line in lines:
+            match = _SET_UNIT.fullmatch(line)
+            if not match or not match["name"].startswith(_CONFIGURABLE_PREFIXES):
+                continue
+            words = match["path"].split()
+            # The unit and each hierarchy above it, and the interface itself,
+            # which a unit in a logical system also needs.
+            hierarchies = {" ".join(words[: i + 1]) for i in range(len(words))}
+            hierarchies.add(f"interfaces {match['name']}")
+            if not hierarchies & deactivated:
+                units.add(f"{match['name']}.{match['unit']}".lower())
+        return frozenset(units)
+
     @staticmethod
     def _exclude_iface(
         iface_name: str,
         missing_in_batfish: set[str],
         unconfigured: AbstractSet[str] = frozenset(),
+        configured: AbstractSet[str] = frozenset(),
     ) -> bool:
         # Junos reports many internal/pseudo interfaces that Batfish does not
         # model. Rather than enumerating every one, use prefix-based exclusion
@@ -460,6 +508,8 @@ class JunosValidator(VendorValidator):
         excluded_exact = _EXCLUDE_EXACT | unconfigured
         if iface_name in excluded_exact:
             return True
+        if iface_name in configured:
+            return False
         if iface_name.startswith(_EXCLUDE_PREFIXES):
             return True
 

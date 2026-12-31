@@ -2762,3 +2762,109 @@ def test_parse_vlans(tmp_path: Path, filename: str, content: dict) -> None:
     assert JunosValidator(tmp_path)._parse_vlans() is None
     (tmp_path / filename).write_text(json.dumps(content))
     assert JunosValidator(tmp_path)._parse_vlans() == []
+
+
+def _write_tunnel_unit_show(device_path: Path) -> None:
+    """A `show interfaces` output with lt-0/0/10.0, lt-0/0/10.32767, and irb.10."""
+
+    def interface(name: str, units: list[str]) -> dict:
+        return {
+            "name": [{"data": name}],
+            "admin-status": [{"data": "up"}],
+            "oper-status": [{"data": "up"}],
+            "logical-interface": [
+                {
+                    "name": [{"data": f"{name}.{unit}"}],
+                    "if-config-flags": [{"iff-up": [{"data": [None]}]}],
+                }
+                for unit in units
+            ],
+        }
+
+    show = {
+        "interface-information": [
+            {
+                "physical-interface": [
+                    interface("lt-0/0/10", ["0", "32767"]),
+                    interface("irb", ["10"]),
+                ]
+            }
+        ]
+    }
+    device_path.mkdir(parents=True)
+    (device_path / JunosValidator.SHOW_INTERFACE_FILENAME).write_text(json.dumps(show))
+
+
+@pytest.mark.parametrize("config_dir", ["configs", "show"])
+def test_validate_interface_properties_configured_tunnel_unit(
+    tmp_path: Path, config_dir: str
+) -> None:
+    device_path = tmp_path / "show" / "dut"
+    _write_tunnel_unit_show(device_path)
+    config_path = tmp_path / config_dir / "dut"
+    config_path.mkdir(parents=True, exist_ok=True)
+    (config_path / "show_configuration_|_display_set.txt").write_text(
+        "set interfaces lt-0/0/10 unit 0 encapsulation ethernet\n"
+        "set interfaces irb unit 10 family inet address 10.0.0.1/24\n"
+    )
+
+    diffs = JunosValidator(device_path).validate_interface_properties([], set())
+
+    # Not the units Junos adds, nor the interfaces without a unit.
+    assert sorted(diffs) == ["irb.10", "lt-0/0/10.0"]
+    assert diffs["irb.10"].startswith("Missing interface in Batfish")
+
+
+@pytest.mark.parametrize(
+    "config,configured",
+    [
+        ("set interfaces st0 unit 0", {"st0.0"}),
+        ("set interfaces ip-0/0/10 unit 1 tunnel source 10.0.0.1", {"ip-0/0/10.1"}),
+        ("set interfaces gr-0/0/10 unit 2 family inet", {"gr-0/0/10.2"}),
+        ("set logical-systems ls1 interfaces irb unit 3 family inet", {"irb.3"}),
+        # Other prefixes stay excluded whether or not they are configured.
+        ("set interfaces fxp0 unit 0 family inet\nset interfaces em0 unit 0", set()),
+        # Only the interfaces hierarchy sets a unit.
+        ("set protocols ospf area 0.0.0.0 interface irb.10", set()),
+        ("set interfaces irb unit 10\ndeactivate interfaces irb unit 10", set()),
+        ("set interfaces irb unit 10\ndeactivate interfaces irb", set()),
+        ("set interfaces irb unit 10\ndeactivate interfaces", set()),
+        (
+            "set logical-systems ls1 interfaces irb unit 3\n"
+            "deactivate logical-systems ls1",
+            set(),
+        ),
+        (
+            "set logical-systems ls1 interfaces irb unit 3\ndeactivate interfaces irb",
+            set(),
+        ),
+        # Deactivating something else leaves the unit.
+        (
+            "set interfaces irb unit 1 family inet address 10.0.0.1/24\n"
+            "set interfaces irb unit 10\n"
+            "deactivate interfaces irb unit 1 family inet address 10.0.0.1/24\n"
+            "deactivate interfaces irb unit 10",
+            {"irb.1"},
+        ),
+    ],
+)
+def test_parse_configured_tunnel_units(
+    tmp_path: Path, config: str, configured: set[str]
+) -> None:
+    device_path = tmp_path / "show" / "dut"
+    device_path.mkdir(parents=True)
+    (device_path / "show_configuration_|_display_set.txt").write_text(config)
+
+    assert JunosValidator(device_path)._parse_configured_tunnel_units() == configured
+
+
+def test_parse_configured_tunnel_units_invalid_utf8(tmp_path: Path) -> None:
+    # junos_description_non_ascii: Junos keeps only the first byte of a
+    # character it rejects.
+    device_path = tmp_path / "show" / "dut"
+    device_path.mkdir(parents=True)
+    (device_path / "show_configuration_|_display_set.txt").write_bytes(
+        b"set interfaces irb description \xc3\nset interfaces irb unit 10\n"
+    )
+
+    assert JunosValidator(device_path)._parse_configured_tunnel_units() == {"irb.10"}
