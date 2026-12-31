@@ -11,11 +11,3 @@ entries:
     test_name: test_interface_properties
     skip:
       reason: VLAN interfaces with a VXLAN VNI and no switchport are inactive in Batfish until the data plane is computed, https://github.com/batfish/batfish/issues/10897
-  # EOS 4.23 keeps the EVPN routes of a VRF at distance 200 despite `distance
-  # bgp 20 200 200` under `router bgp`. Batfish gives 20, as later releases do.
-  - hostname: H-(BL1A|BL1B|LEAF1A|LEAF2A|LEAF2B|SVC3A|SVC3B)
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/lab-validation/issues/830
-    failures:
-      - "differs: admin"
