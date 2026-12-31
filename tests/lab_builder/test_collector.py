@@ -13,7 +13,12 @@ from netmiko.channel import SSHChannel
 import lab_builder.__main__ as cli
 import lab_builder.collector as collector
 import lab_builder.device as device
-from lab_builder.collector import collect_all, collect_node, load_extra_commands
+from lab_builder.collector import (
+    ExtraCommand,
+    collect_all,
+    collect_node,
+    load_extra_commands,
+)
 from lab_builder.config import (
     CISCO_ASAV,
     CISCO_XRV,
@@ -299,14 +304,24 @@ class _FortiosConnection:
         self.disconnected = False
 
     def send_command(
-        self, command: str, read_timeout: int = 60, expect_string: str | None = None
+        self,
+        command: str,
+        read_timeout: int = 60,
+        expect_string: str | None = None,
+        cmd_verify: bool = True,
+        strip_command: bool = True,
+        strip_prompt: bool = True,
     ) -> str:
         output = self._run(command)
+        # The device prompt after the command, e.g. 'fgt (root) #'.
+        prompt = f"fgt ({self.context[-1]}) #" if self.context else "fgt #"
+        received = f"{command}\n{output}\n{prompt}"
         if expect_string is not None:
-            # The device prompt after the command, e.g. 'fgt (root) #'.
-            prompt = f"fgt ({self.context[-1]}) #" if self.context else "fgt #"
-            assert re.search(expect_string, prompt), (expect_string, prompt)
-        return output
+            assert re.search(expect_string, received), (expect_string, received)
+        return output if strip_command else received
+
+    def strip_prompt(self, output: str) -> str:
+        return output.rsplit("\n", 1)[0]
 
     def send_command_timing(self, command: str, read_timeout: int = 60) -> str:
         return self._run(command)
@@ -729,7 +744,7 @@ def test_a_name_taken_by_a_dynamic_group_is_an_error(tmp_path, monkeypatch) -> N
 
     _fake_connect(monkeypatch, _answer)
 
-    result = collect_node(_sros_node(), tmp_path, [command])
+    result = collect_node(_sros_node(), tmp_path, [ExtraCommand(command)])
 
     assert result.errors == [
         f"{command}: {command_to_filename(command)} is already taken on r1"
@@ -744,7 +759,7 @@ def test_collect_fortios_runs_extra_commands_at_the_top_level(
     conn = _FortiosConnection(multi_vdom=multi_vdom)
     monkeypatch.setattr(collector, "connect", lambda node, **kwargs: conn)
 
-    result = collect_node(_fortios_node(), tmp_path, ["get system arp"])
+    result = collect_node(_fortios_node(), tmp_path, [ExtraCommand("get system arp")])
 
     assert result.errors == []
     assert (tmp_path / "fgt" / "get_system_arp.txt").read_text() == (
@@ -787,8 +802,14 @@ def test_load_extra_commands_adds_packet_checks(tmp_path) -> None:
     nodes = [_named("asa", CISCO_ASAV), _named("fgt", FORTIGATE)]
 
     assert load_extra_commands(tmp_path / "topology.clab.yml", nodes) == {
-        "asa": ["packet-tracer input outside tcp 10.0.0.1 1234 10.0.1.1 80"],
-        "fgt": ["diagnose firewall iprope lookup 10.0.0.1 1234 10.0.1.1 80 tcp port2"],
+        "asa": [
+            ExtraCommand("packet-tracer input outside tcp 10.0.0.1 1234 10.0.1.1 80")
+        ],
+        "fgt": [
+            ExtraCommand(
+                "diagnose firewall iprope lookup 10.0.0.1 1234 10.0.1.1 80 tcp port2"
+            )
+        ],
     }
 
 
@@ -798,7 +819,7 @@ def test_load_extra_commands_of_a_merged_asa_lab() -> None:
 
     commands = load_extra_commands(source / "topology.clab.yml", nodes)
 
-    filenames = {command_to_filename(c) for c in commands["asa1"]}
+    filenames = {c.filename for c in commands["asa1"]}
     assert len(filenames) == 5
     assert all(f.startswith("packet-tracer_input_") for f in filenames)
 

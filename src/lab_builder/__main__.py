@@ -8,12 +8,14 @@ from pathlib import Path
 
 from lab_builder import containerlab as clab
 from lab_builder.collector import (
+    ExtraCommand,
     collect_all,
     collect_node,
     load_extra_commands,
 )
 from lab_builder.device import (
     ConfirmationRequired,
+    VdomError,
     push_config as device_push_config,
     run_command,
     wait_for_ssh,
@@ -103,12 +105,14 @@ def cmd_health_check(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
-def _extra_commands(topology: str, nodes: list[NodeInfo]) -> dict[str, list[str]]:
+def _extra_commands(
+    topology: str, nodes: list[NodeInfo]
+) -> dict[str, list[ExtraCommand]]:
     """load_extra_commands, exiting on a bad entry."""
     try:
         return load_extra_commands(Path(topology), nodes)
     except ValueError as e:
-        print(f"Error in the collect list of checks.yaml:\n{e}")
+        print(f"Error in checks.yaml:\n{e}")
         sys.exit(1)
 
 
@@ -156,7 +160,10 @@ def cmd_run(args: argparse.Namespace) -> None:
     for command in args.commands:
         print(f"{node.name}: {command}")
         try:
-            print(run_command(node, command, confirm=args.yes))
+            print(run_command(node, command, confirm=args.yes, vdom=args.vdom))
+        except VdomError as e:
+            print(f"Error: {e}")
+            sys.exit(1)
         except ConfirmationRequired as e:
             print(e.output)
             print(f"Error: {command!r} asks to confirm, and --yes answers it.")
@@ -278,6 +285,7 @@ def main() -> None:
     p.add_argument("node", help="Node name")
     p.add_argument("commands", nargs="+", metavar="command", help="One command, quoted")
     p.add_argument("--yes", action="store_true", help="Confirm a command that asks to")
+    p.add_argument("--vdom", help="FortiOS VDOM to run the commands in")
     p.set_defaults(func=cmd_run)
 
     # build-snapshot

@@ -37,8 +37,8 @@ without one, and `configs/fgt.cfg` is pushed after boot with
 Routing commands fail outside a VDOM in multi-VDOM mode, and interface
 commands outside `config global`. The collector finds the VDOMs with
 `get system vdom-property` and writes each VDOM's routing output to
-`vdom_<name>_<command>.txt`. health-check and validate do not run in a
-VDOM, so this lab has no checks.yaml.
+`vdom_<name>_<command>.txt`. health-check does not run in a VDOM. This lab
+has no checks.yaml.
 
 ## Build
 

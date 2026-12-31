@@ -9,7 +9,7 @@ import time
 from collections.abc import Buffer
 from pathlib import Path
 
-from netmiko import ConnectHandler
+from netmiko import BaseConnection, ConnectHandler
 from netmiko.exceptions import NetmikoAuthenticationException, NetmikoTimeoutException
 
 from lab_builder.models import NodeInfo
@@ -120,21 +120,113 @@ def _confirmation(question: str) -> str:
     return "yes"
 
 
+FORTIOS_MULTI_VDOM = "Virtual domain configuration: multiple"
+
+# 'get system vdom-property' starts each VDOM with '== [ <name> ]'.
+FORTIOS_VDOM_HEADER = re.compile(r"^== \[ (\S+) \]", re.MULTILINE)
+
+
+class VdomError(Exception):
+    """A command cannot be run in the VDOM that was asked for."""
+
+
+def fortios_multi_vdom(conn: BaseConnection) -> bool:
+    """Whether a FortiGate is in multi-VDOM mode."""
+    output = conn.send_command("get system status", read_timeout=60)
+    assert isinstance(output, str)
+    return FORTIOS_MULTI_VDOM in output
+
+
+def _send_fortios_context(conn: BaseConnection, command: str, context: str) -> None:
+    """Send a command and wait for the prompt of *context*."""
+    conn.send_command(command, expect_string=rf"\({re.escape(context)}\) #")
+
+
+def _enter_fortios_vdom(conn: BaseConnection, vdom: str) -> None:
+    """Enter a VDOM that exists.
+
+    "edit" creates a VDOM that does not, so the name is looked up first.
+    """
+    if not fortios_multi_vdom(conn):
+        raise VdomError(f"vdom {vdom!r} given, but not in multi-VDOM mode")
+    _send_fortios_context(conn, "config global", "global")
+    output = conn.send_command(
+        "get system vdom-property", expect_string=r"\(global\) #"
+    )
+    assert isinstance(output, str)
+    conn.send_command("end", expect_string=r"#")
+    vdoms = FORTIOS_VDOM_HEADER.findall(output)
+    if vdom not in vdoms:
+        raise VdomError(f"no VDOM {vdom!r}; the VDOMs are {vdoms}")
+    _send_fortios_context(conn, "config vdom", "vdom")
+    _send_fortios_context(conn, f"edit {vdom}", vdom)
+
+
+def _echo_pattern(command: str) -> str:
+    """The echo of *command*, wherever a terminal has broken it."""
+    return WRAP.join(re.escape(c) for c in "".join(command.split()))
+
+
+def send_wrapped_command(
+    conn: BaseConnection, command: str, prompt: str, timeout: int = 60
+) -> str:
+    """send_command for a command whose echo the terminal may break.
+
+    *prompt* matches the prompt that follows the command. Returns the output
+    without the echo and the prompt.
+    """
+    echo = _echo_pattern(command)
+    output = conn.send_command(
+        command,
+        expect_string=rf"{echo}[^\n]*\n[\s\S]*?{prompt}",
+        read_timeout=timeout,
+        cmd_verify=False,
+        strip_command=False,
+        strip_prompt=False,
+    )
+    assert isinstance(output, str)
+    echo_line = re.search(rf"{echo}[^\n]*\n?", output)
+    assert echo_line is not None
+    stripped: str = conn.strip_prompt(output[echo_line.end() :])
+    return stripped
+
+
 def run_command(
-    node: NodeInfo, command: str, timeout: int = 60, confirm: bool = False
+    node: NodeInfo,
+    command: str,
+    timeout: int = 60,
+    confirm: bool = False,
+    vdom: str | None = None,
+    fortios_global: bool = False,
 ) -> str:
     """Run a single command on a node and return the output.
 
     A command that asks to confirm is answered only if *confirm* is set.
     Otherwise the session is closed and ConfirmationRequired raised.
 
+    *vdom* runs the command in that VDOM of a FortiGate in multi-VDOM mode,
+    and raises VdomError for another vendor, a FortiGate not in that mode, or
+    a VDOM that it does not have. *fortios_global* is for a command that a
+    FortiGate in multi-VDOM mode takes only under "config global"; without
+    that mode it changes nothing.
+
     netmiko recognizes a command's echo only when it is unbroken, and a
     terminal breaks a long one: FortiOS wraps at 80 columns.
     """
-    echo = WRAP.join(re.escape(c) for c in "".join(command.split()))
+    if vdom is not None and node.profile.name != "fortios":
+        raise VdomError(f"vdom is for FortiOS, not {node.profile.name}")
+    echo = _echo_pattern(command)
     conn = connect(node)
     hung_up = False
+    in_context = False
     try:
+        if vdom is not None:
+            # Set first, so that a failure part way in is left too.
+            in_context = True
+            _enter_fortios_vdom(conn, vdom)
+        elif fortios_global and fortios_multi_vdom(conn):
+            in_context = True
+            _send_fortios_context(conn, "config global", "global")
         prompt = re.escape(conn.find_prompt())
         end = rf"(?:{prompt}|(?i:{QUESTION.pattern}))"
         output: str = conn.send_command(
@@ -170,7 +262,13 @@ def run_command(
         stripped: str = conn.strip_prompt(output)
     finally:
         if not hung_up:
-            conn.disconnect()
+            try:
+                # netmiko's FortiOS cleanup may send "config global", which
+                # fails inside a context.
+                if in_context:
+                    conn.send_command_timing("end")
+            finally:
+                conn.disconnect()
     return stripped.replace("\x08", "")
 
 

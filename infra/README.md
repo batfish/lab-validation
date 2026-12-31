@@ -395,6 +395,22 @@ checks:
       - "^GigabitEthernet0/3 is administratively down"
 ```
 
+On a FortiGate in multi-VDOM mode, `route_exists`, `route_absent`,
+`bgp_peer_established`, `bgp_peer_not_established`, `policy_lookup`,
+`command_output`, and `collect` entries take `vdom`, the VDOM to run in:
+
+```yaml
+checks:
+  - type: bgp_peer_established
+    node: fgt
+    vdom: vd2
+    neighbor: 10.0.13.2
+```
+
+A VDOM that the FortiGate does not have is an error, as is `vdom` on a
+FortiGate without VDOMs or on another vendor's node. `interface_up` takes no
+`vdom`; it runs under `config global` by itself.
+
 If no `checks.yaml` exists, manually verify the lab state by connecting to
 each node and checking:
 
@@ -531,7 +547,8 @@ collect:
 directory. A node's commands run after its profile's, and each output goes to
 a file named as for any other command. The command of each `packet_tracer`
 check on an ASA node and each `policy_lookup` check on a FortiOS node is
-collected without being listed.
+collected without being listed. With a `vdom`, either one is saved as
+`vdom_<name>_<command>.txt`.
 
 An entry fails the command when its node is not in the topology or its
 filename is already taken on the node, by a profile command or another entry.
@@ -654,7 +671,8 @@ ssh lab \
 ```
 
 A command that asks to confirm needs `--yes`; without it `run` prints the
-question and stops. FRR and SONiC nodes give a Linux shell, so a routing
+question and stops. `--vdom <name>` runs the commands in a FortiOS VDOM.
+FRR and SONiC nodes give a Linux shell, so a routing
 command there is `vtysh -c '...'` (with `sudo` on SONiC).
 
 To take a link down on a vrnetlab VM, shut the port in the device's own
@@ -883,13 +901,14 @@ eth1 maps to port2; port1 is management. health-check covers BGP and OSPF,
 and validate covers interface_up, route_exists, and bgp_peer_established.
 
 In multi-VDOM mode, `get system status` reports `Virtual domain
-configuration: multiple`. Interface commands then work only under `config
-global` and routing commands only in a VDOM, so the collector runs them in
-those contexts and writes each VDOM's routing output to
-`vdom_<name>_<command>.txt`. health-check and validate do not enter a
-VDOM. vrnetlab cannot switch to multi-VDOM mode from a startup config,
-since FortiOS asks to confirm and logs out; boot without one and use
-`push-config`, which answers the prompt and logs back in. See
+configuration: multiple`. Interface commands then work only under
+`config global` and routing commands only in a VDOM, so the collector
+runs them in those contexts and writes each VDOM's routing output to
+`vdom_<name>_<command>.txt`. health-check does not enter a VDOM; a check
+in `checks.yaml` does when it names one (see `vdom` under "Validate Lab
+State"). vrnetlab cannot switch to multi-VDOM mode from a startup
+config, since FortiOS asks to confirm and logs out; boot without one and
+use `push-config`, which answers the prompt and logs back in. See
 `snapshots/fortios_vdom_static/source/`.
 
 The evaluation VM allows one traffic VDOM. A second VDOM can be created

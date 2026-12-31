@@ -1384,7 +1384,7 @@ def _fortios_check_policy_lookup(node: NodeInfo, spec: dict[str, Any]) -> CheckR
     check = "policy_lookup"
     command = fortios_policy_lookup_command(spec)
     try:
-        output = run_command(node, command)
+        output = run_command(node, command, vdom=spec.get("vdom"))
     except Exception as e:
         return CheckResult(check, node.name, False, f"command failed: {e}")
     m = FORTIOS_POLICY_LOOKUP_RE.search(output)
@@ -1411,7 +1411,7 @@ def _fortios_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     """
     check = "interface_up"
     try:
-        output = run_command(node, "get system interface physical")
+        output = run_command(node, "get system interface physical", fortios_global=True)
     except Exception as e:
         return CheckResult(check, node.name, False, f"command failed: {e}")
 
@@ -1430,7 +1430,9 @@ def _fortios_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     return CheckResult(check, node.name, False, f"{interface}: not found")
 
 
-def _fortios_check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
+def _fortios_check_route_exists(
+    node: NodeInfo, table: str, prefix: str, vdom: str | None
+) -> CheckResult:
     """Check that a route to a prefix is in a FortiOS routing table.
 
     *table* is the VRF, ``default`` for VRF 0. Each table in 'get router
@@ -1440,7 +1442,7 @@ def _fortios_check_route_exists(node: NodeInfo, table: str, prefix: str) -> Chec
     """
     check = "route_exists"
     try:
-        output = run_command(node, "get router info routing-table all")
+        output = run_command(node, "get router info routing-table all", vdom=vdom)
     except Exception as e:
         return CheckResult(check, node.name, False, f"command failed: {e}")
 
@@ -1465,10 +1467,12 @@ def _fortios_check_route_exists(node: NodeInfo, table: str, prefix: str) -> Chec
     )
 
 
-def _fortios_check_bgp_peer(node: NodeInfo, neighbor: str) -> CheckResult:
+def _fortios_check_bgp_peer(
+    node: NodeInfo, neighbor: str, vdom: str | None
+) -> CheckResult:
     check = "bgp_peer_established"
     try:
-        output = run_command(node, FORTIOS_BGP_SUMMARY_COMMAND)
+        output = run_command(node, FORTIOS_BGP_SUMMARY_COMMAND, vdom=vdom)
     except Exception as e:
         return CheckResult(check, node.name, False, f"command failed: {e}")
 
@@ -1865,7 +1869,7 @@ def check_command_output(node: NodeInfo, spec: dict[str, Any]) -> CheckResult:
     def failed(detail: str) -> CheckResult:
         return CheckResult(check, node.name, False, detail)
 
-    known = {"type", "node", "description", "command", "matches", "excludes"}
+    known = {"type", "node", "description", "command", "matches", "excludes", "vdom"}
     unknown = sorted(spec.keys() - known)
     if unknown:
         return failed(f"unknown keys {unknown}")
@@ -1888,7 +1892,7 @@ def check_command_output(node: NodeInfo, spec: dict[str, Any]) -> CheckResult:
             return failed(f"invalid expression {expression!r}: {e}")
 
     try:
-        output = run_command(node, command)
+        output = run_command(node, command, vdom=spec.get("vdom"))
     except Exception as e:
         return failed(f"command failed: {e}")
     problems = [
@@ -1946,7 +1950,9 @@ def check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
     return _not_implemented("interface_up", node)
 
 
-def check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
+def check_route_exists(
+    node: NodeInfo, table: str, prefix: str, vdom: str | None = None
+) -> CheckResult:
     if node.profile.name == "aoscx":
         return _aoscx_check_route_exists(node, table, prefix)
     if node.profile.name in ("sonic", "frr"):
@@ -1960,7 +1966,7 @@ def check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
     if node.profile.name == "sros":
         return _sros_check_route_exists(node, table, prefix)
     if node.profile.name == "fortios":
-        return _fortios_check_route_exists(node, table, prefix)
+        return _fortios_check_route_exists(node, table, prefix, vdom)
     if node.profile.name == "asa":
         return _asa_check_route_exists(node, table, prefix)
     if node.profile.name == "iosxr":
@@ -1970,7 +1976,9 @@ def check_route_exists(node: NodeInfo, table: str, prefix: str) -> CheckResult:
     return _not_implemented("route_exists", node)
 
 
-def check_bgp_peer_established(node: NodeInfo, neighbor: str) -> CheckResult:
+def check_bgp_peer_established(
+    node: NodeInfo, neighbor: str, vdom: str | None = None
+) -> CheckResult:
     if node.profile.name in ("sonic", "frr"):
         return _frr_check_bgp_peer(node, neighbor)
     if node.profile.name == "arista":
@@ -1986,7 +1994,7 @@ def check_bgp_peer_established(node: NodeInfo, neighbor: str) -> CheckResult:
     if node.profile.name == "asa":
         return _cisco_check_bgp_peer(node, neighbor, (ASA_BGP_NEIGHBOR_COMMAND,))
     if node.profile.name == "fortios":
-        return _fortios_check_bgp_peer(node, neighbor)
+        return _fortios_check_bgp_peer(node, neighbor, vdom)
     if node.profile.name == "junos":
         return _junos_check_bgp_peer(node, neighbor)
     return _not_implemented("bgp_peer_established", node)
@@ -2000,14 +2008,18 @@ def _negated(check_type: str, result: CheckResult) -> CheckResult:
     return CheckResult(check_type, result.node, result.negative, detail)
 
 
-def check_route_absent(node: NodeInfo, table: str, prefix: str) -> CheckResult:
+def check_route_absent(
+    node: NodeInfo, table: str, prefix: str, vdom: str | None = None
+) -> CheckResult:
     """Check that the device answers that it has no route to prefix."""
-    return _negated("route_absent", check_route_exists(node, table, prefix))
+    return _negated("route_absent", check_route_exists(node, table, prefix, vdom))
 
 
-def check_bgp_peer_not_established(node: NodeInfo, neighbor: str) -> CheckResult:
+def check_bgp_peer_not_established(
+    node: NodeInfo, neighbor: str, vdom: str | None = None
+) -> CheckResult:
     """Check that a BGP peer is configured and not Established."""
-    result = check_bgp_peer_established(node, neighbor)
+    result = check_bgp_peer_established(node, neighbor, vdom)
     return _negated("bgp_peer_not_established", result)
 
 
@@ -2034,19 +2046,19 @@ def check_route_next_hops(
 CHECK_FUNCTIONS = {
     "interface_up": lambda node, spec: check_interface_up(node, spec["interface"]),
     "route_exists": lambda node, spec: check_route_exists(
-        node, spec["table"], spec["prefix"]
+        node, spec["table"], spec["prefix"], spec.get("vdom")
     ),
     "bgp_peer_established": lambda node, spec: check_bgp_peer_established(
-        node, spec["neighbor"]
+        node, spec["neighbor"], spec.get("vdom")
     ),
     "eigrp_neighbor_up": lambda node, spec: check_eigrp_neighbor_up(
         node, spec["neighbor"], spec.get("vrf", "default")
     ),
     "route_absent": lambda node, spec: check_route_absent(
-        node, spec["table"], spec["prefix"]
+        node, spec["table"], spec["prefix"], spec.get("vdom")
     ),
     "bgp_peer_not_established": lambda node, spec: check_bgp_peer_not_established(
-        node, spec["neighbor"]
+        node, spec["neighbor"], spec.get("vdom")
     ),
     "bgp_route_attributes": check_bgp_route_attributes,
     "command_output": check_command_output,
@@ -2103,6 +2115,32 @@ CHECK_FUNCTIONS = {
 }
 
 
+# The checks that take a FortiOS VDOM in a "vdom" key.
+VDOM_CHECK_TYPES = frozenset(
+    {
+        "bgp_peer_established",
+        "bgp_peer_not_established",
+        "command_output",
+        "policy_lookup",
+        "route_absent",
+        "route_exists",
+    }
+)
+
+
+def _vdom_problem(node: NodeInfo, spec: dict[str, Any]) -> str | None:
+    """What is wrong with a check's ``vdom``, if anything."""
+    if "vdom" not in spec:
+        return None
+    if spec["type"] not in VDOM_CHECK_TYPES:
+        return f"{spec['type']} takes no vdom"
+    if node.profile.name != "fortios":
+        return f"vdom is for FortiOS, not {node.profile.name}"
+    if not isinstance(spec["vdom"], str) or not spec["vdom"]:
+        return "vdom must be a non-empty string"
+    return None
+
+
 def _run_check(nodes: list[NodeInfo], spec: dict[str, Any]) -> CheckResult:
     """Run one check."""
     check_type = spec["type"]
@@ -2116,6 +2154,11 @@ def _run_check(nodes: list[NodeInfo], spec: dict[str, Any]) -> CheckResult:
     if fn is None:
         return CheckResult(
             check_type, node_name, False, f"unknown check type: {check_type}"
+        )
+
+    if problem := _vdom_problem(node, spec):
+        return CheckResult(
+            check_type, node_name, False, problem, spec.get("description", "")
         )
 
     result = fn(node, spec)

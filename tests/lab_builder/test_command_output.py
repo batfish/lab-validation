@@ -23,7 +23,7 @@ def _run(
 ) -> tuple[validate.CheckResult, list[str]]:
     commands: list[str] = []
 
-    def run_command(node: NodeInfo, command: str) -> str:
+    def run_command(node: NodeInfo, command: str, vdom: str | None = None) -> str:
         commands.append(command)
         return output
 
@@ -103,7 +103,7 @@ def test_rejects_bad_spec(monkeypatch, spec, problem) -> None:
 
 
 def test_reports_a_failed_command(monkeypatch) -> None:
-    def fail(node: NodeInfo, command: str) -> str:
+    def fail(node: NodeInfo, command: str, vdom: str | None = None) -> str:
         raise OSError("connection reset")
 
     node = NodeInfo(

@@ -20,7 +20,7 @@ def _node(kind: str, output: str, monkeypatch) -> NodeInfo:
     monkeypatch.setattr(
         validate,
         "run_command",
-        lambda node, command: (
+        lambda node, command, **context: (
             "" if command == "show bgp vrf all neighbors" else output
         ),
     )
