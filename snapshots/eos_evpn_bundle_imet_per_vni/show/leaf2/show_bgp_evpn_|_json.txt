@@ -1,0 +1,120 @@
+{
+    "vrf": "default",
+    "routerId": "10.255.0.2",
+    "asn": 65000,
+    "evpnRoutes": {
+        "RD: 10.255.0.1:1 imet 10010 10.255.0.1": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "eti": 10010,
+                "ipGenAddr": "10.255.0.1",
+                "domain": "local",
+                "rd": "10.255.0.1:1",
+                "nlriType": "imet"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "10.255.0.1",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.2:1 imet 10010 10.255.0.2": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "eti": 10010,
+                "ipGenAddr": "10.255.0.2",
+                "domain": "local",
+                "rd": "10.255.0.2:1",
+                "nlriType": "imet"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "",
+                    "asPathEntry": {
+                        "asPathType": "Local",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "weight": 0
+                }
+            ]
+        },
+        "RD: 10.255.0.1:1 imet 10020 10.255.0.1": {
+            "totalPaths": 1,
+            "routeKeyDetail": {
+                "eti": 10020,
+                "ipGenAddr": "10.255.0.1",
+                "domain": "local",
+                "rd": "10.255.0.1:1",
+                "nlriType": "imet"
+            },
+            "evpnRoutePaths": [
+                {
+                    "nextHop": "10.255.0.1",
+                    "asPathEntry": {
+                        "asPathType": "Internal",
+                        "asPath": "i"
+                    },
+                    "reasonNotBestpath": "noReason",
+                    "routeType": {
+                        "active": true,
+                        "atomicAggregator": false,
+                        "backup": false,
+                        "ecmp": false,
+                        "ecmpContributor": false,
+                        "ecmpHead": false,
+                        "localAgg": false,
+                        "origin": "Igp",
+                        "queued": false,
+                        "stale": false,
+                        "suppressed": false,
+                        "valid": true,
+                        "waitForConvergence": false,
+                        "unknownMetric": false
+                    },
+                    "localPreference": 100,
+                    "weight": 0
+                }
+            ]
+        }
+    }
+}

@@ -1,0 +1,59 @@
+! Command: show running-config
+! device: leaf2 (cEOSLab, EOS-4.36.0.1F-47401373.43601F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$0wvEmoOOHwCSeU8P$rSo/KE1UuVAeQEpVpHy6CWoyQmu0JaNk8kwtaR9ru0rJJY55EDtya982DORUMtLeE1tJfGdZgsi7utpUiuHKc1
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname leaf2
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vlan 10
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.0.1/31
+!
+interface Loopback0
+   ip address 10.255.0.2/32
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+interface Vxlan1
+   vxlan source-interface Loopback0
+   vxlan udp-port 4789
+   vxlan vlan 10 vni 10010
+!
+ip routing
+!
+ip route 10.255.0.1/32 10.0.0.0
+!
+router bgp 65000
+   router-id 10.255.0.2
+   neighbor 10.255.0.1 remote-as 65000
+   neighbor 10.255.0.1 update-source Loopback0
+   neighbor 10.255.0.1 send-community extended
+   !
+   vlan-aware-bundle B
+      rd 10.255.0.2:1
+      route-target both 65000:1
+      redistribute learned
+      vlan 10
+   !
+   address-family evpn
+      neighbor 10.255.0.1 activate
+!
+end
