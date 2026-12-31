@@ -803,7 +803,12 @@ def test_filter_matches(
     (for Cisco ASA, its packet-tracer; checks.yaml asserts the same verdicts on
     the live device before collection with packet_tracer checks). Each case is
     {"filter": name, "headers": HeaderConstraints fields, "action": "PERMIT" or
-    "DENY"}. Batfish's testFilters must give the same action.
+    "DENY"}, and optionally "start_location", a location specifier such as
+    "@enter(fw[ge-0/0/0.0])" for the interface the packet arrived on: without
+    one, Batfish starts the packet at the device itself (and in each of its
+    VRFs), which a filter such as a Junos zone's security policy ACL treats
+    as traffic the device originated. Batfish's testFilters must give the
+    same action.
     """
     path = (
         snapshot_path(pytestconfig.getoption(LAB_NAME_CONFIG_OPTION))
@@ -817,11 +822,17 @@ def test_filter_matches(
         pytest.skip(f"No filter cases for {hostname}")
     mismatches = []
     for case in cases:
+        start = (
+            {"startLocation": case["start_location"]}
+            if "start_location" in case
+            else {}
+        )
         rows = (
             bf.q.testFilters(
                 headers=HeaderConstraints(**case["headers"]),
                 nodes=escape_name(hostname.lower()),
                 filters=escape_name(case["filter"]),
+                **start,
             )
             .answer(snapshot=snapshot)
             .frame()
@@ -835,7 +846,8 @@ def test_filter_matches(
         row = rows.iloc[0]
         if row.Action != case["action"]:
             mismatches.append(
-                f"{case['filter']} {case['headers']}: device {case['action']}, "
+                f"{case['filter']} {case.get('start_location', '')} "
+                f"{case['headers']}: device {case['action']}, "
                 f"Batfish {row.Action} (line: {row.Line_Content})"
             )
     if mismatches:

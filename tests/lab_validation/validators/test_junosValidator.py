@@ -985,6 +985,11 @@ def test_exclude_iface() -> None:
     # the untagged control unit Junos adds to a `vlan-tagging` interface
     assert JunosValidator("")._exclude_iface("ge-0/0/1.32767", set()) is True
     assert JunosValidator("")._exclude_iface("ge-0/0/1.30", set()) is False
+    # the pseudo interfaces vSRX 21.3 reports with no configuration
+    for name in ("lsq-0/0/0", "ppd0", "ppe0", "vlan", "lo0.32768"):
+        assert JunosValidator("")._exclude_iface(name, set()) is True
+    assert JunosValidator("")._exclude_iface("lo0", {"lo0.32768"}) is True
+    assert JunosValidator("")._exclude_iface("vlan.100", set()) is False
     # test iface with `16386` is being included
     iface_name = "em10"
     missing_in_batfish = {
