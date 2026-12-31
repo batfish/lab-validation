@@ -1,0 +1,34 @@
+# Distance of the BGP routes of a VRF that has its own `distance bgp`: EVPN
+# type 5 routes imported into the VRF and routes from the VRF's eBGP neighbor.
+# leaf1 also sets `distance bgp` under `router bgp`; leaf2 does not. See
+# README.md.
+#
+#   ce1 ---- leaf1 ======== leaf2 ---- ce2
+#  65201    65101  eth1    65102      65202
+#       eth2      (EVPN)       eth2
+#    (VRF RED)                (VRF RED)
+
+name: eos-bgp-vrf-distance-evpn
+
+topology:
+  kinds:
+    arista_ceos:
+      image: ceos:4.37.1F
+  nodes:
+    leaf1:
+      kind: arista_ceos
+      startup-config: configs/leaf1.cfg
+    leaf2:
+      kind: arista_ceos
+      startup-config: configs/leaf2.cfg
+    ce1:
+      kind: arista_ceos
+      startup-config: configs/ce1.cfg
+    ce2:
+      kind: arista_ceos
+      startup-config: configs/ce2.cfg
+
+  links:
+    - endpoints: ["leaf1:eth1", "leaf2:eth1"]
+    - endpoints: ["leaf1:eth2", "ce1:eth1"]
+    - endpoints: ["leaf2:eth2", "ce2:eth1"]

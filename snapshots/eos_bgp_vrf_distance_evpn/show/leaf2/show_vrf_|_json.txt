@@ -1,0 +1,68 @@
+{
+    "vrfs": {
+        "default": {
+            "routeDistinguisher": "",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback0",
+                "Loopback1",
+                "Management0",
+                "Ethernet1"
+            ],
+            "interfacesV6": [
+                "Management0"
+            ],
+            "interfaces": [
+                "Loopback0",
+                "Loopback1",
+                "Management0",
+                "Ethernet1"
+            ],
+            "description": "",
+            "vrfId": 0
+        },
+        "RED": {
+            "routeDistinguisher": "10.255.0.2:50001",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Ethernet2",
+                "Loopback101",
+                "Vlan4097"
+            ],
+            "interfacesV6": [
+                "Vlan4097"
+            ],
+            "interfaces": [
+                "Ethernet2",
+                "Loopback101",
+                "Vlan4097"
+            ],
+            "description": "",
+            "vrfId": 1
+        }
+    }
+}

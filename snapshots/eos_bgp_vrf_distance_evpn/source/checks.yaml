@@ -1,0 +1,106 @@
+# The lab is ready when every BGP session is established and each leaf has, in
+# VRF RED, the route from its own ce and the EVPN type 5 routes for the other
+# leaf's VRF loopback, its leaf-ce subnet and its ce's loopback. The last two
+# checks also record the distance EOS gives these routes
+# (batfish/batfish#10922): on leaf1 20 for the EVPN routes, from
+# `distance bgp 20 200 200` under `router bgp`, and 21 for ce1's, from
+# `distance bgp 21 201 201` in the VRF; on leaf2, which sets no distance under
+# `router bgp`, 200 for the EVPN routes and 21 for ce2's.
+
+checks:
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.0.1.1
+    description: "leaf1 -> leaf2 underlay"
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.255.0.2
+    description: "leaf1 -> leaf2 EVPN"
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.0.1.0
+    description: "leaf2 -> leaf1 underlay"
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.255.0.1
+    description: "leaf2 -> leaf1 EVPN"
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.3.0.1
+    description: "leaf1 -> ce1, VRF RED"
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.3.0.3
+    description: "leaf2 -> ce2, VRF RED"
+  - type: bgp_peer_established
+    node: ce1
+    neighbor: 10.3.0.0
+    description: "ce1 -> leaf1"
+  - type: bgp_peer_established
+    node: ce2
+    neighbor: 10.3.0.2
+    description: "ce2 -> leaf2"
+  - type: route_exists
+    node: leaf1
+    table: RED
+    prefix: 10.9.0.1/32
+    description: "leaf1 has 10.9.0.1/32 in VRF RED"
+  - type: route_exists
+    node: leaf1
+    table: RED
+    prefix: 10.1.0.2/32
+    description: "leaf1 has 10.1.0.2/32 in VRF RED"
+  - type: route_exists
+    node: leaf1
+    table: RED
+    prefix: 10.3.0.2/31
+    description: "leaf1 has 10.3.0.2/31 in VRF RED"
+  - type: route_exists
+    node: leaf1
+    table: RED
+    prefix: 10.9.0.2/32
+    description: "leaf1 has 10.9.0.2/32 in VRF RED"
+  - type: route_exists
+    node: leaf2
+    table: RED
+    prefix: 10.9.0.2/32
+    description: "leaf2 has 10.9.0.2/32 in VRF RED"
+  - type: route_exists
+    node: leaf2
+    table: RED
+    prefix: 10.1.0.1/32
+    description: "leaf2 has 10.1.0.1/32 in VRF RED"
+  - type: route_exists
+    node: leaf2
+    table: RED
+    prefix: 10.3.0.0/31
+    description: "leaf2 has 10.3.0.0/31 in VRF RED"
+  - type: route_exists
+    node: leaf2
+    table: RED
+    prefix: 10.9.0.1/32
+    description: "leaf2 has 10.9.0.1/32 in VRF RED"
+  - type: command_output
+    node: leaf1
+    command: show ip route vrf RED
+    description: "leaf1: the EVPN routes in VRF RED are at distance 20, ce1's at 21"
+    matches:
+      - '^ B E +10\.1\.0\.2/32 \[20/0\]'
+      - '^ B E +10\.3\.0\.2/31 \[20/0\]'
+      - '^ B E +10\.9\.0\.2/32 \[20/0\]'
+      - '^ B E +10\.9\.0\.1/32 \[21/0\]'
+  - type: command_output
+    node: leaf2
+    command: show ip route vrf RED
+    description: "leaf2: the EVPN routes in VRF RED are at distance 200, ce2's at 21"
+    matches:
+      - '^ B E +10\.1\.0\.1/32 \[200/0\]'
+      - '^ B E +10\.3\.0\.0/31 \[200/0\]'
+      - '^ B E +10\.9\.0\.1/32 \[200/0\]'
+      - '^ B E +10\.9\.0\.2/32 \[21/0\]'
+
+collect:
+  - node: leaf1
+    command: show ip route vrf RED
+  - node: leaf2
+    command: show ip route vrf RED
