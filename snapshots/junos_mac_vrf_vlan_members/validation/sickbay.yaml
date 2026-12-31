@@ -1,0 +1,38 @@
+# sw1 ge-0/0/0.0 is a trunk with `vlan members V900`, and V900 is a VLAN
+# of the mac-vrf instance MACVRF that owns the port. The device carries
+# VLAN 900 on it, so r1 and r2 peer over VLAN 900 through sw1 and each
+# learns the other's loopback. Batfish resolves the name only against the
+# global `vlans` and gives the port no allowed VLAN (batfish/batfish#10871),
+# so it has no layer-3 edge between r1 and r2: the session is not
+# established and neither loopback route is learned.
+entries:
+  - hostname: r1
+    test_name: test_bgp_sessions
+    failures: ["to 10.9.0.2\n    device: established, Batfish: not established"]
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10871
+  - hostname: r2
+    test_name: test_bgp_sessions
+    failures: ["to 10.9.0.1\n    device: established, Batfish: not established"]
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10871
+  - hostname: r1
+    test_name: test_main_rib_routes
+    failures: ["network='192.0.2.2/32'"]
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10871
+  - hostname: r2
+    test_name: test_main_rib_routes
+    failures: ["network='192.0.2.1/32'"]
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10871
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    failures: ["network='192.0.2.2/32'"]
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10871
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    failures: ["network='192.0.2.1/32'"]
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10871

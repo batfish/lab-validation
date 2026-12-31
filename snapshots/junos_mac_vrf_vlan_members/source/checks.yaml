@@ -1,0 +1,47 @@
+# r1 and r2 reach each other only through sw1, over VLAN 900. Their eBGP
+# session comes up, and each learns the other's loopback, only if both of
+# sw1's ports carry VLAN 900: ge-0/0/0 by `vlan members V900` (a VLAN of
+# the mac-vrf instance MACVRF) and ge-0/0/1 by `vlan members 900`.
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.9.0.2
+    description: "r1-r2 eBGP over VLAN 900 through sw1 ge-0/0/0 and ge-0/0/1"
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.9.0.1
+    description: "r2-r1 eBGP over VLAN 900 through sw1 ge-0/0/1 and ge-0/0/0"
+  - type: route_next_hops
+    node: r1
+    table: inet.0
+    prefix: 192.0.2.2/32
+    next_hops: [10.9.0.2]
+    description: "r1 learns r2's loopback over VLAN 900"
+  - type: route_next_hops
+    node: r2
+    table: inet.0
+    prefix: 192.0.2.1/32
+    next_hops: [10.9.0.1]
+    description: "r2 learns r1's loopback over VLAN 900"
+  - type: command_output
+    node: sw1
+    command: show ethernet-switching interface ge-0/0/0.0
+    matches:
+      - "^MACVRF +V900 +900 .*Forwarding +tagged"
+    description: "sw1 ge-0/0/0.0 (vlan members V900) carries VLAN 900 tagged"
+  - type: command_output
+    node: sw1
+    command: show ethernet-switching interface ge-0/0/1.0
+    matches:
+      - "^MACVRF +V900 +900 .*Forwarding +tagged"
+    description: "sw1 ge-0/0/1.0 (vlan members 900) carries VLAN 900 tagged"
+
+# What sw1 makes of each port's VLAN membership, and which instance owns
+# the VLAN.
+collect:
+  - node: sw1
+    command: show ethernet-switching interface | display json
+  - node: sw1
+    command: show vlans | display json
+  - node: sw1
+    command: show ethernet-switching interface

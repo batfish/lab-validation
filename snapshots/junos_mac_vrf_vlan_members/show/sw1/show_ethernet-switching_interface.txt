@@ -1,0 +1,14 @@
+Logical Interface flags (DL - disable learning, AD - packet action drop,
+                         LH - MAC limit hit, DN - interface down,
+                         MMAS - Mac-move action shutdown,  AS - Autostate-exclude enabled,
+                         SCTL - shutdown by Storm-control, SL - Secure Learning,
+                         MI - MAC+IP limit hit, LP - Loop Protect Down,
+                         MLAS - Mac limit action shutdown, CISO - Shutdown due to core isolation,
+                         EMS - Shutdown due to evpn maintenance)
+
+Routing         Logical         Vlan                   TAG   MAC    MAC+IP STP         Logical          Tagging
+Instance        interface       members                      limit  limit  state       interface flags
+MACVRF          ge-0/0/0.0                                   524287 8192                                tagged   
+MACVRF                          V900                   900   65535  1024   Forwarding                   tagged   
+MACVRF          ge-0/0/1.0                                   524287 8192                                tagged   
+MACVRF                          V900                   900   65535  1024   Forwarding                   tagged   
