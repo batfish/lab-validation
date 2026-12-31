@@ -1,0 +1,87 @@
+# Preconditions for the IOS-XE zone-based firewall inspect-plus-pass lab.
+#
+# fw's only zone-pair is INSIDE -> OUTSIDE. Its policy passes BGP from
+# r1's link address to r2's link address and inspects all other TCP. The
+# session on the loopbacks is inspected: fw lets r2's replies back in and
+# it comes up. The session on the link addresses is passed, not
+# inspected: fw forwards r1's SYNs but drops r2's SYN-ACKs, and drops the
+# SYNs r2 sends, so that session stays down by design (see README.md).
+
+checks:
+  - type: interface_up
+    node: fw
+    interface: GigabitEthernet2
+    description: fw inside link up
+  - type: interface_up
+    node: fw
+    interface: GigabitEthernet3
+    description: fw outside link up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 2.2.2.2/32
+    description: r1 static route to r2's Loopback0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 1.1.1.1/32
+    description: r2 static route to r1's Loopback0
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.0.2.0/24
+    description: r1 static route to r2's link
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.1.0/24
+    description: r2 static route to r1's link
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 2.2.2.2
+    description: r1 eBGP multihop to r2's loopback (inspected) is up
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 1.1.1.1
+    description: r2 eBGP multihop to r1's loopback (inspected) is up
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.11.0/24
+    description: r2 learned r1's prefix over the inspected session
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.22.0/24
+    description: r1 learned r2's prefix over the inspected session
+  - type: bgp_peer_not_established
+    node: r1
+    neighbor: 10.0.2.2
+    description: r1 eBGP multihop to r2's link address (passed) stays down
+  - type: bgp_peer_not_established
+    node: r2
+    neighbor: 10.0.1.1
+    description: r2 eBGP multihop to r1's link address (passed) stays down
+  - type: route_absent
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 has no route to the prefix r1 sends only over the passed session
+  - type: route_absent
+    node: r1
+    table: default
+    prefix: 192.168.2.0/24
+    description: r1 has no route to the prefix r2 sends only over the passed session
+
+# fw's own firewall state: the sessions it inspects, and its drop counters.
+collect:
+  - node: fw
+    command: show zone-pair security
+  - node: fw
+    command: show policy-map type inspect zone-pair sessions
+  - node: fw
+    command: show platform hardware qfp active feature firewall drop all
+  - node: r1
+    command: show ip bgp neighbors 10.0.2.2
+  - node: r2
+    command: show ip bgp neighbors 10.0.1.1
