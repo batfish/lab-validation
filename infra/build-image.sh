@@ -47,7 +47,7 @@ fi
 echo "Built image: ${IMAGE_NAME}"
 
 # Extract a clean name for the tarball
-# e.g., vrnetlab/juniper_vjunos-router:25.4R1.12 -> vjunos-router-25.4R1.12
+# e.g., vrnetlab/juniper_vjunos-router:25.4R1.12 -> vjunos-router_25.4R1.12
 TARBALL_NAME=$(echo "${IMAGE_NAME}" | sed 's|.*/||; s|:|_|; s|juniper_||')
 TARBALL_PATH="/tmp/${TARBALL_NAME}.tar.gz"
 
