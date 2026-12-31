@@ -19,7 +19,8 @@ _ROUTE_DISTINGUISHER = re.compile(
     r"Route Distinguisher: \S+(?: \(default for vrf ([^)]+)\))?"
 )
 _ENTRY = re.compile(r"BGP routing table entry for (\S+?),")
-_PATH_COUNT = re.compile(r"  Paths: \((\d+) available")
+# "show ip bgp all detail" indents this line, and "show ip bgp <prefix>" does not.
+_PATH_COUNT = re.compile(r"(?:  )?Paths: \((\d+) available")
 _NEXT_HOP = re.compile(r"    (\S+).* from (\S+) \(([^)]+)\)")
 _ORIGINATOR = re.compile(r"      Originator: ([^,\s]+)")
 
@@ -68,7 +69,9 @@ def _parse_entry(
         for i in range(len(lines) - 1)
         if re.match(r"  \S", lines[i]) and _NEXT_HOP.match(lines[i + 1])
     ]
-    count = next(m for line in lines if (m := _PATH_COUNT.match(line)))
+    count = next((m for line in lines if (m := _PATH_COUNT.match(line))), None)
+    if count is None:
+        raise ValueError(f"{prefix}: no Paths line")
     if int(count[1]) != len(starts):
         raise ValueError(f"{prefix}: {count[1]} paths available, read {len(starts)}")
     return [

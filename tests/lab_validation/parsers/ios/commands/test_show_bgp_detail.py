@@ -121,6 +121,36 @@ BGP routing table entry for 10.0.0.0/24, version 2
         parse_show_bgp_detail(output)
 
 
+def test_parse_show_bgp_detail_one_prefix() -> None:
+    # "show ip bgp <prefix>" does not indent the Paths line.
+    output = """\
+BGP routing table entry for 192.0.2.0/24, version 2
+Paths: (1 available, best #1, table default)
+  Not advertised to any peer
+  Refresh Epoch 1
+  64512
+    10.0.1.1 from 10.0.1.1 (10.0.1.1)
+      Origin IGP, metric 0, localpref 200, valid, external, best
+      rx pathid: 0, tx pathid: 0x0
+      Updated on Dec 31 2026 22:26:40 UTC
+"""
+    [path] = parse_show_bgp_detail(output)
+    assert path.prefix == "192.0.2.0/24"
+    assert path.as_path == "64512"
+    assert path.next_hop == "10.0.1.1"
+    assert path.local_preference == 200
+    assert path.best
+
+
+def test_parse_show_bgp_detail_no_path_count() -> None:
+    output = """\
+BGP routing table entry for 10.0.0.0/24, version 2
+  Not advertised to any peer
+"""
+    with pytest.raises(ValueError, match="10.0.0.0/24: no Paths line"):
+        parse_show_bgp_detail(output)
+
+
 @pytest.mark.parametrize("hostname,count", [("d3_pe", 13), ("d4_shared", 6)])
 def test_parse_show_bgp_detail_collected(hostname: str, count: int) -> None:
     path = (
