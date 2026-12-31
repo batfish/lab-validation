@@ -45,11 +45,3 @@ neighbor. The EVPN routes imported into the VRF keep the distance under
 The same results came from four deployments of the lab, and after clearing
 the BGP sessions, flapping the links, and bringing the ce sessions up before
 the EVPN session.
-
-## Differences in Batfish
-
-| Test                   | Difference                                                           | Issue                 |
-| ---------------------- | -------------------------------------------------------------------- | --------------------- |
-| `test_main_rib_routes` | distance 21, the VRF's, for the EVPN routes of VRF RED on both leafs | batfish/batfish#10922 |
-
-Batfish gives the routes from ce1 and ce2 21, as EOS does.
