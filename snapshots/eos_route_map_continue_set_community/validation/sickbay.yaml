@@ -1,0 +1,11 @@
+# EOS keeps the communities that a route-map clause ending in `continue`
+# set when the clause it continues to sets more; Batfish's later
+# `set community` reads the communities of the route as it came in to the
+# map, so the earlier clause's are lost (batfish/batfish#10916).
+entries:
+  - test_name: test_routing_policy_matches
+    failures:
+      - "r1 RM out 10.1.0.1/32: communities device ['1:1', '2:2']"
+      - "r1 RM out 10.1.0.2/32: communities device ['1:1', '2:2', '3:3']"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10916

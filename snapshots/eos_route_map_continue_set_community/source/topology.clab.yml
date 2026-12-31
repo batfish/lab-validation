@@ -1,0 +1,24 @@
+# Arista cEOS lab: communities set by a route-map clause that ends in
+# `continue`, and by the clause it continues to. r1 advertises four
+# loopback /32s to r2, each with community 3:3, through the outbound
+# route-map RM; each prefix takes one pair of RM's clauses. See README.md.
+#
+#   r1 (AS 65001)                          r2 (AS 65002)
+#   Et1 10.0.0.0/31  -------------------   Et1 10.0.0.1/31
+#   Lo1-Lo4 10.1.0.1-4/32
+
+name: eos-route-map-continue-set-community
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
