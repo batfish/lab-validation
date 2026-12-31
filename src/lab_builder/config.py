@@ -183,6 +183,11 @@ ARISTA_CEOS = VendorProfile(
         "show ip bgp vrf all | json",
         "show ip bgp neighbors vrf all | json",
         "show bgp evpn | json",
+        # Each L2 VNI's VLAN, and the remote VTEPs each VLAN floods BUM
+        # traffic to (AristaValidator.validate_vxlan_vni_properties). Both
+        # print an empty map on a node with no Vxlan interface.
+        "show vxlan vni | json",
+        "show vxlan flood vtep | json",
         "show version | json",
         "show ip ospf neighbor | json",
         "show isis neighbors | json",

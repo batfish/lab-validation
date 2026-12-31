@@ -9,6 +9,7 @@ ACTIVE = "active"
 AS_PATH = "asPath"
 AS_PATH_ENTRY = "asPathEntry"
 AS_PATH_TYPE = "asPathType"
+ETHERNET_TAG = "eti"
 EVPN_ROUTES = "evpnRoutes"
 EVPN_ROUTE_PATHS = "evpnRoutePaths"
 IP_GEN_ADDR = "ipGenAddr"
@@ -48,6 +49,8 @@ def _get_evpn_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaEvpnR
             else key_detail[IP_GEN_ADDR]
         )
         rd = routes_obj[ROUTE_KEY_DETAIL][RD]
+        # Optional: present on the route types whose NLRI has an Ethernet tag.
+        ethernet_tag = key_detail.get(ETHERNET_TAG)
 
         for path in routes_obj[EVPN_ROUTE_PATHS]:
             assert AS_PATH_ENTRY in path
@@ -74,6 +77,7 @@ def _get_evpn_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaEvpnR
                         path[AS_PATH_ENTRY][AS_PATH_TYPE]
                     ),
                     route_distinguisher=rd,
+                    ethernet_tag=None if ethernet_tag is None else int(ethernet_tag),
                 )
             )
     return routes

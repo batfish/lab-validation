@@ -27,6 +27,10 @@ from lab_validation.parsers.arista.commands.interfaces import (
 from lab_validation.parsers.arista.commands.routes import (
     parse_show_ip_route_vrf_all_json,
 )
+from lab_validation.parsers.arista.commands.vxlan import (
+    parse_show_vxlan_flood_vtep_json,
+    parse_show_vxlan_vni_json,
+)
 from lab_validation.parsers.arista.models.interfaces import AristaInterface
 from lab_validation.parsers.arista.models.routes import (
     AristaBgpRoute,
@@ -38,6 +42,7 @@ from .batfish_models.bgp_session import BgpSessionState
 from .batfish_models.interface_properties import InterfaceProperties
 from .batfish_models.routes import BgpRibRoute, EvpnRibRoute, MainRibRoute
 from .batfish_models.runtime_data import InterfaceRuntimeData, NodeRuntimeData
+from .batfish_models.vxlan import VxlanVniProperties
 from .utils.bgp_sessions import compare_bgp_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
@@ -121,6 +126,8 @@ class AristaValidator(VendorValidator):
     SHOW_SWITCHPORT_FILENAME = "show_interfaces_switchport_|_json.txt"
     SHOW_SWITCHPORT_FILENAME_TXT = "show_interfaces_switchport_|_json.json"
     SHOW_EVPN_FILENAME_TXT = "show_bgp_evpn_|_json.json"
+    SHOW_VXLAN_VNI_FILENAME = "show_vxlan_vni_|_json.txt"
+    SHOW_VXLAN_FLOOD_VTEP_FILENAME = "show_vxlan_flood_vtep_|_json.txt"
 
     def __init__(self, device_path: str | Path) -> None:
         self.device_path = Path(device_path)
@@ -187,6 +194,67 @@ class AristaValidator(VendorValidator):
         self, evpn_routes: Sequence[EvpnRibRoute]
     ) -> dict[Any, Any]:
         return self._validate_evpn_rib_routes(self._parse_evpn_routes(), evpn_routes)
+
+    def validate_vxlan_vni_properties(
+        self, vnis: Sequence[VxlanVniProperties]
+    ) -> dict[Any, Any] | None:
+        """Compares Batfish's L2 VNIs with `show vxlan vni` and each L2 VNI's
+        flood list with the VTEPs `show vxlan flood vtep` lists for its VLAN.
+
+        None (the test skips) when either output was not collected or the
+        device has no L2 VNI.
+        """
+        vni_path = self.device_path / AristaValidator.SHOW_VXLAN_VNI_FILENAME
+        flood_path = self.device_path / AristaValidator.SHOW_VXLAN_FLOOD_VTEP_FILENAME
+        if not vni_path.is_file() or not flood_path.is_file():
+            return None
+        device_vnis = parse_show_vxlan_vni_json(vni_path.read_text())
+        if not device_vnis:
+            return None
+        flood_by_vlan = parse_show_vxlan_flood_vtep_json(flood_path.read_text())
+        return AristaValidator._validate_vxlan_vni_properties(
+            device_vnis, flood_by_vlan, vnis
+        )
+
+    @staticmethod
+    def _validate_vxlan_vni_properties(
+        device_vnis: dict[int, int],
+        flood_by_vlan: dict[int, frozenset[str]],
+        vnis: Sequence[VxlanVniProperties],
+    ) -> dict[Any, Any]:
+        """Failures keyed by VNI.
+
+        Each L2 VNI of the device should be in Batfish with the same VLAN and
+        flood to the VTEPs the device floods its VLAN to (none when the
+        device does not list the VLAN). Batfish should have no L2 VNI the
+        device does not.
+        """
+        batfish = {v.vni: v for v in vnis if v.vlan is not None}
+        failures: dict[Any, Any] = {}
+        for vni, vlan in sorted(device_vnis.items()):
+            bf_vni = batfish.get(vni)
+            if bf_vni is None:
+                failures[vni] = "VNI missing in Batfish"
+                continue
+            diff: dict[str, Any] = {}
+            if bf_vni.vlan != vlan:
+                diff["vlan"] = {"device": vlan, "batfish": bf_vni.vlan}
+            device_list = flood_by_vlan.get(vlan, frozenset())
+            if bf_vni.vtep_flood_list is None:
+                diff["vtep_flood_list"] = {
+                    "device": sorted(device_list),
+                    "batfish": f"multicast group {bf_vni.multicast_group}",
+                }
+            elif bf_vni.vtep_flood_list != device_list:
+                diff["vtep_flood_list"] = {
+                    "device": sorted(device_list),
+                    "batfish": sorted(bf_vni.vtep_flood_list),
+                }
+            if diff:
+                failures[vni] = diff
+        for vni in sorted(set(batfish) - set(device_vnis)):
+            failures[vni] = {"device": "not an L2 VNI", "batfish": "L2 VNI"}
+        return failures
 
     def _validate_main_rib_routes(
         self,
