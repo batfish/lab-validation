@@ -33,7 +33,7 @@ from lab_validation.parsers.sros.commands.bgp_routes import parse_bgp_rib_json
 from lab_validation.parsers.sros.commands.interfaces import (
     parse_ies_interfaces_show,
     parse_interface_state_json,
-    parse_router_interface_bindings_show,
+    parse_router_interface_rows_show,
 )
 from lab_validation.parsers.sros.commands.routes import parse_route_table_json
 from lab_validation.parsers.sros.models.interfaces import SrosInterface
@@ -43,6 +43,7 @@ from .batfish_models.bgp_session import BgpSessionState
 from .batfish_models.interface_properties import InterfaceProperties
 from .batfish_models.routes import BgpRibRoute, MainRibRoute
 from .batfish_models.runtime_data import InterfaceRuntimeData, NodeRuntimeData
+from .utils.admin_states import compare_admin_state
 from .utils.bgp_sessions import compare_bgp_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
@@ -155,6 +156,8 @@ class SrosValidator(VendorValidator):
             diff["active"] = (
                 f"Batfish: {batfish_if.active}, SR OS oper-state up: {sros_interface.oper_up}"
             )
+        if sros_interface.admin_up is not None:
+            diff.update(compare_admin_state(sros_interface.admin_up, batfish_if))
         # Compare the primary IPv4 address (prefix length is not in the SR OS
         # interface state tree, so compare the address only).
         sros_addr = sros_interface.primary_address
@@ -418,10 +421,15 @@ class SrosValidator(VendorValidator):
     def _parse_interfaces(self) -> Sequence[SrosInterface]:
         path = self.device_path / self.INTERFACE_FILENAME
         assert path.is_file(), f"missing interface state file: {path}"
-        # The Base router's state does not contain what an interface is bound to.
-        bindings = parse_router_interface_bindings_show(self._read_show_interface())
+        # The Base router's state does not contain what an interface is bound to,
+        # and its admin state is read from `show router interface` too.
+        rows = parse_router_interface_rows_show(self._read_show_interface())
         interfaces: list[SrosInterface] = [
-            attr.evolve(i, **attr.asdict(bindings[i.name]))
+            attr.evolve(
+                i,
+                admin_up=rows[i.name].admin_up,
+                **attr.asdict(rows[i.name].binding),
+            )
             for i in parse_interface_state_json(path.read_text())
         ]
         interfaces.extend(parse_ies_interfaces_show(self._read_show_interface()))
