@@ -2,18 +2,56 @@ import json
 import re
 from collections.abc import Sequence
 
+import attr
+
 from ..models.interfaces import SrosInterface
 
 # Top-level key in `info json /state router "Base" interface` output.
 _INTERFACE = "nokia-state:interface"
 
-# One IES row of `show router interface`: name, Adm, Opr(v4/v6), and Mode, then
-# the address on the next line. A long name is on a line of its own.
-_IES_ROW = re.compile(
-    r"^(?P<name>\S+)\s+(?:Up|Down)\s+(?P<oper>Up|Down)/(?:Up|Down)\s+IES\s.*"
+# One row of `show router interface`: name, Adm, Opr(v4/v6), Mode, and
+# Port/SapId, then the address on the next line. A long name is on a line of its
+# own. Base router interfaces have Mode "Network".
+_ROW = re.compile(
+    r"^(?P<name>\S+)\s+(?:Up|Down)\s+(?P<oper>Up|Down)/(?:Up|Down)\s+"
+    r"(?P<mode>Network|IES)[ \t]+(?P<binding>\S+)[ \t]*$"
     r"(?:\n\s+(?P<prefix>\d+\.\d+\.\d+\.\d+/\d+))?",
     re.MULTILINE,
 )
+
+# A port or LAG, with no VLAN tag or one.
+_PORT = re.compile(r"(?P<port>\d+/\d+/(?:c\d+/)?\d+|lag-\d+)(?::(?P<vlan>\d+))?")
+
+
+@attr.s(frozen=True, auto_attribs=True, kw_only=True)
+class SrosBinding:
+    """What an interface is bound to, as the fields of SrosInterface."""
+
+    port: str | None = None
+    vlan: int | None = None
+    loopback: bool = False
+
+
+def _parse_port(text: str) -> SrosBinding:
+    """Parse a port or SAP id, such as ``1/1/c1/1:100``."""
+    m = _PORT.fullmatch(text)
+    assert m, f"unexpected port or SAP id: {text}"
+    vlan = m["vlan"]
+    return SrosBinding(port=m["port"], vlan=None if vlan is None else int(vlan))
+
+
+def _parse_binding(text: str) -> SrosBinding:
+    """Parse the Port/SapId column of ``show router interface``."""
+    if text in ("system", "loopback"):
+        return SrosBinding(loopback=True)
+    if text == "rvpls":
+        return SrosBinding()
+    return _parse_port(text)
+
+
+def parse_router_interface_bindings_show(text: str) -> dict[str, SrosBinding]:
+    """Map each interface of ``show router interface`` to what it is bound to."""
+    return {m["name"]: _parse_binding(m["binding"]) for m in _ROW.finditer(text)}
 
 
 def parse_ies_interfaces_show(text: str) -> Sequence[SrosInterface]:
@@ -23,9 +61,12 @@ def parse_ies_interfaces_show(text: str) -> Sequence[SrosInterface]:
     interface`` does not list them.
     """
     interfaces: list[SrosInterface] = []
-    for m in _IES_ROW.finditer(text):
+    for m in _ROW.finditer(text):
+        if m["mode"] != "IES":
+            continue
         up = m["oper"] == "Up"
         prefix = m["prefix"]
+        binding = _parse_binding(m["binding"])
         interfaces.append(
             SrosInterface(
                 name=m["name"],
@@ -33,13 +74,28 @@ def parse_ies_interfaces_show(text: str) -> Sequence[SrosInterface]:
                 ipv4_up=up,
                 primary_address=prefix.split("/")[0] if prefix else None,
                 prefix=prefix,
+                port=binding.port,
+                vlan=binding.vlan,
+                loopback=binding.loopback,
             )
         )
     return interfaces
 
 
+def _parse_sap_binding(entry: dict) -> SrosBinding:
+    """The binding in an interface state entry, from its ``sap`` list.
+
+    Only a VPRN interface bound by a SAP has one. The state does not otherwise
+    contain the binding.
+    """
+    if "sap" not in entry:
+        return SrosBinding()
+    (sap,) = entry["sap"]
+    return _parse_port(sap["sap-id"])
+
+
 def parse_interface_state_json(text: str) -> Sequence[SrosInterface]:
-    """Parse ``info json /state router "Base" interface`` into SrosInterfaces.
+    """Parse ``info json /state ... interface`` into SrosInterfaces.
 
     An empty object (``{}``) is the valid response for an instance with no
     interfaces (e.g. a VPRN whose interface state path returns nothing) and
@@ -53,6 +109,7 @@ def parse_interface_state_json(text: str) -> Sequence[SrosInterface]:
     for entry in obj[_INTERFACE]:
         ipv4 = entry.get("ipv4", {})
         primary = ipv4.get("primary", {})
+        binding = _parse_sap_binding(entry)
         interfaces.append(
             SrosInterface(
                 name=entry["interface-name"],
@@ -61,6 +118,8 @@ def parse_interface_state_json(text: str) -> Sequence[SrosInterface]:
                 primary_address=primary.get("oper-address"),
                 if_index=entry.get("if-index"),
                 mtu=entry.get("oper-ip-mtu"),
+                port=binding.port,
+                vlan=binding.vlan,
             )
         )
     return interfaces

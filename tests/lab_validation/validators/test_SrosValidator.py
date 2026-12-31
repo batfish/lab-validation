@@ -364,6 +364,63 @@ def test_compare_interface_batfish_has_address_sros_none() -> None:
     assert "address" in diff
 
 
+@pytest.mark.parametrize(
+    "sros, batfish, ports, expected",
+    [
+        pytest.param(
+            {"port": "1/1/c1/1", "vlan": 100},
+            {"interface_type": "LOGICAL", "encapsulation_vlan": 100},
+            {"1/1/c1/1"},
+            set(),
+            id="tagged-port",
+        ),
+        pytest.param(
+            {"port": "1/1/c1/1", "vlan": 100},
+            {"interface_type": "LOGICAL"},
+            {"1/1/c1/1:100"},
+            {"port", "encapsulation_vlan"},
+            id="tag-in-port-name",
+        ),
+        pytest.param(
+            {"port": "1/1/c1/1"},
+            {"interface_type": "LOOPBACK"},
+            set(),
+            {"type", "port"},
+            id="port-read-as-loopback",
+        ),
+        pytest.param(
+            {"port": "1/1/c1/1"},
+            {"interface_type": "LOGICAL", "encapsulation_vlan": 100},
+            {"1/1/c1/1"},
+            {"encapsulation_vlan"},
+            id="extra-vlan",
+        ),
+        pytest.param(
+            {"loopback": True},
+            {"interface_type": "LOOPBACK"},
+            set(),
+            set(),
+            id="loopback",
+        ),
+        pytest.param(
+            {"loopback": True},
+            {"interface_type": "LOGICAL"},
+            set(),
+            {"type"},
+            id="loopback-read-as-logical",
+        ),
+        pytest.param({}, {"interface_type": "LOGICAL"}, set(), set(), id="rvpls"),
+    ],
+)
+def test_compare_interface_binding(
+    sros: dict, batfish: dict, ports: set[str], expected: set[str]
+) -> None:
+    diff = SrosValidator._compare_interface(
+        _sros_iface(**sros), _iface_props(**batfish), ports
+    )
+    assert set(diff) == expected
+
+
 # --- interface set comparison (the orchestration) -------------------------------
 
 
@@ -407,6 +464,17 @@ def test_compare_all_interfaces_skips_aggregated_lag() -> None:
         _iface_props(name="1/1/c2/1", all_prefixes=[], interface_type="PHYSICAL"),
     ]
     assert SrosValidator._compare_all_interfaces(sros, batfish) == {}
+
+
+@pytest.mark.parametrize("port_type", ["PHYSICAL", "AGGREGATED"])
+def test_compare_all_interfaces_finds_bound_port(port_type: str) -> None:
+    sros = [_sros_iface(name="to-r2", port="lag-1")]
+    logical = _iface_props(name="to-r2", interface_type="LOGICAL")
+    port = _iface_props(name="lag-1", all_prefixes=[], interface_type=port_type)
+    assert SrosValidator._compare_all_interfaces(sros, [logical, port]) == {}
+    assert set(SrosValidator._compare_all_interfaces(sros, [logical])["to-r2"]) == {
+        "port"
+    }
 
 
 def test_compare_all_interfaces_extra_in_batfish() -> None:
@@ -567,6 +635,10 @@ def test_get_runtime_data(tmp_path) -> None:
         / "info_json_state_router_Base_interface.txt"
     )
     shutil.copy(src, tmp_path / SrosValidator.INTERFACE_FILENAME)
+    shutil.copy(
+        src.parent / SrosValidator.SHOW_INTERFACE_FILENAME,
+        tmp_path / SrosValidator.SHOW_INTERFACE_FILENAME,
+    )
     rt = SrosValidator(tmp_path).get_runtime_data()
     assert set(rt.interfaces) == {"system", "to-r2"}
     assert rt.interfaces["system"].lineUp is True
@@ -594,6 +666,9 @@ def test_parse_interfaces_qualifies_reused_vprn_names(tmp_path) -> None:
     )
     (tmp_path / "info_json_state_service_vprn_BLUE_interface.txt").write_text(
         _interface_state_json("to-cea", "192.168.40.254")
+    )
+    (tmp_path / SrosValidator.SHOW_INTERFACE_FILENAME).write_text(
+        "system    Up        Up/Down     Network system\n"
     )
     by_name = {i.name: i for i in SrosValidator(tmp_path)._parse_interfaces()}
     assert set(by_name) == {"system", "RED.to-cea", "BLUE.to-cea"}
@@ -628,6 +703,31 @@ def test_parse_ies_interfaces_and_local_route(tmp_path) -> None:
     v = SrosValidator(tmp_path)
     assert [i.name for i in v._parse_interfaces()] == ["to-cea"]
     assert [r.next_hop_interface for r in v._parse_routes()] == ["to-cea"]
+
+
+def test_parse_interfaces_joins_base_binding(tmp_path) -> None:
+    (tmp_path / SrosValidator.INTERFACE_FILENAME).write_text(
+        _interface_state_json("to-r2", "10.0.0.0")
+    )
+    (tmp_path / SrosValidator.SHOW_INTERFACE_FILENAME).write_text(
+        "to-r2    Up        Up/Down     Network 1/1/c1/1:100\n"
+    )
+    (iface,) = SrosValidator(tmp_path)._parse_interfaces()
+    assert (iface.port, iface.vlan, iface.loopback) == ("1/1/c1/1", 100, False)
+
+
+def test_parse_vprn_interfaces_binding(tmp_path) -> None:
+    path = tmp_path / "info_json_state_service_vprn_RED_interface.txt"
+    path.write_text(
+        '{"nokia-state:interface": ['
+        '{"interface-name": "to-ce", "oper-state": "up",'
+        ' "sap": [{"sap-id": "1/1/c10/1:300"}]},'
+        '{"interface-name": "lo", "oper-state": "up"}]}'
+    )
+    assert [
+        (i.name, i.port, i.vlan, i.loopback)
+        for i in SrosValidator._parse_vprn_interfaces(path)
+    ] == [("RED.to-ce", "1/1/c10/1", 300, False), ("RED.lo", None, None, True)]
 
 
 def test_diff_bgp_routes_cost_med() -> None:

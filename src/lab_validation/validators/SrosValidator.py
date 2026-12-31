@@ -30,6 +30,7 @@ from lab_validation.parsers.sros.commands.bgp_routes import parse_bgp_rib_json
 from lab_validation.parsers.sros.commands.interfaces import (
     parse_ies_interfaces_show,
     parse_interface_state_json,
+    parse_router_interface_bindings_show,
 )
 from lab_validation.parsers.sros.commands.routes import parse_route_table_json
 from lab_validation.parsers.sros.models.interfaces import SrosInterface
@@ -108,7 +109,16 @@ class SrosValidator(VendorValidator):
         # interfaces); they live in the separate `/state port` tree. An AGGREGATED
         # interface (a LAG, e.g. "lag-1") is likewise an L1/bundle construct in the
         # `/state lag` tree, not a router interface. Compare only the L3 interfaces
-        # here, so the port/LAG interfaces are not flagged as "extra".
+        # here, so the port/LAG interfaces are not flagged as "extra". Their names
+        # are kept to check that each bound port or LAG exists.
+        #
+        # interfaceProperties has no column for the port an interface is bound to,
+        # so an interface bound to the wrong one of two existing ports passes.
+        batfish_ports = {
+            i.name.lower()
+            for i in batfish_interfaces
+            if i.interface_type in ("PHYSICAL", "AGGREGATED")
+        }
         batfish_index = {
             i.name.lower(): i
             for i in batfish_interfaces
@@ -121,14 +131,18 @@ class SrosValidator(VendorValidator):
             if name not in batfish_index:
                 diffs[name] = f"Missing interface in Batfish: {sros_if}"
                 continue
-            diff = SrosValidator._compare_interface(sros_if, batfish_index[name])
+            diff = SrosValidator._compare_interface(
+                sros_if, batfish_index[name], batfish_ports
+            )
             if diff:
                 diffs[name] = diff
         return diffs
 
     @staticmethod
     def _compare_interface(
-        sros_interface: SrosInterface, batfish_if: InterfaceProperties
+        sros_interface: SrosInterface,
+        batfish_if: InterfaceProperties,
+        batfish_ports: AbstractSet[str] = frozenset(),
     ) -> dict[str, str]:
         diff = {}
         if batfish_if.active != sros_interface.oper_up:
@@ -146,6 +160,33 @@ class SrosValidator(VendorValidator):
         elif sros_addr is None and batfish_addrs:
             diff["address"] = (
                 f"Batfish prefixes: {batfish_if.all_prefixes}, SR OS primary: none"
+            )
+        diff.update(
+            SrosValidator._compare_binding(sros_interface, batfish_if, batfish_ports)
+        )
+        return diff
+
+    @staticmethod
+    def _compare_binding(
+        sros_interface: SrosInterface,
+        batfish_if: InterfaceProperties,
+        batfish_ports: AbstractSet[str],
+    ) -> dict[str, str]:
+        port = sros_interface.port
+        if port is None and not sros_interface.loopback:
+            # A routed VPLS has no port.
+            return {}
+        diff = {}
+        expected_type = "LOOPBACK" if port is None else "LOGICAL"
+        if batfish_if.interface_type != expected_type:
+            diff["type"] = (
+                f"Batfish: {batfish_if.interface_type}, expected: {expected_type}"
+            )
+        if port is not None and port.lower() not in batfish_ports:
+            diff["port"] = f"Batfish has no port or LAG interface named {port}"
+        if batfish_if.encapsulation_vlan != sros_interface.vlan:
+            diff["encapsulation_vlan"] = (
+                f"Batfish: {batfish_if.encapsulation_vlan}, SR OS: {sros_interface.vlan}"
             )
         return diff
 
@@ -343,10 +384,13 @@ class SrosValidator(VendorValidator):
     def _parse_interfaces(self) -> Sequence[SrosInterface]:
         path = self.device_path / self.INTERFACE_FILENAME
         assert path.is_file(), f"missing interface state file: {path}"
-        interfaces: list[SrosInterface] = list(
-            parse_interface_state_json(path.read_text())
-        )
-        interfaces.extend(self._parse_ies_interfaces())
+        # The Base router's state does not contain what an interface is bound to.
+        bindings = parse_router_interface_bindings_show(self._read_show_interface())
+        interfaces: list[SrosInterface] = [
+            attr.evolve(i, **attr.asdict(bindings[i.name]))
+            for i in parse_interface_state_json(path.read_text())
+        ]
+        interfaces.extend(parse_ies_interfaces_show(self._read_show_interface()))
         # VPRN (multi-VRF) interfaces, if collected: a file named
         # info_json_state_service_vprn_<name>_interface.txt holds the VPRN's L3
         # interfaces (same schema as Base). Batfish models them as interfaces in
@@ -358,11 +402,10 @@ class SrosValidator(VendorValidator):
             interfaces.extend(self._parse_vprn_interfaces(vprn_path))
         return interfaces
 
-    def _parse_ies_interfaces(self) -> Sequence[SrosInterface]:
+    def _read_show_interface(self) -> str:
         path = self.device_path / self.SHOW_INTERFACE_FILENAME
-        if not path.is_file():
-            return []
-        return parse_ies_interfaces_show(path.read_text())
+        assert path.is_file(), f"missing show router interface file: {path}"
+        return path.read_text()
 
     @staticmethod
     def _parse_vprn_interfaces(vprn_path: Path) -> Sequence[SrosInterface]:
@@ -377,8 +420,11 @@ class SrosValidator(VendorValidator):
         vrf = SrosValidator._vprn_name_from_filename(
             vprn_path.name, suffix="_interface.txt"
         )
+        # A SAP-bound interface's state has a `sap` list and a loopback's does
+        # not. A VPRN interface bound to a routed VPLS or a spoke SDP has not been
+        # collected; if its state has no `sap`, it is read as a loopback.
         return [
-            attr.evolve(iface, name=f"{vrf}.{iface.name}")
+            attr.evolve(iface, name=f"{vrf}.{iface.name}", loopback=iface.port is None)
             for iface in parse_interface_state_json(vprn_path.read_text())
         ]
 
@@ -397,7 +443,7 @@ class SrosValidator(VendorValidator):
         # local route to it by subnet.
         ies_subnets = {
             str(ipaddress.ip_interface(i.prefix).network): i.name
-            for i in self._parse_ies_interfaces()
+            for i in parse_ies_interfaces_show(self._read_show_interface())
             if i.prefix is not None
         }
         routes: list[SrosIpRoute] = [

@@ -113,6 +113,7 @@ def get_batfish_interfaces(
             allowed_vlans=r["Allowed_VLANs"],
             bandwidth=r["Bandwidth"],
             description=r["Description"],
+            encapsulation_vlan=r["Encapsulation_VLAN"],
             interface_type=r.get("Interface_Type"),
             native_vlan=r["Native_VLAN"],
             mtu=r["MTU"],

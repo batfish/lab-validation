@@ -24,6 +24,9 @@ class InterfaceProperties:
     interface_type: str | None = None
     native_vlan: int | None = attr.ib(converter=optional_int_converter, default=None)
     mtu: int
+    encapsulation_vlan: int | None = attr.ib(
+        converter=optional_int_converter, default=None
+    )
     speed: int
     switchport: bool
     switchport_mode: str | None
