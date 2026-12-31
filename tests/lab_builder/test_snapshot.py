@@ -95,6 +95,53 @@ class TestEthToVendorInterface:
         assert _eth_to_vendor_interface("Loopback0", arista_node) == "Loopback0"
 
 
+def _arista_nodes(*names: str) -> list[NodeInfo]:
+    return [
+        NodeInfo(
+            name=name, kind="arista_ceos", profile=ARISTA_CEOS, management_ip="1.2.3.4"
+        )
+        for name in names
+    ]
+
+
+def _layer1_edges(snapshot_dir: Path) -> list[tuple[str, str, str, str]]:
+    l1 = json.loads((snapshot_dir / "batfish" / "layer1_topology.json").read_text())
+    return [
+        (
+            e["node1"]["hostname"],
+            e["node1"]["interfaceName"],
+            e["node2"]["hostname"],
+            e["node2"]["interfaceName"],
+        )
+        for e in l1["edges"]
+    ]
+
+
+BRIDGED_LAN_TOPOLOGY = """
+name: test
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+    r2:
+      kind: arista_ceos
+    r3:
+      kind: arista_ceos
+    sw:
+      kind: linux
+      exec:
+        - ip link add br0 type bridge mcast_snooping 0 stp_state 0
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+        - ip link set br0 up
+  links:
+    - endpoints: ["r1:eth1", "sw:eth1"]
+    - endpoints: ["r2:eth1", "sw:eth2"]
+    - endpoints: ["r3:eth1", "sw:eth3"]
+"""
+
+
 class TestGenerateLayer1Topology:
     def test_basic(self, tmp_path: Path, arista_node: NodeInfo) -> None:
         topo = tmp_path / "topology.clab.yml"
@@ -181,6 +228,137 @@ topology:
         edge = l1["edges"][0]
         assert edge["node1"] == {"hostname": "r1", "interfaceName": "Ethernet1"}
         assert edge["node2"] == {"hostname": "r2", "interfaceName": "1/1/c1/1"}
+
+    def test_bridged_lan(self, tmp_path: Path) -> None:
+        topo = tmp_path / "topology.clab.yml"
+        topo.write_text(BRIDGED_LAN_TOPOLOGY)
+        snapshot_dir = tmp_path / "snapshot"
+        snapshot_dir.mkdir()
+        _generate_layer1_topology(topo, _arista_nodes("r1", "r2", "r3"), snapshot_dir)
+
+        assert _layer1_edges(snapshot_dir) == [
+            ("r1", "Ethernet1", "r2", "Ethernet1"),
+            ("r1", "Ethernet1", "r3", "Ethernet1"),
+            ("r2", "Ethernet1", "r3", "Ethernet1"),
+        ]
+
+    def test_bridged_lan_with_direct_link(self, tmp_path: Path) -> None:
+        topo = tmp_path / "topology.clab.yml"
+        topo.write_text(
+            BRIDGED_LAN_TOPOLOGY + '    - endpoints: ["r2:eth2", "r3:eth2"]\n'
+        )
+        snapshot_dir = tmp_path / "snapshot"
+        snapshot_dir.mkdir()
+        _generate_layer1_topology(topo, _arista_nodes("r1", "r2", "r3"), snapshot_dir)
+
+        assert _layer1_edges(snapshot_dir) == [
+            ("r2", "Ethernet2", "r3", "Ethernet2"),
+            ("r1", "Ethernet1", "r2", "Ethernet1"),
+            ("r1", "Ethernet1", "r3", "Ethernet1"),
+            ("r2", "Ethernet1", "r3", "Ethernet1"),
+        ]
+
+    def test_separate_bridges_on_one_node(self, tmp_path: Path) -> None:
+        # sw has no kind of its own, and takes linux from the defaults.
+        topo = tmp_path / "topology.clab.yml"
+        topo.write_text(
+            """
+name: test
+topology:
+  defaults:
+    kind: linux
+  nodes:
+    r1:
+      kind: arista_ceos
+    r2:
+      kind: arista_ceos
+    r3:
+      kind: arista_ceos
+    r4:
+      kind: arista_ceos
+    sw:
+      exec:
+        - ip link add name br0 type bridge
+        - ip link add name br1 type bridge
+        - ip link set dev eth1 master br0
+        - ip link set dev eth2 master br0
+        - ip link set dev eth3 master br1
+        - ip link set dev eth4 master br1
+  links:
+    - endpoints: ["r1:eth1", "sw:eth1"]
+    - endpoints: ["sw:eth2", "r2:eth1"]
+    - endpoints: ["r3:eth1", "sw:eth3"]
+    - endpoints: ["r4:eth1", "sw:eth4"]
+"""
+        )
+        snapshot_dir = tmp_path / "snapshot"
+        snapshot_dir.mkdir()
+        nodes = _arista_nodes("r1", "r2", "r3", "r4")
+        _generate_layer1_topology(topo, nodes, snapshot_dir)
+
+        assert _layer1_edges(snapshot_dir) == [
+            ("r1", "Ethernet1", "r2", "Ethernet1"),
+            ("r3", "Ethernet1", "r4", "Ethernet1"),
+        ]
+
+    def test_bonded_host(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        topo = tmp_path / "topology.clab.yml"
+        topo.write_text(
+            """
+name: test
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+    r2:
+      kind: arista_ceos
+    host:
+      kind: linux
+      exec:
+        - ip link add bond0 type bond mode balance-rr
+        - ip link set eth1 master bond0
+        - ip link set eth2 master bond0
+  links:
+    - endpoints: ["r1:eth1", "host:eth1"]
+    - endpoints: ["r2:eth1", "host:eth2"]
+"""
+        )
+        snapshot_dir = tmp_path / "snapshot"
+        snapshot_dir.mkdir()
+        _generate_layer1_topology(topo, _arista_nodes("r1", "r2"), snapshot_dir)
+
+        assert not (snapshot_dir / "batfish" / "layer1_topology.json").exists()
+        assert capsys.readouterr().out == (
+            "  No layer-1 edges written for host: a linux node linked to r1, r2 "
+            "that is not read as a bridge\n"
+        )
+
+    def test_host_on_one_router(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        topo = tmp_path / "topology.clab.yml"
+        topo.write_text(
+            """
+name: test
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+    host:
+      kind: linux
+  links:
+    - endpoints: ["r1:eth1", "host:eth1"]
+    - endpoints: ["r1:eth2", "host:eth2"]
+"""
+        )
+        snapshot_dir = tmp_path / "snapshot"
+        snapshot_dir.mkdir()
+        _generate_layer1_topology(topo, _arista_nodes("r1"), snapshot_dir)
+
+        assert not (snapshot_dir / "batfish" / "layer1_topology.json").exists()
+        assert capsys.readouterr().out == ""
 
     def test_no_links(self, tmp_path: Path, arista_node: NodeInfo) -> None:
         topo = tmp_path / "topology.clab.yml"
