@@ -1,3 +1,5 @@
+import pytest
+
 from lab_validation.parsers.arista.commands.evpn_routes import (
     _get_as_path,
     parse_show_bgp_evpn_json,
@@ -159,6 +161,8 @@ def test_get_as_path() -> None:
     assert _get_as_path("65101 i") == (65101,)
     assert _get_as_path("65101 e") == (65101,)
     assert _get_as_path("65101 65102 ?") == (65101, 65102)
+    assert _get_as_path("65000.1 65101 i") == (4259840001, 65101)
+    assert _get_as_path("(65001.2) 65000.1 i") == ((4259905538,), 4259840001)
 
 
 def _imet_path(next_hop: str) -> str:
@@ -186,3 +190,23 @@ def test_parse_show_bgp_evpn_json_imet_ethernet_tag() -> None:
     assert {r.network for r in routes} == {"10.255.0.1/32"}
     assert {r.route_distinguisher for r in routes} == {"10.255.0.1:1"}
     assert routes[0] != routes[1]
+
+
+@pytest.mark.parametrize(
+    "printed, expected",
+    [
+        ("65000.1:100", "4259840001:100"),
+        ("4259840001:100", "4259840001:100"),
+        ("10.9.0.2:100", "10.9.0.2:100"),
+    ],
+)
+def test_parse_show_bgp_evpn_json_route_distinguisher(
+    printed: str, expected: str
+) -> None:
+    """An RD with an asdot AS is read as asplain; one with an IP is unchanged."""
+    text = (
+        '{"vrf": "default", "evpnRoutes": {"RD: x ip-prefix 10.8.0.1/32":'
+        ' {"routeKeyDetail": {"ipGenPrefix": "10.8.0.1/32",'
+        f' "rd": "{printed}"}}, "evpnRoutePaths": [' + _imet_path("") + "]}}}"
+    )
+    assert [r.route_distinguisher for r in parse_show_bgp_evpn_json(text)] == [expected]

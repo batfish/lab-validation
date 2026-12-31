@@ -50,7 +50,7 @@ class AristaEvpnRoute:
     network: str = attr.ib(converter=normalized_network)
     next_hop_ip: str | None
     local_preference: int | None = attr.ib(converter=optional_int_converter)
-    as_path: Sequence[int]
+    as_path: Sequence[int | tuple[int, ...]]
     as_path_type: str
     weight: int | None
     origin: str

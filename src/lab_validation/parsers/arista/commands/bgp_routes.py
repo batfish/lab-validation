@@ -53,7 +53,7 @@ def _get_bgp_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaBgpRou
             if next_hop_ip == "":
                 next_hop_ip = None
 
-            as_path, origin_type = _get_as_path_and_origin(path[AS_PATH_ENTRY][AS_PATH])
+            as_path, origin_type = get_as_path_and_origin(path[AS_PATH_ENTRY][AS_PATH])
             routes.append(
                 AristaBgpRoute(
                     vrf=vrf,
@@ -103,7 +103,7 @@ _ORIGIN_PROTOCOL_MAP = {
 }
 
 
-def _get_as_path_and_origin(
+def get_as_path_and_origin(
     as_path: str,
 ) -> tuple[Sequence[int | tuple[int, ...]], str]:
     """Split an EOS AS path such as "(65001 65002) 7 i" into AS path and origin.
@@ -127,11 +127,20 @@ def _get_as_path_and_origin(
             assert in_confed, as_path
             part = part[:-1]
         if part:
-            as_numbers.append((int(part),) if in_confed else int(part))
+            asn = parse_asn(part)
+            as_numbers.append((asn,) if in_confed else asn)
         if closes:
             in_confed = False
     assert not in_confed, as_path
     return tuple(as_numbers), origin_type
+
+
+def parse_asn(asn: str) -> int:
+    """Read an AS number in asplain, or in asdot as <high>.<low>."""
+    high, dot, low = asn.partition(".")
+    if not dot:
+        return int(asn)
+    return int(high) * 65536 + int(low)
 
 
 def get_origin_protocol(as_path_type: str | None) -> str | None:
