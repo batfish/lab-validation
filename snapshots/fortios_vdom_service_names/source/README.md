@@ -50,11 +50,11 @@ the prompts, logs back in, and stops at the first line FortiOS rejects.
 
 ## Checks
 
-lab_builder's FortiOS checks do not enter a VDOM, so `checks.yaml` checks
-r1: its eBGP session with vd2 and the route 10.255.2.1/32 that vd2
-advertises. vd2's BGP is the last part of `configs/fgt.cfg`, so these
-pass only when FortiOS has accepted the whole config, both `web` objects
-included. There is no BGP in root, so no session is down by design.
+`checks.yaml` checks r1: its eBGP session with vd2 and the route
+10.255.2.1/32 that vd2 advertises. vd2's BGP is the last part of
+`configs/fgt.cfg`, so these pass only when FortiOS has accepted the
+whole config, both `web` objects included. There is no BGP in root, so
+no session is down by design.
 
 ## Build
 

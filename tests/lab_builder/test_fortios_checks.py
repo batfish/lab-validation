@@ -59,7 +59,13 @@ C       10.1.0.0/24 is directly connected, port4, 00:00:57
 
 
 def _node(output_by_command: dict[str, str], monkeypatch) -> NodeInfo:
-    def fake_run(node: NodeInfo, command: str, timeout: int = 60) -> str:
+    def fake_run(
+        node: NodeInfo,
+        command: str,
+        timeout: int = 60,
+        vdom: str | None = None,
+        fortios_global: bool = False,
+    ) -> str:
         return output_by_command[command]
 
     monkeypatch.setattr(health, "run_command", fake_run)

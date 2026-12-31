@@ -18,7 +18,7 @@ def calls(monkeypatch) -> list[tuple[str, str, bool]]:
         name="r1", kind="cisco_csr1000v", profile=CISCO_CSR1000V, management_ip="1"
     )
 
-    def run_command(node, command, confirm=False):
+    def run_command(node, command, confirm=False, vdom=None):
         calls.append((node.name, command, confirm))
         if command.startswith("clear") and not confirm:
             raise ConfirmationRequired(command, "Reset? [no]: ")

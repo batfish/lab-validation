@@ -1,10 +1,9 @@
 # Preconditions for the FortiOS VDOM address-name lab.
 #
-# lab_builder's FortiOS checks do not enter a VDOM, and fgt is in
-# multi-VDOM mode, so these checks are on r1. vd2's BGP is the last part
-# of configs/fgt.cfg, after both pool.ntp.org objects, and push-config
-# stops at the first line FortiOS rejects: a session with vd2 and the
-# route vd2 advertises mean the whole config was accepted.
+# These checks are on r1. vd2's BGP is the last part of configs/fgt.cfg,
+# after both pool.ntp.org objects, and push-config stops at the first
+# line FortiOS rejects: a session with vd2 and the route vd2 advertises
+# mean the whole config was accepted.
 
 checks:
   - type: bgp_peer_established

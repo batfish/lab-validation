@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +13,13 @@ import yaml
 from netmiko import BaseConnection
 
 from lab_builder.config import DynamicCommandGroup, command_to_filename
-from lab_builder.device import KEEP_BYTES, connect
+from lab_builder.device import (
+    FORTIOS_VDOM_HEADER,
+    KEEP_BYTES,
+    connect,
+    fortios_multi_vdom,
+    send_wrapped_command,
+)
 from lab_builder.models import CollectedData, NodeInfo
 from lab_builder.validate import (
     asa_packet_tracer_command,
@@ -80,16 +87,41 @@ _CHECK_COMMANDS = {
 }
 
 
+@dataclass(frozen=True)
+class ExtraCommand:
+    """A command that a lab adds to a node's profile."""
+
+    command: str
+    # The FortiOS VDOM to run it in.
+    vdom: str | None = None
+
+    @property
+    def filename(self) -> str:
+        filename = command_to_filename(self.command)
+        return filename if self.vdom is None else _vdom_filename(self.vdom, filename)
+
+    def __str__(self) -> str:
+        return (
+            self.command if self.vdom is None else f"vdom {self.vdom}: {self.command}"
+        )
+
+
+def _vdom_filename(vdom: str, filename: str) -> str:
+    return f"vdom_{vdom}_{filename}"
+
+
 def load_extra_commands(
     topology_file: Path, nodes: list[NodeInfo]
-) -> dict[str, list[str]]:
+) -> dict[str, list[ExtraCommand]]:
     """The commands a lab adds to its nodes' profiles, by node name.
 
     Read from the checks.yaml beside the topology: the commands of its
     packet_tracer and policy_lookup checks, and the entries of its top-level
-    ``collect`` list, each a ``node`` and a ``command``.
+    ``collect`` list, each a ``node``, a ``command``, and on FortiOS
+    optionally a ``vdom``.
 
-    Raises ValueError, with a line for each bad ``collect`` entry, when an
+    Raises ValueError, with a line for each bad ``vdom`` or ``collect`` entry,
+    when a ``vdom`` is not a name or is on another vendor's node, and when an
     entry names a node that is not in the topology or a filename that is
     already taken on the node. Names taken by a dynamic command group are
     known only during the collection (see collect_node).
@@ -101,7 +133,8 @@ def load_extra_commands(
     by_name = {node.name: node for node in nodes}
 
     # Node name -> filename -> command.
-    extra: dict[str, dict[str, str]] = {}
+    extra: dict[str, dict[str, ExtraCommand]] = {}
+    errors = []
     for spec in data.get("checks") or []:
         if spec["type"] not in _CHECK_COMMANDS:
             continue
@@ -110,36 +143,62 @@ def load_extra_commands(
         if node is None or node.profile.name != vendor:
             continue
         command = build_command(spec)
-        extra.setdefault(node.name, {})[command_to_filename(command)] = command
+        if problem := _vdom_problem(node, spec):
+            errors.append(f"{node.name}: {command}: {problem}")
+            continue
+        added = ExtraCommand(command, spec.get("vdom"))
+        extra.setdefault(node.name, {})[added.filename] = added
 
-    errors = []
     listed: set[tuple[str, str]] = set()
     for entry in data.get("collect") or []:
         name, command = entry["node"], entry["command"]
-        filename = command_to_filename(command)
         node = by_name.get(name)
         if node is None:
             errors.append(f"{name}: {command}: no such node in the topology")
             continue
+        if problem := _vdom_problem(node, entry):
+            errors.append(f"{name}: {command}: {problem}")
+            continue
+        added = ExtraCommand(command, entry.get("vdom"))
+        filename = added.filename
         commands = extra.setdefault(name, {})
         # An entry may repeat a check's command, which is then collected once.
         if (
-            filename in _profile_filenames(node)
+            filename in _profile_filenames(node, added.vdom)
             or (name, filename) in listed
-            or commands.get(filename, command) != command
+            or commands.get(filename, added) != added
         ):
             errors.append(f"{name}: {command}: {filename} is already taken")
         listed.add((name, filename))
-        commands[filename] = command
+        commands[filename] = added
 
     if errors:
         raise ValueError("\n".join(errors))
     return {name: list(commands.values()) for name, commands in extra.items()}
 
 
-def _profile_filenames(node: NodeInfo) -> set[str]:
-    """The filenames of a profile's commands that are known before collecting."""
+def _vdom_problem(node: NodeInfo, spec: Mapping[str, Any]) -> str | None:
+    """What is wrong with the ``vdom`` of a check or collect entry, if any."""
+    if "vdom" not in spec:
+        return None
+    if node.profile.name != "fortios":
+        return f"vdom is for FortiOS, not {node.profile.name}"
+    if not isinstance(spec["vdom"], str) or not spec["vdom"]:
+        return "vdom must be a non-empty string"
+    return None
+
+
+def _profile_filenames(node: NodeInfo, vdom: str | None = None) -> set[str]:
+    """The filenames of a profile's commands that are known before collecting.
+
+    With *vdom*, also those of the commands collected in that VDOM.
+    """
     profile = node.profile
+    if vdom is not None:
+        return {
+            _vdom_filename(vdom, command_to_filename(command))
+            for command in profile.vdom_commands
+        }
     commands = profile.show_commands + [
         group.discovery_command for group in profile.dynamic_command_groups
     ]
@@ -147,7 +206,7 @@ def _profile_filenames(node: NodeInfo) -> set[str]:
 
 
 def collect_node(
-    node: NodeInfo, output_dir: Path, extra_commands: Sequence[str] = ()
+    node: NodeInfo, output_dir: Path, extra_commands: Sequence[ExtraCommand] = ()
 ) -> CollectedData:
     """Collect all show commands from a single node.
 
@@ -156,8 +215,9 @@ def collect_node(
     ``dynamic_command_groups`` (device-driven per-instance state, e.g. SR OS
     VPRNs) into concrete commands and collects those too. *extra_commands*
     run last; one whose filename a profile command has used is an error and
-    is not run. All commands share one SSH session, which is reopened when a
-    command fails or returns bad output (see _collect_command).
+    is not run, as is one for a VDOM that the node does not have. All commands
+    share one SSH session, which is reopened when a command fails or returns
+    bad output (see _collect_command).
     """
     node_dir = output_dir / node.name
     node_dir.mkdir(parents=True, exist_ok=True)
@@ -179,8 +239,10 @@ def collect_node(
             print(f"  {node.name}: FAILED {e}")
             return result
 
-        if node.profile.vdom_commands and _fortios_multi_vdom(session.conn):
-            _collect_fortios_vdoms(session, node_dir, result)
+        # The VDOMs of a FortiGate in multi-VDOM mode, otherwise None.
+        vdoms: list[str] | None = None
+        if node.profile.vdom_commands and fortios_multi_vdom(session.conn):
+            vdoms = _collect_fortios_vdoms(session, node_dir, result)
         else:
             for command in node.profile.show_commands:
                 _collect_command(session, node_dir, command, result)
@@ -189,14 +251,21 @@ def collect_node(
                 for command in _expand_dynamic_group(session, group, result):
                     _collect_command(session, node_dir, command, result)
 
-        for command in extra_commands:
-            filename = command_to_filename(command)
-            if filename in result.attempted:
-                error = f"{filename} is already taken on {node.name}"
-                result.errors.append(f"{command}: {error}")
-                print(f"  {node.name}: FAILED {command} - {error}")
-                continue
-            _collect_command(session, node_dir, command, result)
+        for extra in extra_commands:
+            error = None
+            if extra.filename in result.attempted:
+                error = f"{extra.filename} is already taken on {node.name}"
+            elif extra.vdom is not None and vdoms is None:
+                error = f"{node.name} is not in multi-VDOM mode"
+            elif extra.vdom is not None and extra.vdom not in (vdoms or []):
+                error = f"{node.name} has no VDOM {extra.vdom!r}"
+            if error is not None:
+                result.errors.append(f"{extra}: {error}")
+                print(f"  {node.name}: FAILED {extra} - {error}")
+            elif extra.vdom is None:
+                _collect_command(session, node_dir, extra.command, result)
+            else:
+                _collect_in_vdom(session, node_dir, extra.vdom, [extra.command], result)
     finally:
         session.close()
 
@@ -247,9 +316,9 @@ def _collect_command(
             if expect_string is None:
                 output = session.conn.send_command(command, read_timeout=60)
             else:
-                output = session.conn.send_command(
-                    command, read_timeout=60, expect_string=expect_string
-                )
+                # The prompt in a context is long enough that FortiOS wraps
+                # commands that netmiko then does not recognize.
+                output = send_wrapped_command(session.conn, command, expect_string)
             assert isinstance(output, str)
             data = output.encode("utf-8", "surrogateescape")
             # Rejoins a character that was split across two reads.
@@ -300,22 +369,37 @@ def _check_output(command: str, output: str) -> str | None:
     return None
 
 
-FORTIOS_MULTI_VDOM = "Virtual domain configuration: multiple"
+def _fortios_context_prompt(session: _Session) -> str:
+    """The prompt inside a context, e.g. 'fgt (root) #'."""
+    return rf"{re.escape(session.conn.base_prompt.strip())} \([^)]*\) #"
 
-# 'get system vdom-property' starts each VDOM with '== [ <name> ]'.
-_FORTIOS_VDOM_HEADER = re.compile(r"^== \[ (\S+) \]", re.MULTILINE)
 
-
-def _fortios_multi_vdom(conn: BaseConnection) -> bool:
-    output = conn.send_command("get system status", read_timeout=60)
-    assert isinstance(output, str)
-    return FORTIOS_MULTI_VDOM in output
+def _collect_in_vdom(
+    session: _Session,
+    node_dir: Path,
+    vdom: str,
+    commands: Sequence[str],
+    result: CollectedData,
+) -> None:
+    """Run commands in a VDOM that the device has."""
+    in_context = _fortios_context_prompt(session)
+    session.enter_context("config vdom", f"edit {vdom}")
+    for command in commands:
+        _collect_command(
+            session,
+            node_dir,
+            command,
+            result,
+            filename=_vdom_filename(vdom, command_to_filename(command)),
+            expect_string=in_context,
+        )
+    session.leave_context()
 
 
 def _collect_fortios_vdoms(
     session: _Session, node_dir: Path, result: CollectedData
-) -> None:
-    """Collect a FortiGate in multi-VDOM mode.
+) -> list[str]:
+    """Collect a FortiGate in multi-VDOM mode and return its VDOMs.
 
     Routing commands work only inside a VDOM and interface commands only
     under config global, so those run in their context. Each VDOM's
@@ -329,29 +413,19 @@ def _collect_fortios_vdoms(
         if command not in scoped:
             _collect_command(session, node_dir, command, result)
 
-    # The prompt inside a context, e.g. 'fgt (root) #'.
-    in_context = rf"{re.escape(session.conn.base_prompt.strip())} \([^)]*\) #"
+    in_context = _fortios_context_prompt(session)
     session.enter_context("config global")
     for command in profile.global_commands:
         _collect_command(session, node_dir, command, result, expect_string=in_context)
-    vdoms = _FORTIOS_VDOM_HEADER.findall(
+    vdoms = FORTIOS_VDOM_HEADER.findall(
         session.conn.send_command("get system vdom-property", expect_string=in_context)
     )
     session.leave_context()
     print(f"  {node.name}: VDOMs {vdoms}")
 
     for vdom in vdoms:
-        session.enter_context("config vdom", f"edit {vdom}")
-        for command in profile.vdom_commands:
-            _collect_command(
-                session,
-                node_dir,
-                command,
-                result,
-                filename=f"vdom_{vdom}_{command_to_filename(command)}",
-                expect_string=in_context,
-            )
-        session.leave_context()
+        _collect_in_vdom(session, node_dir, vdom, profile.vdom_commands, result)
+    return vdoms
 
 
 def _expand_dynamic_group(
@@ -408,7 +482,7 @@ def _parse_instance_names(output: str, group: DynamicCommandGroup) -> list[str]:
 def collect_all(
     nodes: list[NodeInfo],
     output_dir: Path,
-    extra_commands: Mapping[str, Sequence[str]] | None = None,
+    extra_commands: Mapping[str, Sequence[ExtraCommand]] | None = None,
 ) -> list[CollectedData]:
     """Collect show commands from all nodes.
 
