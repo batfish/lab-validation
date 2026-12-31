@@ -92,6 +92,8 @@ to-r4                            Up        Up/Down     Network lag-1
 an-interface-name-longer-than-the-column
                                  Down      Down/Down   IES     1/1/2:60
 to-ce                            Up        Up/Down     IES     rvpls
+no-port                          Up        Down/Down   Network n/a
+   10.0.3.0/31                                                 n/a
 """
     assert parse_router_interface_rows_show(text) == {
         "system": SrosShowRow(admin_up=True, binding=SrosBinding(loopback=True)),
@@ -105,10 +107,11 @@ to-ce                            Up        Up/Down     IES     rvpls
             admin_up=False, binding=SrosBinding(port="1/1/2", vlan=60)
         ),
         "to-ce": SrosShowRow(admin_up=True, binding=SrosBinding()),
+        "no-port": SrosShowRow(admin_up=True, binding=SrosBinding()),
     }
 
 
-@pytest.mark.parametrize("binding", ["n/a", "1/1/c1/1:*", "1/1/c1/1:100.200", "pxc-1"])
+@pytest.mark.parametrize("binding", ["1/1/c1/1:*", "1/1/c1/1:100.200", "pxc-1"])
 def test_parse_router_interface_rows_show_unknown(binding: str) -> None:
     row = f"to-r2    Up        Up/Down     Network {binding}\n"
     with pytest.raises(AssertionError):

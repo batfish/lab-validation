@@ -183,7 +183,7 @@ class SrosValidator(VendorValidator):
     ) -> dict[str, str]:
         port = sros_interface.port
         if port is None and not sros_interface.loopback:
-            # A routed VPLS has no port.
+            # A routed VPLS has no port, nor has an interface bound to nothing.
             return {}
         diff = {}
         expected_type = "LOOPBACK" if port is None else "LOGICAL"
