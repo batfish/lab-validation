@@ -137,15 +137,15 @@ echo "--- Loading network OS images ---"
 classify_image() {
     local name="$1"
     case "${name}" in
-        vJunos-router-*|vjunos-router-*)
+        vJunos-router-*|vjunos-router-*|vjunos-router_*)
             image_tag="vjunos-router"
             image_grep="junos"
             dest="/home/ubuntu/vrnetlab/juniper/vjunosrouter" ;;
-        vJunosEvolved-*|vjunosevolved-*)
+        vJunosEvolved-*|vjunosevolved-*|vjunosevolved_*)
             image_tag="vjunos-evolved"
             image_grep="junos"
             dest="/home/ubuntu/vrnetlab/juniper/vjunosevolved" ;;
-        vJunos-switch-*|vjunosswitch-*)
+        vJunos-switch-*|vjunosswitch-*|vjunos-switch_*)
             image_tag="vjunos-switch"
             image_grep="junos"
             dest="/home/ubuntu/vrnetlab/juniper/vjunosswitch" ;;
@@ -286,11 +286,26 @@ already_loaded() {
     return 1
 }
 
+# Print a warning for each image named in IMAGE_FILTER that is not among
+# LOADED_TAGS. It does not fail: a launch may name more than the bucket has.
+warn_missing_images() {
+    [[ "${IMAGE_FILTER}" == "all" || "${IMAGE_FILTER}" == "none" ]] && return 0
+    local tag docker_files raw_files
+    docker_files=$(echo ${DOCKER_TARBALLS})
+    raw_files=$(echo ${RAW_IMAGES} ${CONTAINER_TARBALLS})
+    for tag in ${IMAGE_FILTER//,/ }; do
+        [[ " ${LOADED_TAGS} " == *" ${tag} "* ]] && continue
+        echo "WARNING: no ${tag} image was loaded (docker-images/: ${docker_files:-none}; images/: ${raw_files:-none})"
+    done
+}
+
 # Strategy 1: load any pre-built Docker tarballs that match the filter.
 DOCKER_TARBALLS=$(aws s3 ls "s3://${BUCKET_NAME}/docker-images/" 2>/dev/null \
     | awk '{print $4}' | grep '\.tar\.gz$' || true)
 
 LOADED_VERSIONS=""
+# The image tags that were loaded or built, for warn_missing_images.
+LOADED_TAGS=""
 for tarball in ${DOCKER_TARBALLS}; do
     if ! classify_image "${tarball}"; then
         echo "Skipping unknown docker-images/ tarball: ${tarball}"
@@ -304,6 +319,7 @@ for tarball in ${DOCKER_TARBALLS}; do
     aws s3 cp "s3://${BUCKET_NAME}/docker-images/${tarball}" - | gunzip | docker load
     version="${tarball%.tar.gz}"
     LOADED_VERSIONS="${LOADED_VERSIONS} ${image_tag}:${version#*_}"
+    LOADED_TAGS="${LOADED_TAGS} ${image_tag}"
 done
 
 # Strategy 2: for any wanted image lacking a pre-built tarball, build from qcow2.
@@ -367,6 +383,7 @@ for qcow2 in ${RAW_IMAGES}; do
             | { grep -vxF "${images_before}" || true; } \
             | { grep -iE "${image_grep}" || true; } | head -1)
         if [[ -n "${IMAGE_NAME}" ]]; then
+            LOADED_TAGS="${LOADED_TAGS} ${image_tag}"
             TARBALL_NAME=$(echo "${IMAGE_NAME}" \
                 | sed 's|.*/||; s|:|_|; s|juniper_||; s|cisco_||')
             echo "  Saving and uploading ${IMAGE_NAME} to s3://${BUCKET_NAME}/docker-images/${TARBALL_NAME}.tar.gz..."
@@ -437,19 +454,24 @@ if [[ -n "${CONTAINER_TARBALLS}" ]]; then
             # xz-compressed; docker load handles the decompression.
             docker load -i "/tmp/${tarball}"
             rm -f "/tmp/${tarball}"
+            LOADED_TAGS="${LOADED_TAGS} ${filter_tag}"
         elif docker image inspect "${tag}" &>/dev/null; then
             echo "  Already loaded: ${tag}"
+            LOADED_TAGS="${LOADED_TAGS} ${filter_tag}"
         else
             echo "  Importing as ${tag}..."
             aws s3 cp "s3://${BUCKET_NAME}/images/${tarball}" "/tmp/${tarball}"
             docker import "/tmp/${tarball}" "${tag}"
             rm -f "/tmp/${tarball}"
             echo "  Loaded: ${tag}"
+            LOADED_TAGS="${LOADED_TAGS} ${filter_tag}"
         fi
     done
 else
     echo "No .tar.xz container images found in S3."
 fi
+
+warn_missing_images
 
 echo "--- Docker images ---"
 docker images --format '  {{.Repository}}:{{.Tag}}  {{.Size}}' | grep -v '<none>' || echo "  (none)"

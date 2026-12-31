@@ -1044,6 +1044,9 @@ For spot pricing (~70% cheaper), add `--spot`.
                        sonic, srsim, all
 ```
 
+Setup prints a `WARNING: no <name> image was loaded` line for each name in
+`--images` that nothing in the bucket gave.
+
 For example, `--images ceos` loads only the Arista cEOS image, skipping
 the large Juniper VM images and reducing bootstrap time from ~5 min to
 ~2 min.
