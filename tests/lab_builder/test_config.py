@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from lab_builder.config import (
     AOSCX,
+    CRPD,
     FRR,
     NOKIA_SRSIM,
+    VJUNOS_EVOLVED,
     VJUNOS_ROUTER,
+    VJUNOS_SWITCH,
     VSRX,
     command_to_filename,
     get_profile,
@@ -105,7 +108,12 @@ def test_vsrx_profile() -> None:
     assert profile.name == "junos"
     # eth1 is ge-0/0/0; fxp0 takes eth0.
     assert f"{profile.interface_prefix}{profile.interface_offset}" == "ge-0/0/0"
-    assert profile.show_commands == VJUNOS_ROUTER.show_commands
+    # All of vJunos-router's commands but the one for bridge domains.
+    assert profile.show_commands == [
+        c
+        for c in VJUNOS_ROUTER.show_commands
+        if c != "show bridge domain | display json"
+    ]
 
 
 def test_frr_profile() -> None:
@@ -116,3 +124,17 @@ def test_frr_profile() -> None:
     assert "vtysh_-c_'show_ip_route_vrf_all_json'.txt" in names
     assert "vtysh_-c_'show_interface_vrf_all'.txt" in names
     assert FRR.config_command in FRR.show_commands
+
+
+def test_junos_vlan_port_commands() -> None:
+    """Only vJunos-router and vJunos-switch list the ports of a VLAN."""
+    commands = {
+        "show bridge domain | display json": [VJUNOS_ROUTER],
+        "show vlans | display json": [VJUNOS_SWITCH],
+    }
+    for command, profiles in commands.items():
+        assert [
+            p
+            for p in (VJUNOS_ROUTER, VJUNOS_SWITCH, VJUNOS_EVOLVED, VSRX, CRPD)
+            if command in p.show_commands
+        ] == profiles

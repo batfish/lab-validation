@@ -44,3 +44,7 @@ class JunosInterface:
     # MTU: ..."), or None if the unit has no family inet or the device
     # gives no number (e.g. "Unlimited" on lo0).
     inet_mtu: int | None = attr.ib(default=None, eq=False)
+    # "TRUNK", "ACCESS", or "NONE" for a logical unit. None for a physical
+    # interface and for a unit of encapsulation VLAN-Bridge, which has family
+    # bridge without being a switch port.
+    switchport_mode: str | None = attr.ib(default=None, eq=False)

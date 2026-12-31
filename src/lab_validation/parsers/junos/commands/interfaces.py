@@ -53,6 +53,7 @@ def parse_show_interfaces_json(text: str) -> Sequence[JunosInterface]:
                 description=_get_description(logical_iface_data),
                 snmp_traps=_get_snmp_traps(logical_iface_data),
                 inet_mtu=_inet_mtu(logical_iface_data),
+                switchport_mode=_switchport_mode(logical_iface_data),
             )
             interfaces.append(junos_interface)
     return interfaces
@@ -115,6 +116,21 @@ def _inet_mtu(logical_iface_data: dict) -> int | None:
         for mtu in family.get("mtu", []):
             return int(mtu["data"]) if mtu["data"].isdigit() else None
     return None
+
+
+def _switchport_mode(logical_iface_data: dict) -> str | None:
+    if any(
+        e["data"] == "VLAN-Bridge" for e in logical_iface_data.get("encapsulation", [])
+    ):
+        return None
+    for family in logical_iface_data.get("address-family", []):
+        names = [n["data"] for n in family.get("address-family-name", [])]
+        # "bridge" on MX, "eth-switch" on QFX.
+        if names not in (["bridge"], ["eth-switch"]):
+            continue
+        flags = family.get("address-family-flags", [{}])[0]
+        return "TRUNK" if "ifff-port-mode-trunk" in flags else "ACCESS"
+    return "NONE"
 
 
 def _is_lag_member(logical_iface_data: dict) -> bool:

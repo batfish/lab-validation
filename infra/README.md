@@ -769,6 +769,8 @@ Run on EC2 as `PYTHONPATH=src python3 -m lab_builder <command>`:
 | `show ospf neighbor \| display json`                  | `show/<node>/`    | OSPF status                    |
 | `show isis adjacency \| display json`                 | `show/<node>/`    | ISIS status                    |
 | `show spanning-tree interface detail \| display json` | `show/<node>/`    | Spanning-tree edge ports       |
+| `show bridge domain \| display json` (vJunos-router)  | `show/<node>/`    | Ports of each bridge domain    |
+| `show vlans \| display json` (vJunos-switch)          | `show/<node>/`    | Ports of each VLAN             |
 
 ### Arista (cEOS)
 

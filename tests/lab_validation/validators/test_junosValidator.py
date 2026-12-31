@@ -19,6 +19,7 @@ from lab_validation.parsers.junos.models.routes import (
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
+from lab_validation.parsers.junos.models.vlans import JunosVlan
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -2590,3 +2591,174 @@ def test_validate_main_rib_routes_local_discard(
     )
     validator = _main_rib_validator(tmp_path, "inet.0", rts)
     assert validator.validate_main_rib_routes([batfish]) == {}
+
+
+@pytest.mark.parametrize(
+    "name,device_mode,batfish_mode,expected",
+    [
+        ("ge-0/0/0.0", "TRUNK", "TRUNK", {}),
+        ("ge-0/0/0.0", "NONE", None, {}),
+        # A unit whose mode the device output does not give.
+        ("ae0.100", None, "NONE", {}),
+        # Management interfaces are not compared.
+        ("fxp0.0", "NONE", "ACCESS", {}),
+        (
+            "ge-0/0/0.0",
+            "TRUNK",
+            "ACCESS",
+            {"switchport_mode": "Batfish: ACCESS, JUNOS: TRUNK"},
+        ),
+        (
+            "ge-0/0/0.0",
+            "ACCESS",
+            None,
+            {"switchport_mode": "Batfish: NONE, JUNOS: ACCESS"},
+        ),
+    ],
+)
+def test_compare_interfaces_switchport_mode(
+    name: str,
+    device_mode: str | None,
+    batfish_mode: str | None,
+    expected: dict[str, str],
+) -> None:
+    real = JunosInterface(
+        name=name,
+        state=JunosInterfaceState(admin=True, line=True),
+        speed=None,
+        bandwidth=1000,
+        mtu=None,
+        interface_type="Logical interface",
+        switchport_mode=device_mode,
+    )
+    batfish = InterfaceProperties(
+        name=name,
+        active=True,
+        all_prefixes=[],
+        allowed_vlans="",
+        bandwidth=1000,
+        description=None,
+        mtu=1500,
+        speed=1000,
+        switchport=batfish_mode not in (None, "NONE"),
+        switchport_mode=batfish_mode,
+        vrf="default",
+    )
+    assert JunosValidator._compare_interfaces(real, batfish) == expected
+
+
+def _switchport(
+    name: str,
+    mode: str,
+    allowed_vlans: str = "",
+    access_vlan: int | None = None,
+) -> InterfaceProperties:
+    return InterfaceProperties(
+        name=name,
+        access_vlan=access_vlan,
+        active=True,
+        all_prefixes=[],
+        allowed_vlans=allowed_vlans,
+        bandwidth=1000,
+        description=None,
+        mtu=1500,
+        speed=1000,
+        switchport=mode != "NONE",
+        switchport_mode=mode,
+        vrf="default",
+    )
+
+
+def _unit(name: str, mode: str) -> JunosInterface:
+    return JunosInterface(
+        name=name,
+        state=JunosInterfaceState(admin=True, line=True),
+        speed=None,
+        bandwidth=1000,
+        mtu=None,
+        interface_type="Logical interface",
+        switchport_mode=mode,
+    )
+
+
+_VLANS = [
+    JunosVlan("default-switch", 10, frozenset({"ge-0/0/0.0", "ge-0/0/1.0"})),
+    JunosVlan("default-switch", 20, frozenset()),
+    JunosVlan("MV", 40, frozenset({"ge-0/0/4.0"})),
+]
+
+
+@pytest.mark.parametrize(
+    "real,batfish,expected",
+    [
+        # Batfish has the trunk with no VLAN.
+        (
+            _unit("ge-0/0/0.0", "TRUNK"),
+            _switchport("ge-0/0/0.0", "TRUNK"),
+            {"vlans": "Batfish: [], JUNOS: [10]"},
+        ),
+        # VLAN 30 does not exist, and VLAN 40 is another instance's.
+        (
+            _unit("ge-0/0/0.0", "TRUNK"),
+            _switchport("ge-0/0/0.0", "TRUNK", "10,30-40"),
+            {},
+        ),
+        # The port is in no list of VLAN 20.
+        (
+            _unit("ge-0/0/0.0", "TRUNK"),
+            _switchport("ge-0/0/0.0", "TRUNK", "10,20"),
+            {"vlans": "Batfish: [10, 20], JUNOS: [10]"},
+        ),
+        (
+            _unit("ge-0/0/1.0", "ACCESS"),
+            _switchport("ge-0/0/1.0", "ACCESS", access_vlan=10),
+            {},
+        ),
+        (
+            _unit("ge-0/0/1.0", "ACCESS"),
+            _switchport("ge-0/0/1.0", "ACCESS", access_vlan=20),
+            {"vlans": "Batfish: [20], JUNOS: [10]"},
+        ),
+        # A port in no VLAN, which Batfish puts in one.
+        (
+            _unit("ge-0/0/2.0", "ACCESS"),
+            _switchport("ge-0/0/2.0", "ACCESS", access_vlan=40),
+            {"vlans": "Batfish: [40], JUNOS: []"},
+        ),
+        (
+            _unit("ge-0/0/4.0", "ACCESS"),
+            _switchport("ge-0/0/4.0", "NONE"),
+            {
+                "switchport_mode": "Batfish: NONE, JUNOS: ACCESS",
+                "vlans": "Batfish: [], JUNOS: [40]",
+            },
+        ),
+        # Not a switch port on the device.
+        (_unit("ge-0/0/3.0", "NONE"), _switchport("ge-0/0/3.0", "NONE"), {}),
+    ],
+)
+def test_compare_interfaces_vlans(
+    real: JunosInterface,
+    batfish: InterfaceProperties,
+    expected: dict[str, str],
+) -> None:
+    assert JunosValidator._compare_interfaces(real, batfish, vlans=_VLANS) == expected
+
+
+@pytest.mark.parametrize(
+    "filename,content",
+    [
+        (
+            "show_vlans_|_display_json.txt",
+            {"l2ng-l2ald-vlan-instance-information": [{}]},
+        ),
+        (
+            "show_bridge_domain_|_display_json.txt",
+            {"l2ald-bridge-instance-information": [{}]},
+        ),
+    ],
+)
+def test_parse_vlans(tmp_path: Path, filename: str, content: dict) -> None:
+    assert JunosValidator(tmp_path)._parse_vlans() is None
+    (tmp_path / filename).write_text(json.dumps(content))
+    assert JunosValidator(tmp_path)._parse_vlans() == []
