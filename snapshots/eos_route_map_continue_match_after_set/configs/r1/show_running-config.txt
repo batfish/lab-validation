@@ -1,0 +1,150 @@
+! Command: show running-config
+! device: r1 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$m/EFKfmePJ1DjXr6$Exq9Kb/hGRKJ2x46UhQ/aOY/hV3wyEjuiMC2HtmPmCbatIlJE.Nb./YA18tkfxkR.5xM0I6Q7nt.EIwq8L8oG1
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname r1
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.0.0/31
+!
+interface Loopback1
+   description case 1: set community 1:1 additive, continue; match community 1:1
+   ip address 10.1.0.1/32
+!
+interface Loopback2
+   description case 2: set community 1:1, continue; match community 3:3
+   ip address 10.1.0.2/32
+!
+interface Loopback3
+   description case 3: set as-path prepend 65009, continue; match as-path 65009
+   ip address 10.1.0.3/32
+!
+interface Loopback4
+   description case 4: set tag 200, continue; match tag 200
+   ip address 10.1.0.4/32
+!
+interface Loopback5
+   description case 5: r2 in, set metric 200, continue; set metric +20
+   ip address 10.1.0.5/32
+!
+interface Loopback6
+   description case 6: r2 in, set metric +10, continue; set metric +20
+   ip address 10.1.0.6/32
+!
+interface Loopback7
+   description control: no clause sets anything
+   ip address 10.1.0.7/32
+!
+interface Management0
+   ip address 172.20.20.2/24
+   ipv6 address 3fff:172:20:20::2/64
+!
+ip routing
+!
+ip as-path access-list AL-65009 permit _65009_ any
+ip community-list CL-1 permit 1:1
+ip community-list CL-3 permit 3:3
+!
+ip prefix-list PL-LOOPBACKS
+   seq 10 permit 10.1.0.0/24 ge 32
+!
+ip prefix-list PL-REST
+   seq 10 permit 10.1.0.5/32
+   seq 20 permit 10.1.0.6/32
+   seq 30 permit 10.1.0.7/32
+!
+ip prefix-list PL1
+   seq 10 permit 10.1.0.1/32
+!
+ip prefix-list PL2
+   seq 10 permit 10.1.0.2/32
+!
+ip prefix-list PL3
+   seq 10 permit 10.1.0.3/32
+!
+ip prefix-list PL4
+   seq 10 permit 10.1.0.4/32
+!
+route-map RM permit 10
+   match ip address prefix-list PL1
+   continue 20
+   set community 1:1 additive
+!
+route-map RM permit 20
+   match ip address prefix-list PL1
+   match community CL-1
+   set community 2:2 additive
+!
+route-map RM permit 30
+   match ip address prefix-list PL1
+!
+route-map RM permit 110
+   match ip address prefix-list PL2
+   continue 120
+   set community 1:1
+!
+route-map RM permit 120
+   match ip address prefix-list PL2
+   match community CL-3
+   set community 2:2 additive
+!
+route-map RM permit 130
+   match ip address prefix-list PL2
+!
+route-map RM permit 210
+   match ip address prefix-list PL3
+   continue 220
+   set as-path prepend 65009
+!
+route-map RM permit 220
+   match ip address prefix-list PL3
+   match as-path AL-65009
+   set community 2:2 additive
+!
+route-map RM permit 230
+   match ip address prefix-list PL3
+!
+route-map RM permit 310
+   match ip address prefix-list PL4
+   continue 320
+   set tag 200
+!
+route-map RM permit 320
+   match ip address prefix-list PL4
+   match tag 200
+   set community 2:2 additive
+!
+route-map RM permit 330
+   match ip address prefix-list PL4
+!
+route-map RM permit 900
+   match ip address prefix-list PL-REST
+!
+route-map RM-CONN permit 10
+   match ip address prefix-list PL-LOOPBACKS
+   set community 3:3
+!
+router bgp 65001
+   router-id 10.0.0.0
+   neighbor 10.0.0.1 remote-as 65002
+   neighbor 10.0.0.1 route-map RM out
+   neighbor 10.0.0.1 send-community
+   redistribute connected route-map RM-CONN
+!
+end

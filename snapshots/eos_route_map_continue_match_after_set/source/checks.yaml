@@ -1,0 +1,85 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.0.1/32
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.0.2/32
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.0.3/32
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.0.4/32
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.0.5/32
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.0.6/32
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.0.7/32
+  # What each route arrives with at r2 (see README.md). Cases 1-4: the
+  # match in the clause reached by `continue` tests the route as it came
+  # into r1's RM, so no case gets 2:2 but case 2's.
+  - type: bgp_route_attributes
+    node: r2
+    table: default
+    prefix: 10.1.0.1/32
+    communities: ["1:1", "3:3"]
+  - type: bgp_route_attributes
+    node: r2
+    table: default
+    prefix: 10.1.0.2/32
+    communities: ["1:1", "2:2"]
+  - type: bgp_route_attributes
+    node: r2
+    table: default
+    prefix: 10.1.0.3/32
+    as_path: "65001 65009"
+    communities: ["3:3"]
+  - type: bgp_route_attributes
+    node: r2
+    table: default
+    prefix: 10.1.0.4/32
+    communities: ["3:3"]
+  # Cases 5 and 6: the relative MED of the second clause of r2's RM-IN
+  # adds to what the first clause set. The control arrives with MED 0.
+  - type: bgp_route_attributes
+    node: r2
+    table: default
+    prefix: 10.1.0.5/32
+    med: 220
+  - type: bgp_route_attributes
+    node: r2
+    table: default
+    prefix: 10.1.0.6/32
+    med: 30
+  - type: bgp_route_attributes
+    node: r2
+    table: default
+    prefix: 10.1.0.7/32
+    med: 0
+    communities: ["3:3"]
+
+collect:
+  - node: r1
+    command: show ip bgp detail
+  - node: r2
+    command: show ip bgp detail
+  - node: r2
+    command: show ip bgp neighbors 10.0.0.0 received-routes detail

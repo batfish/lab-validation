@@ -1,0 +1,39 @@
+# In an EOS route-map, a set statement in a clause reached by `continue`
+# works on the route as the earlier clauses left it. Batfish reads the
+# route as it came in to the map, so what an earlier clause set is lost:
+# - communities (batfish/batfish#10916): r1's RM, 10.1.0.2/32:
+#   `set community 1:1`, `continue`, then `set community 2:2 additive`.
+#   EOS sends 1:1 2:2; Batfish gives 2:2 3:3.
+# - relative MED (batfish/batfish#10930): r2's RM-IN, 10.1.0.5/32
+#   (`set metric 200`, `continue`, then `set metric +20`) and 10.1.0.6/32
+#   (`set metric +10`, `continue`, then `set metric +20`). EOS gives MED
+#   220 and 30; Batfish gives 20 for both, in its policy answer and in
+#   r2's RIBs.
+# The `match` lines of the continued-to clauses (cases 1-4) test the route
+# as it came in to the map on EOS, and Batfish agrees.
+entries:
+  - test_name: test_routing_policy_matches
+    failures:
+      - "r1 RM out 10.1.0.2/32: communities device ['1:1', '2:2']"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10916
+  - test_name: test_routing_policy_matches
+    failures:
+      - "r2 RM-IN in 10.1.0.5/32: metric device 220"
+      - "r2 RM-IN in 10.1.0.6/32: metric device 30"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10930
+  - hostname: r2
+    test_name: test_main_rib_routes
+    failures:
+      - "network='10.1.0.5/32', vrf='default', protocol='eBGP', next_hop_ip='10.0.0.0', vni=None, vtep_ip=None, preference=200, next_hop_int='Ethernet1', metric=220"
+      - "network='10.1.0.6/32', vrf='default', protocol='eBGP', next_hop_ip='10.0.0.0', vni=None, vtep_ip=None, preference=200, next_hop_int='Ethernet1', metric=30"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10930
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    failures:
+      - "network='10.1.0.5/32', next_hop_ip='10.0.0.0', metric=220"
+      - "network='10.1.0.6/32', next_hop_ip='10.0.0.0', metric=30"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10930
