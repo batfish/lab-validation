@@ -1,0 +1,48 @@
+! Command: show running-config
+! device: ce1 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$UVAQr54DXY1GiGTV$So9/zJgrOMgnt8CDqPe0x2FJF6k6gMBgWe5Nfvq.qkiTp.faMBQZ/rw.mfA9VyKZd8ez10ZGdx2TzEsagqLJ21
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname ce1
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.1.1.1/31
+!
+interface Loopback8
+   ip address 10.1.0.8/32
+!
+interface Loopback9
+   ip address 10.1.0.9/32
+!
+interface Management0
+   ip address 172.20.20.2/24
+   ipv6 address 3fff:172:20:20::2/64
+!
+ip routing
+!
+route-map RM-TO-LEAF1 permit 10
+   set metric 50
+!
+router bgp 65110
+   router-id 10.1.0.8
+   neighbor 10.1.1.0 remote-as 65101
+   neighbor 10.1.1.0 route-map RM-TO-LEAF1 out
+   network 10.1.0.8/32
+   network 10.1.0.9/32
+!
+end

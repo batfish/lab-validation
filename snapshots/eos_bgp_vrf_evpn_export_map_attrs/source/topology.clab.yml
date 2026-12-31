@@ -1,0 +1,34 @@
+# Arista cEOS lab: what `route-target export evpn route-map` in a BGP VRF
+# does to the route targets, communities, MED, AS path and next hop of the
+# Type-5 routes it exports. See README.md for what each prefix tests.
+#
+#   ce1 (AS 65110)          leaf1 (AS 65101)                 leaf2 (AS 65102)
+#   Et1 10.1.1.1/31 ------- Et2 10.1.1.0/31 (VRF EXP)
+#                           Et1 10.0.0.0/31 --------------- Et1 10.0.0.1/31
+#                           Lo0 10.255.0.1 (EVPN peering)    Lo0 10.255.0.2
+#                           Lo1 10.254.0.1 (VTEP)            Lo1 10.254.0.2
+#
+#   leaf1 vrf EXP  L3VNI 10100, export RT 1:1 and 2:2, export route-map
+#   leaf1 vrf NORT L3VNI 10200, import RT 41:41 only, export route-map
+#   leaf2 vrfs RT1, RT2, RT20, RT40 import 1:1, 2:2, 20:20, 40:40
+
+name: eos-bgp-vrf-evpn-export-map-attrs
+
+topology:
+  kinds:
+    arista_ceos:
+      image: ceos:4.37.1F
+  nodes:
+    leaf1:
+      kind: arista_ceos
+      startup-config: configs/leaf1.cfg
+    leaf2:
+      kind: arista_ceos
+      startup-config: configs/leaf2.cfg
+    ce1:
+      kind: arista_ceos
+      startup-config: configs/ce1.cfg
+
+  links:
+    - endpoints: ["leaf1:eth1", "leaf2:eth1"]
+    - endpoints: ["leaf1:eth2", "ce1:eth1"]

@@ -1,0 +1,222 @@
+! Command: show running-config
+! device: leaf1 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$sLSeweOyDOPn836t$D6Nun3eJsTp8OeHdwvLhqbqHllPh0jkdau66/GfyE0TCVYuOxWG22NWsjFZO0vuJXqtZ8A2uE9oyfk.pG0wrX1
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname leaf1
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vrf instance EXP
+!
+vrf instance NORT
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.0.0/31
+!
+interface Ethernet2
+   no switchport
+   vrf EXP
+   ip address 10.1.1.0/31
+!
+interface Loopback0
+   ip address 10.255.0.1/32
+!
+interface Loopback1
+   ip address 10.254.0.1/32
+!
+interface Loopback101
+   vrf EXP
+   ip address 10.1.0.1/32
+!
+interface Loopback102
+   vrf EXP
+   ip address 10.1.0.2/32
+!
+interface Loopback103
+   vrf EXP
+   ip address 10.1.0.3/32
+!
+interface Loopback104
+   vrf EXP
+   ip address 10.1.0.4/32
+!
+interface Loopback105
+   vrf EXP
+   ip address 10.1.0.5/32
+!
+interface Loopback106
+   vrf EXP
+   ip address 10.1.0.6/32
+!
+interface Loopback107
+   vrf EXP
+   ip address 10.1.0.7/32
+!
+interface Loopback110
+   vrf EXP
+   ip address 10.1.0.10/32
+!
+interface Loopback111
+   vrf EXP
+   ip address 10.1.0.11/32
+!
+interface Loopback201
+   vrf NORT
+   ip address 10.2.0.1/32
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+interface Vxlan1
+   vxlan source-interface Loopback1
+   vxlan udp-port 4789
+   vxlan vrf EXP vni 10100
+   vxlan vrf NORT vni 10200
+!
+ip routing
+ip routing vrf EXP
+ip routing vrf NORT
+!
+ip extcommunity-list ECL-RT-1-1 permit rt 1:1
+!
+ip prefix-list PL-1
+   seq 10 permit 10.1.0.1/32
+!
+ip prefix-list PL-10
+   seq 10 permit 10.1.0.10/32
+!
+ip prefix-list PL-2
+   seq 10 permit 10.1.0.2/32
+!
+ip prefix-list PL-3
+   seq 10 permit 10.1.0.3/32
+!
+ip prefix-list PL-4
+   seq 10 permit 10.1.0.4/32
+!
+ip prefix-list PL-5
+   seq 10 permit 10.1.0.5/32
+!
+ip prefix-list PL-6
+   seq 10 permit 10.1.0.6/32
+!
+ip prefix-list PL-7
+   seq 10 permit 10.1.0.7/32
+!
+ip prefix-list PL-8
+   seq 10 permit 10.1.0.8/32
+!
+ip prefix-list PL-9
+   seq 10 permit 10.1.0.9/32
+!
+ip prefix-list PL-EXP-LOOPBACKS
+   seq 10 permit 10.1.0.0/24 ge 32
+!
+ip prefix-list PL-UNDERLAY
+   seq 10 permit 10.254.0.0/16 ge 32
+   seq 20 permit 10.255.0.0/16 ge 32
+!
+route-map RM-EVPN-EXPORT-EXP permit 10
+   match ip address prefix-list PL-1
+   set extcommunity rt 20:20
+!
+route-map RM-EVPN-EXPORT-EXP permit 20
+   match ip address prefix-list PL-2
+   set extcommunity rt 20:20 additive
+!
+route-map RM-EVPN-EXPORT-EXP permit 30
+   match ip address prefix-list PL-3
+   set extcommunity rt 1:1 delete
+!
+route-map RM-EVPN-EXPORT-EXP permit 40
+   match ip address prefix-list PL-4
+   set community 100:4
+!
+route-map RM-EVPN-EXPORT-EXP permit 50
+   match ip address prefix-list PL-5
+   set community 100:5 additive
+!
+route-map RM-EVPN-EXPORT-EXP permit 60
+   match ip address prefix-list PL-6
+   match extcommunity ECL-RT-1-1
+   set local-preference 206
+!
+route-map RM-EVPN-EXPORT-EXP permit 70
+   match ip address prefix-list PL-7
+   set metric 120
+!
+route-map RM-EVPN-EXPORT-EXP permit 80
+   match ip address prefix-list PL-8
+   set as-path prepend 65113
+   set metric 120
+!
+route-map RM-EVPN-EXPORT-EXP permit 90
+   match ip address prefix-list PL-9
+   set as-path match all replacement 65114
+!
+route-map RM-EVPN-EXPORT-EXP permit 100
+   match ip address prefix-list PL-10
+   set ip next-hop 10.99.99.99
+!
+route-map RM-EVPN-EXPORT-EXP permit 110
+!
+route-map RM-EVPN-EXPORT-NORT permit 10
+   set extcommunity rt 40:40
+!
+route-map RM-EXP-CONNECTED permit 10
+   match ip address prefix-list PL-EXP-LOOPBACKS
+   set community 100:99
+   set metric 50
+!
+route-map RM-UNDERLAY permit 10
+   match ip address prefix-list PL-UNDERLAY
+!
+router bgp 65101
+   router-id 10.255.0.1
+   no bgp default ipv4-unicast
+   neighbor 10.0.0.1 remote-as 65102
+   neighbor 10.255.0.2 remote-as 65102
+   neighbor 10.255.0.2 update-source Loopback0
+   neighbor 10.255.0.2 ebgp-multihop 3
+   neighbor 10.255.0.2 send-community
+   redistribute connected route-map RM-UNDERLAY
+   !
+   address-family evpn
+      neighbor 10.255.0.2 activate
+   !
+   address-family ipv4
+      neighbor 10.0.0.1 activate
+   !
+   vrf EXP
+      rd 10.255.0.1:1
+      route-target export evpn 1:1
+      route-target export evpn 2:2
+      route-target export evpn route-map RM-EVPN-EXPORT-EXP
+      neighbor 10.1.1.1 remote-as 65110
+      redistribute connected route-map RM-EXP-CONNECTED
+      !
+      address-family ipv4
+         neighbor 10.1.1.1 activate
+   !
+   vrf NORT
+      rd 10.255.0.1:200
+      route-target import evpn 41:41
+      route-target export evpn route-map RM-EVPN-EXPORT-NORT
+      redistribute connected
+!
+end
