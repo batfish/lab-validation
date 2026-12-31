@@ -528,11 +528,11 @@ class JunosValidator(VendorValidator):
         # MTU: ..."): that is the IP MTU, which Batfish's MTU of the unit
         # stands for. The physical port's MTU on Junos is the media MTU,
         # which counts the Ethernet header (1514 by default), and is not
-        # compared. Nor is an irb unit's: vJunos reports inet MTU 1514 on
-        # an irb with no mtu configured, which is a different question.
+        # compared. An irb unit's inet MTU is compared as any other unit's
+        # (batfish/batfish#10798: with no mtu configured, vJunos gives some
+        # irb units 1514 and others 1500).
         if (
             not is_mgmt
-            and not batfish_interface.name.startswith("irb")
             and real_interface.inet_mtu is not None
             and batfish_interface.mtu != real_interface.inet_mtu
         ):
