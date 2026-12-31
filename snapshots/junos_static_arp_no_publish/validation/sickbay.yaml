@@ -1,0 +1,10 @@
+entries:
+  # r1's static ARP entry for 10.1.0.5 has no `publish`, so r1 does not
+  # answer ARP for it and r2's ping reaches the LAN's host directly.
+  # Batfish has r1 answer ARP for the address (it is among r1's
+  # additional ARP IPs), so its trace from r2 enters r1 and is discarded
+  # by r1's input filter: DENIED_IN instead of success
+  # (batfish/batfish#10818).
+  - test_name: test_connectivity_matrix
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10818
