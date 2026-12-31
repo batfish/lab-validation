@@ -38,6 +38,7 @@ from lab_validation.parsers.arista.models.routes import (
     AristaEvpnRoute,
     AristaIpRoute,
 )
+from lab_validation.validators.utils.admin_states import compare_admin_state
 
 from .batfish_models.bgp_session import BgpSessionState
 from .batfish_models.interface_properties import InterfaceProperties
@@ -644,8 +645,15 @@ class AristaValidator(VendorValidator):
         for name, arista_if in real_index.items():
             # excluding below interfaces & reasons
             # vxlan: Batfish does not create this interface
-            # management: Batfish deactivates mgmt interface
-            if name.startswith(("vxlan", "management")):
+            if name.startswith("vxlan"):
+                continue
+            # management: Batfish deactivates mgmt interfaces, so only the
+            # admin state is compared.
+            if name.startswith("management"):
+                if name in batfish_index:
+                    diff = compare_admin_state(arista_if.admin_up, batfish_index[name])
+                    if diff:
+                        diffs[name] = diff
                 continue
             # EOS creates VLAN interfaces of its own for L3 VNIs, which are in
             # neither the running config nor Batfish.
@@ -683,6 +691,7 @@ class AristaValidator(VendorValidator):
             diff["active"] = (
                 f"Batfish: {batfish_if.active}, Arista: {arista_interface.line}"
             )
+        diff.update(compare_admin_state(arista_interface.admin_up, batfish_if))
 
         # bandwidth reported in GNS3 for Arista is not accurate, so we ignore it
         # arista_bw = arista_interface.bandwidth

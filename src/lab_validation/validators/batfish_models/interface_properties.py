@@ -17,6 +17,7 @@ class InterfaceProperties:
     name: str
     access_vlan: int | None = attr.ib(converter=optional_int_converter, default=None)
     active: bool
+    admin_up: bool | None = None
     all_prefixes: list[str]
     allowed_vlans: str | None
     bandwidth: int

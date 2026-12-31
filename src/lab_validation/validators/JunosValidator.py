@@ -64,6 +64,7 @@ from lab_validation.validators.batfish_models.runtime_data import (
 from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
+from lab_validation.validators.utils.admin_states import compare_admin_state
 
 from .utils.bgp_sessions import compare_bgp_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
@@ -483,6 +484,12 @@ class JunosValidator(VendorValidator):
                 diff["active"] = (
                     f"Batfish: {batfish_interface.active}, JUNOS: admin={real_interface.state.admin} line={real_interface.state.line}"
                 )
+
+        # Only ports: a unit's admin state here is derived from its flags.
+        if not is_mgmt and real_interface.interface_type == "Physical interface":
+            diff.update(
+                compare_admin_state(real_interface.state.admin, batfish_interface)
+            )
 
         if real_interface.bandwidth is None:
             junos_bw = real_interface.speed

@@ -12,6 +12,8 @@ class IosXrInterface:
     mtu: int
     # Bandwidth, in Kbps
     bw: int
+    # False only if the interface is shut down.
+    admin_up: bool = True
 
     def is_physical(self) -> bool:
         virtual_prefixes = ["Loopback", "Bundle-Ether", "Null"]

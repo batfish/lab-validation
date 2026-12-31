@@ -50,6 +50,7 @@ from lab_validation.validators.batfish_models.vxlan import (
     EvpnL3Vni,
     VxlanVniProperties,
 )
+from lab_validation.validators.utils.admin_states import compare_admin_state
 
 from .utils.igp_adjacencies import (
     MANAGEMENT_VRFS,
@@ -559,6 +560,8 @@ class NxosValidator(VendorValidator):
                 diff["active"] = (
                     f"Batfish: {batfish_if.active}, NXOS: admin={nxos_interface.admin} line={nxos_interface.line}"
                 )
+
+        diff.update(compare_admin_state(nxos_interface.admin, batfish_if))
 
         nxos_bw = nxos_interface.bandwidth
         if batfish_if.bandwidth != nxos_bw:

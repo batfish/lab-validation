@@ -251,6 +251,7 @@ def interface_properties(bf, snapshot) -> TableAnswer:
     props = {
         "Access_VLAN",
         "Active",
+        "Admin_Up",
         "All_Prefixes",
         "Allowed_VLANs",
         "Bandwidth",

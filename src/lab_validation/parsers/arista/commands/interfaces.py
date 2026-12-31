@@ -9,6 +9,7 @@ MTU = "mtu"
 NAME = "name"
 BANDWIDTH = "bandwidth"
 LINE_PROTOCOL_STATUS = "lineProtocolStatus"
+INTERFACE_STATUS = "interfaceStatus"
 
 
 def parse_show_interfaces_json(text: str) -> Sequence[AristaInterface]:
@@ -21,7 +22,7 @@ def parse_show_interfaces_json(text: str) -> Sequence[AristaInterface]:
 
 
 def parse_interface(json_obj: dict[Any, Any]) -> AristaInterface:
-    for key in [MTU, NAME, BANDWIDTH, LINE_PROTOCOL_STATUS]:
+    for key in [MTU, NAME, BANDWIDTH, LINE_PROTOCOL_STATUS, INTERFACE_STATUS]:
         assert key in json_obj, f"{json_obj} does not have key {key}"
 
     return AristaInterface(
@@ -29,6 +30,9 @@ def parse_interface(json_obj: dict[Any, Any]) -> AristaInterface:
         mtu=json_obj[MTU],
         bandwidth=json_obj[BANDWIDTH],
         line=json_obj[LINE_PROTOCOL_STATUS] == "up",
+        # Other values, e.g., notconnect and errdisabled, are of ports that
+        # are not shut down.
+        admin_up=json_obj[INTERFACE_STATUS] != "disabled",
     )
 
 

@@ -149,6 +149,7 @@ GigabitEthernet0/0/0/3 is up, line protocol is up
         IosXrInterface(
             name="GigabitEthernet0/0/0/2",
             admin_state="down",
+            admin_up=False,
             line_protocol="down",
             prefix=None,
             mtu=1514,

@@ -39,7 +39,8 @@ def parse_show_interface(text: str) -> Sequence[NxosInterface]:
 
 def get_admin_state(admin_state: str | None, port_status_reason: str) -> bool:
     """
-    return admin_state based on parsed admin_state or port_status_reason
+    Returns the admin state: that of the "admin state is" line, if there is
+    one, and otherwise down only for "(Administratively down)".
     """
     if admin_state is None:
         return not port_status_reason == "(Administratively down)"

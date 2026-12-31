@@ -45,7 +45,9 @@ def _get_iface_line() -> ParserElement:
         ).set_results_name("name")
         + "is"
         + Optional(
-            _state.set_results_name("admin_state")
+            # The interface's state, which is also down when only the line is,
+            # e.g., "down (VLAN/BD is down)". Not its admin state.
+            _state.set_results_name("state")
             + Optional(
                 MatchFirst(
                     [Literal(reason) for reason in port_status_reason]

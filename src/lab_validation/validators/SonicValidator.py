@@ -13,6 +13,7 @@ from lab_validation.validators.batfish_models.runtime_data import (
     InterfaceRuntimeData,
     NodeRuntimeData,
 )
+from lab_validation.validators.utils.admin_states import compare_admin_state
 
 from .FrrValidator import FrrValidator
 
@@ -84,6 +85,7 @@ def _compare_interface(
     show_active = show_iface.admin_up and show_iface.oper_up
     if batfish_iface.active != show_active:
         diff["active"] = f"Batfish: {batfish_iface.active}, show_data: {show_active}"
+    diff.update(compare_admin_state(show_iface.admin_up, batfish_iface))
     if batfish_iface.bandwidth != show_iface.speed:
         diff["bandwidth"] = (
             f"Batfish: {batfish_iface.bandwidth}, show_data: {show_iface.speed}"

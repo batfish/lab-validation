@@ -24,6 +24,7 @@ from lab_validation.validators.batfish_models.runtime_data import (
     InterfaceRuntimeData,
     NodeRuntimeData,
 )
+from lab_validation.validators.utils.admin_states import compare_admin_state
 
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import ValidationError, VendorValidator
@@ -213,6 +214,8 @@ class CumulusFrrValidator(VendorValidator):
             diff["active"] = (
                 f"Batfish: {batfish_iface_detail.active}, show_data: {show_active}"
             )
+
+        diff.update(compare_admin_state(show_iface_detail.admin, batfish_iface_detail))
 
         # FRR shows speed 0 when it has none, e.g., on a loopback.
         if (

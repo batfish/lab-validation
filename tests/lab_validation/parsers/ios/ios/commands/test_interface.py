@@ -43,6 +43,7 @@ def test_parse_interfaces() -> None:
         "GigabitEthernet1": {
             "bandwidth": 1000000,
             "enabled": True,
+            "admin_up": True,
             "ipv4": {"192.168.122.2/24": None},
             "line_protocol": "up",
             "mtu": 1500,
@@ -68,6 +69,7 @@ def test_parse_show_interfaces_subinterface() -> None:
         "GigabitEthernet0/0.313": {
             "bandwidth": 1000000,
             "enabled": True,
+            "admin_up": True,
             "ipv4": {"1.2.3.4/30": None},
             "line_protocol": "up",
             "mtu": 1500,
@@ -152,6 +154,7 @@ Loopback123 is up, line protocol is up
         "GigabitEthernet0/0": {
             "bandwidth": 1000000,
             "enabled": True,
+            "admin_up": True,
             "ipv4": {},
             "line_protocol": "up",
             "mtu": 1500,
@@ -159,6 +162,7 @@ Loopback123 is up, line protocol is up
         "GigabitEthernet0/0.313": {
             "bandwidth": 1000000,
             "enabled": True,
+            "admin_up": True,
             "ipv4": {"1.2.3.4/30": None},
             "line_protocol": "up",
             "mtu": 1500,
@@ -166,6 +170,7 @@ Loopback123 is up, line protocol is up
         "GigabitEthernet0/0.314": {
             "bandwidth": 1000000,
             "enabled": True,
+            "admin_up": True,
             "ipv4": {"5.6.7.8/30": None},
             "line_protocol": "up",
             "mtu": 1500,
@@ -173,6 +178,7 @@ Loopback123 is up, line protocol is up
         "Loopback123": {
             "bandwidth": 8000000,
             "enabled": True,
+            "admin_up": True,
             "ipv4": {"192.168.123.2/32": None},
             "line_protocol": "up",
             "mtu": 1514,
