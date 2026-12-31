@@ -799,19 +799,20 @@ Run on EC2 as `PYTHONPATH=src python3 -m lab_builder <command>`:
 
 ### Arista (cEOS)
 
-| Command                                 | Goes to           | Purpose                |
-| --------------------------------------- | ----------------- | ---------------------- |
-| `show running-config`                   | `configs/<node>/` | Device config          |
-| `show ip route vrf all \| json`         | `show/<node>/`    | Main routing table     |
-| `show ip bgp vrf all \| json`           | `show/<node>/`    | BGP routes             |
-| `show ip bgp neighbors vrf all \| json` | `show/<node>/`    | BGP peer details       |
-| `show interfaces \| json`               | `show/<node>/`    | Interface properties   |
-| `show vrf \| json`                      | `show/<node>/`    | VRF info               |
-| `show version \| json`                  | `show/<node>/`    | Software version       |
-| `show bgp evpn \| json`                 | `show/<node>/`    | EVPN routes            |
-| `show bgp evpn detail \| json`          | `show/<node>/`    | EVPN route communities |
-| `show ip ospf neighbor \| json`         | `show/<node>/`    | OSPF status            |
-| `show isis neighbors \| json`           | `show/<node>/`    | ISIS status            |
+| Command                                        | Goes to           | Purpose                |
+| ---------------------------------------------- | ----------------- | ---------------------- |
+| `show running-config`                          | `configs/<node>/` | Device config          |
+| `show ip route vrf all \| json`                | `show/<node>/`    | Main routing table     |
+| `show ip bgp vrf all \| json`                  | `show/<node>/`    | BGP routes             |
+| `show bgp ipv4 unicast detail vrf all \| json` | `show/<node>/`    | BGP route communities  |
+| `show ip bgp neighbors vrf all \| json`        | `show/<node>/`    | BGP peer details       |
+| `show interfaces \| json`                      | `show/<node>/`    | Interface properties   |
+| `show vrf \| json`                             | `show/<node>/`    | VRF info               |
+| `show version \| json`                         | `show/<node>/`    | Software version       |
+| `show bgp evpn \| json`                        | `show/<node>/`    | EVPN routes            |
+| `show bgp evpn detail \| json`                 | `show/<node>/`    | EVPN route communities |
+| `show ip ospf neighbor \| json`                | `show/<node>/`    | OSPF status            |
+| `show isis neighbors \| json`                  | `show/<node>/`    | ISIS status            |
 
 ### Cisco NX-OS (N9Kv)
 

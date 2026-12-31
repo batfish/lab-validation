@@ -192,6 +192,8 @@ ARISTA_CEOS = VendorProfile(
         "show interfaces switchport | json",
         "show ip route vrf all | json",
         "show ip bgp vrf all | json",
+        # Each BGP path's communities, which the command above does not print.
+        "show bgp ipv4 unicast detail vrf all | json",
         "show ip bgp neighbors vrf all | json",
         "show bgp evpn | json",
         # Each EVPN path's route targets and standard communities, which the

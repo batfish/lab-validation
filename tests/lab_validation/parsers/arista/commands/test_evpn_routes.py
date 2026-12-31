@@ -3,10 +3,12 @@ from typing import Any
 
 import pytest
 
-from lab_validation.parsers.arista.commands.evpn_routes import (
-    _get_as_path,
+from lab_validation.parsers.arista.commands.communities import (
     _route_target,
     _standard_community,
+)
+from lab_validation.parsers.arista.commands.evpn_routes import (
+    _get_as_path,
     parse_show_bgp_evpn_detail_json_communities,
     parse_show_bgp_evpn_json,
 )

@@ -1,11 +1,12 @@
-import ipaddress
 import json
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ..models.routes import AristaEvpnRoute
-from .bgp_routes import get_as_path_and_origin, get_origin_protocol, parse_asn
+from .asn import parse_asn
+from .bgp_routes import get_as_path_and_origin, get_origin_protocol
+from .communities import path_communities
 
 ACTIVE = "active"
 AS_PATH = "asPath"
@@ -31,29 +32,6 @@ VRF = "vrf"
 
 # An RD whose administrator is an AS in asdot. One with an IP address has more dots.
 _ASDOT_RD = re.compile(r"(\d+\.\d+):(\d+)")
-
-# The names EOS prints for well-known standard communities, and the numeric
-# form in which Batfish writes them. EOS prints the others as numbers.
-_WELL_KNOWN_COMMUNITIES = {
-    "internet": "0:0",
-    "GSHUT": "65535:0",
-    "llgr-stale": "65535:6",
-    "no-llgr": "65535:7",
-    "no-export": "65535:65281",
-    "no-advertise": "65535:65282",
-    "local-as": "65535:65283",
-}
-_STANDARD_COMMUNITY = re.compile(r"\d+:\d+")
-
-# EOS' prefix for a route target, and the type and subtype Batfish writes it
-# with: a 2-byte AS, an IPv4 address, or a 4-byte AS.
-_ROUTE_TARGET_TYPES = {
-    "Route-Target-AS": 0x0002,
-    "Route-Target-IP": 0x0102,
-    "Route-Target-AS4": 0x0202,
-}
-# Extended communities that VXLAN adds to a route, which are not compared.
-_IGNORED_EXTENDED_COMMUNITIES = ("TunnelEncap", "EvpnRouterMac")
 
 
 def parse_show_bgp_evpn_json(
@@ -89,45 +67,14 @@ def parse_show_bgp_evpn_detail_json_communities(
         for path in route[EVPN_ROUTE_PATHS]:
             if path[ROUTE_TYPE][ACTIVE]:
                 result[key] = (
-                    None if key in result else _path_communities(path[ROUTE_DETAIL])
+                    None
+                    if key in result
+                    else path_communities(
+                        path[ROUTE_DETAIL][COMMUNITIES],
+                        path[ROUTE_DETAIL][EXT_COMMUNITIES],
+                    )
                 )
     return result
-
-
-def _path_communities(route_detail: dict[str, Any]) -> frozenset[str]:
-    communities = {_standard_community(c) for c in route_detail[COMMUNITIES]}
-    communities |= {
-        _route_target(c)
-        for c in route_detail[EXT_COMMUNITIES]
-        if c.partition(":")[0] not in _IGNORED_EXTENDED_COMMUNITIES
-    }
-    return frozenset(communities)
-
-
-def _standard_community(c: str) -> str:
-    if c in _WELL_KNOWN_COMMUNITIES:
-        return _WELL_KNOWN_COMMUNITIES[c]
-    if not _STANDARD_COMMUNITY.fullmatch(c):
-        raise ValueError(f"Unrecognized community {c!r}")
-    return c
-
-
-def _route_target(c: str) -> str:
-    """Convert EOS' ``Route-Target-<kind>:GA:LA`` to Batfish's form.
-
-    Batfish writes ``(type << 8 | subtype):GA:LA``, with an IPv4 address as
-    its 32-bit integer and an ``L`` after a global administrator that is not a
-    2-byte AS. EOS prints a 4-byte AS in asdot when so configured.
-    """
-    kind, _, value = c.partition(":")
-    if kind not in _ROUTE_TARGET_TYPES:
-        raise ValueError(f"Unrecognized extended community {c!r}")
-    ga, _, la = value.rpartition(":")
-    if kind == "Route-Target-IP":
-        ga = f"{int(ipaddress.IPv4Address(ga))}L"
-    elif kind == "Route-Target-AS4":
-        ga = f"{parse_asn(ga)}L"
-    return f"{_ROUTE_TARGET_TYPES[kind]}:{ga}:{la}"
 
 
 def _get_evpn_routes(

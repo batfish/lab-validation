@@ -1,8 +1,10 @@
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
-from ..models.routes import AristaBgpRoute
+from ..models.routes import AristaBgpRoute, normalized_network
+from .asn import parse_asn
+from .communities import path_communities
 
 ACTIVE = "active"
 ADDRESS = "address"
@@ -11,20 +13,38 @@ AS_PATH_ENTRY = "asPathEntry"
 AS_PATH_TYPE = "asPathType"
 BGP_ROUTE_ENTRIES = "bgpRouteEntries"
 BGP_ROUTE_PATHS = "bgpRoutePaths"
+COMMUNITY_LIST = "communityList"
 ECMP = "ecmp"
 ECMP_HEAD = "ecmpHead"
+EXT_COMMUNITY_LIST = "extCommunityList"
+LARGE_COMMUNITY_LIST = "largeCommunityList"
 LOCAL_AGG = "localAgg"
 LOCAL_PREFERENCE = "localPreference"
 MED = "med"
 NEXT_HOP = "nextHop"
 NOT_INSTALLED_REASON = "notInstalledReason"
 ORIGIN = "origin"
+PEER_ADDR = "peerAddr"
+PEER_ENTRY = "peerEntry"
+ROUTE_DETAIL = "routeDetail"
 ROUTE_TYPE = "routeType"
 VRFS = "vrfs"
 WEIGHT = "weight"
 
 
-def parse_show_ip_bgp_vrf_all_json(text: str) -> Sequence[AristaBgpRoute]:
+# A path's VRF, prefix, and peer. The peer is "" on a path the node originated.
+PathKey = tuple[str, str, str]
+
+
+def parse_show_ip_bgp_vrf_all_json(
+    text: str,
+    communities: Mapping[PathKey, frozenset[str] | None] | None = None,
+) -> Sequence[AristaBgpRoute]:
+    """The paths in 'show ip bgp vrf all | json'.
+
+    communities, from parse_show_bgp_ipv4_unicast_detail_vrf_all_json_communities,
+    gives each path its communities.
+    """
     json_obj = json.loads(text)
     routes: list[AristaBgpRoute] = []
     if VRFS not in json_obj:
@@ -32,12 +52,45 @@ def parse_show_ip_bgp_vrf_all_json(text: str) -> Sequence[AristaBgpRoute]:
     for vrf_name in json_obj[VRFS]:
         if BGP_ROUTE_ENTRIES in json_obj[VRFS][vrf_name]:
             routes += _get_bgp_routes(
-                vrf_name, json_obj[VRFS][vrf_name][BGP_ROUTE_ENTRIES]
+                vrf_name, json_obj[VRFS][vrf_name][BGP_ROUTE_ENTRIES], communities
             )
     return routes
 
 
-def _get_bgp_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaBgpRoute]:
+def parse_show_bgp_ipv4_unicast_detail_vrf_all_json_communities(
+    text: str,
+) -> dict[PathKey, frozenset[str] | None]:
+    """The communities of each path in
+    'show bgp ipv4 unicast detail vrf all | json', as Batfish writes them.
+
+    Keyed by VRF, prefix, and peer, which 'show ip bgp vrf all | json' prints
+    too. Several paths can have one key, e.g. routes imported from EVPN with
+    different RDs. They cannot be told apart there, so the key maps to None
+    unless they all have the same communities.
+    """
+    result: dict[PathKey, frozenset[str] | None] = {}
+    for vrf_name, vrf in json.loads(text).get(VRFS, {}).items():
+        for network, entry in vrf.get(BGP_ROUTE_ENTRIES, {}).items():
+            for path in entry[BGP_ROUTE_PATHS]:
+                key = (
+                    vrf_name,
+                    normalized_network(network),
+                    path[PEER_ENTRY][PEER_ADDR],
+                )
+                detail = path[ROUTE_DETAIL]
+                communities = path_communities(
+                    detail[COMMUNITY_LIST], detail[EXT_COMMUNITY_LIST]
+                ) | {f"large:{c}" for c in detail[LARGE_COMMUNITY_LIST]}
+                if result.setdefault(key, communities) != communities:
+                    result[key] = None
+    return result
+
+
+def _get_bgp_routes(
+    vrf: str,
+    json_obj: dict[Any, Any],
+    communities: Mapping[PathKey, frozenset[str] | None] | None,
+) -> Sequence[AristaBgpRoute]:
     routes: list[AristaBgpRoute] = []
     for network in json_obj:
         routes_obj = json_obj[network]
@@ -71,6 +124,17 @@ def _get_bgp_routes(vrf: str, json_obj: dict[Any, Any]) -> Sequence[AristaBgpRou
                     ),
                     origin_protocol=_get_path_origin_protocol(path),
                     origin_type=origin_type,
+                    communities=(
+                        None
+                        if communities is None
+                        else communities[
+                            (
+                                vrf,
+                                normalized_network(network),
+                                path[PEER_ENTRY][PEER_ADDR],
+                            )
+                        ]
+                    ),
                 )
             )
     return routes
@@ -133,14 +197,6 @@ def get_as_path_and_origin(
             in_confed = False
     assert not in_confed, as_path
     return tuple(as_numbers), origin_type
-
-
-def parse_asn(asn: str) -> int:
-    """Read an AS number in asplain, or in asdot as <high>.<low>."""
-    high, dot, low = asn.partition(".")
-    if not dot:
-        return int(asn)
-    return int(high) * 65536 + int(low)
 
 
 def get_origin_protocol(as_path_type: str | None) -> str | None:

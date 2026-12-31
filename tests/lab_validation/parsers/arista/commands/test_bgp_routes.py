@@ -1,9 +1,12 @@
+import json
+
 import pytest
 
 from lab_validation.parsers.arista.commands.bgp_routes import (
     get_as_path_and_origin,
     get_origin_protocol,
     get_weight,
+    parse_show_bgp_ipv4_unicast_detail_vrf_all_json_communities,
     parse_show_ip_bgp_vrf_all_json,
 )
 from lab_validation.parsers.arista.models.routes import AristaBgpRoute
@@ -545,3 +548,100 @@ def test_get_as_path_and_origin_asdot() -> None:
         ((4259905538,), 4259840001),
         "incomplete",
     )
+
+
+def _detail_path(
+    peer: str,
+    communities: list[str],
+    ext_communities: list[str] | None = None,
+    large_communities: list[str] | None = None,
+) -> dict[str, object]:
+    # The parts of a cEOS 4.37.1F path that are read.
+    return {
+        "peerEntry": {"peerAddr": peer},
+        "routeDetail": {
+            "communityList": communities,
+            "extCommunityList": ext_communities or [],
+            "largeCommunityList": large_communities or [],
+        },
+    }
+
+
+def test_parse_show_bgp_ipv4_unicast_detail_vrf_all_json_communities() -> None:
+    rt = [
+        "Route-Target-AS:50001:50001",
+        "TunnelEncap:tunnelTypeVxlan",
+        "EvpnRouterMac:02:1c:73:06:f4:87",
+    ]
+    default = {
+        # A path the node originated, and every well-known name seen.
+        "10.1.0.4/32": [
+            _detail_path("", ["internet", "GSHUT", "65535:1", "65535:65284"])
+        ],
+        "10.1.0.2/32": [
+            _detail_path("", ["no-export", "local-as"], ["Route-Target-IP:10.9.9.9:1"])
+        ],
+        "10.1.0.3/32": [
+            _detail_path(
+                "", ["no-advertise"], ["Route-Target-AS4:4200000000:7"], ["65001:1:1"]
+            )
+        ],
+        # Two local paths (network and redistribute) with different communities.
+        "10.2.0.1/32": [_detail_path("", ["2:2"]), _detail_path("", ["3:3"])],
+    }
+    # Imported from EVPN under two RDs: one peer, the same communities.
+    red = {
+        "10.1.0.1/32": [
+            _detail_path("10.255.0.12", [], rt),
+            _detail_path("10.255.0.11", [], rt),
+            _detail_path("10.255.0.11", [], rt),
+        ]
+    }
+    text = json.dumps(
+        {
+            "vrfs": {
+                vrf: {
+                    "bgpRouteEntries": {
+                        n: {"bgpRoutePaths": paths} for n, paths in entries.items()
+                    }
+                }
+                for vrf, entries in (("default", default), ("RED", red))
+            }
+        }
+    )
+
+    assert parse_show_bgp_ipv4_unicast_detail_vrf_all_json_communities(text) == {
+        ("default", "10.1.0.4/32", ""): {"0:0", "65535:0", "65535:1", "65535:65284"},
+        ("default", "10.1.0.2/32", ""): {
+            "65535:65281",
+            "65535:65283",
+            "258:168364297L:1",
+        },
+        ("default", "10.1.0.3/32", ""): {
+            "65535:65282",
+            "514:4200000000L:7",
+            "large:65001:1:1",
+        },
+        ("default", "10.2.0.1/32", ""): None,
+        ("RED", "10.1.0.1/32", "10.255.0.12"): {"2:50001:50001"},
+        ("RED", "10.1.0.1/32", "10.255.0.11"): {"2:50001:50001"},
+    }
+
+
+def test_parse_show_ip_bgp_vrf_all_json_with_communities() -> None:
+    path = {
+        "asPathEntry": {"asPathType": "External", "asPath": "65001 i"},
+        "nextHop": "10.0.0.0",
+        "peerEntry": {"peerAddr": "10.0.0.0"},
+        "routeType": {"active": True, "ecmp": False, "ecmpHead": False},
+    }
+    entry = {"address": "10.1.0.1", "bgpRoutePaths": [path]}
+    text = json.dumps(
+        {"vrfs": {"default": {"bgpRouteEntries": {"10.1.0.1/32": entry}}}}
+    )
+    communities = {("default", "10.1.0.1/32", "10.0.0.0"): frozenset({"1:1"})}
+
+    assert [r.communities for r in parse_show_ip_bgp_vrf_all_json(text)] == [None]
+    assert [
+        r.communities for r in parse_show_ip_bgp_vrf_all_json(text, communities)
+    ] == [{"1:1"}]
