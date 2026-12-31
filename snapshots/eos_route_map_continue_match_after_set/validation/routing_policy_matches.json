@@ -1,0 +1,186 @@
+{
+  "cases": [
+    {
+      "node": "r1",
+      "policy": "RM",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.1/32",
+        "communities": [
+          "3:3"
+        ]
+      },
+      "session": {
+        "localAs": 65001,
+        "remoteAs": 65002,
+        "localIp": "10.0.0.0",
+        "remoteIp": "10.0.0.1"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "1:1",
+          "3:3"
+        ]
+      },
+      "device": "before the map: show/r1/show_ip_bgp_detail.txt line 9; after: show/r2/show_ip_bgp_detail.txt line 9"
+    },
+    {
+      "node": "r1",
+      "policy": "RM",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.2/32",
+        "communities": [
+          "3:3"
+        ]
+      },
+      "session": {
+        "localAs": 65001,
+        "remoteAs": 65002,
+        "localIp": "10.0.0.0",
+        "remoteIp": "10.0.0.1"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "1:1",
+          "2:2"
+        ]
+      },
+      "device": "before the map: show/r1/show_ip_bgp_detail.txt line 17; after: show/r2/show_ip_bgp_detail.txt line 17"
+    },
+    {
+      "node": "r1",
+      "policy": "RM",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.3/32",
+        "communities": [
+          "3:3"
+        ]
+      },
+      "session": {
+        "localAs": 65001,
+        "remoteAs": 65002,
+        "localIp": "10.0.0.0",
+        "remoteIp": "10.0.0.1"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "3:3"
+        ]
+      },
+      "device": "before the map: show/r1/show_ip_bgp_detail.txt line 25; after: show/r2/show_ip_bgp_detail.txt line 25"
+    },
+    {
+      "node": "r1",
+      "policy": "RM",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.4/32",
+        "communities": [
+          "3:3"
+        ]
+      },
+      "session": {
+        "localAs": 65001,
+        "remoteAs": 65002,
+        "localIp": "10.0.0.0",
+        "remoteIp": "10.0.0.1"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "3:3"
+        ]
+      },
+      "device": "before the map: show/r1/show_ip_bgp_detail.txt line 33; after: show/r2/show_ip_bgp_detail.txt line 33"
+    },
+    {
+      "node": "r2",
+      "policy": "RM-IN",
+      "direction": "in",
+      "route": {
+        "network": "10.1.0.5/32",
+        "asPath": [
+          65001
+        ],
+        "communities": [
+          "3:3"
+        ],
+        "localPreference": 100,
+        "metric": 0,
+        "nextHopIp": "10.0.0.0"
+      },
+      "session": {
+        "localAs": 65002,
+        "remoteAs": 65001,
+        "localIp": "10.0.0.1",
+        "remoteIp": "10.0.0.0"
+      },
+      "action": "PERMIT",
+      "output": {
+        "metric": 220
+      },
+      "device": "before the map: show/r2/show_ip_bgp_neighbors_10.0.0.0_received-routes_detail.txt line 39 (no MED); after: show/r2/show_ip_bgp_detail.txt line 39"
+    },
+    {
+      "node": "r2",
+      "policy": "RM-IN",
+      "direction": "in",
+      "route": {
+        "network": "10.1.0.6/32",
+        "asPath": [
+          65001
+        ],
+        "communities": [
+          "3:3"
+        ],
+        "localPreference": 100,
+        "metric": 0,
+        "nextHopIp": "10.0.0.0"
+      },
+      "session": {
+        "localAs": 65002,
+        "remoteAs": 65001,
+        "localIp": "10.0.0.1",
+        "remoteIp": "10.0.0.0"
+      },
+      "action": "PERMIT",
+      "output": {
+        "metric": 30
+      },
+      "device": "before the map: show/r2/show_ip_bgp_neighbors_10.0.0.0_received-routes_detail.txt line 47 (no MED); after: show/r2/show_ip_bgp_detail.txt line 47"
+    },
+    {
+      "node": "r2",
+      "policy": "RM-IN",
+      "direction": "in",
+      "route": {
+        "network": "10.1.0.7/32",
+        "asPath": [
+          65001
+        ],
+        "communities": [
+          "3:3"
+        ],
+        "localPreference": 100,
+        "metric": 0,
+        "nextHopIp": "10.0.0.0"
+      },
+      "session": {
+        "localAs": 65002,
+        "remoteAs": 65001,
+        "localIp": "10.0.0.1",
+        "remoteIp": "10.0.0.0"
+      },
+      "action": "PERMIT",
+      "output": {
+        "metric": 0
+      },
+      "device": "before the map: show/r2/show_ip_bgp_neighbors_10.0.0.0_received-routes_detail.txt line 55 (no MED); after: show/r2/show_ip_bgp_detail.txt line 55"
+    }
+  ]
+}
