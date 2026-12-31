@@ -823,7 +823,9 @@ def test_filter_matches(
     mismatches = []
     for case in cases:
         start = (
-            {"startLocation": case["start_location"]} if "start_location" in case else {}
+            {"startLocation": case["start_location"]}
+            if "start_location" in case
+            else {}
         )
         rows = (
             bf.q.testFilters(
