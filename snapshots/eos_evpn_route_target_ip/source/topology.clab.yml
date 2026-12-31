@@ -1,0 +1,26 @@
+# Arista cEOS lab: EVPN Type-5 routes whose route target has an IPv4
+# address as its administrator. Reference: batfish/batfish#10918.
+#
+#   leaf1 (AS 65101)                       leaf2 (AS 65102)
+#   Lo0 10.255.0.1 (EVPN peering)          Lo0 10.255.0.2 (EVPN peering)
+#   Lo1 10.254.0.1 (VTEP)                  Lo1 10.254.0.2 (VTEP)
+#   Et1 10.0.0.0/31  -------------------   Et1 10.0.0.1/31
+#
+#   vrf V5 L3VNI 10015, RT 10.255.0.1:9    vrf V5 L3VNI 10015, RT 10.255.0.1:9
+#   vrf V6 L3VNI 10016, RT 0.0.1.6:6       vrf V6 L3VNI 10016, RT 0.0.1.6:6
+
+name: eos-evpn-route-target-ip
+
+topology:
+  nodes:
+    leaf1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/leaf1.cfg
+    leaf2:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/leaf2.cfg
+
+  links:
+    - endpoints: ["leaf1:eth1", "leaf2:eth1"]

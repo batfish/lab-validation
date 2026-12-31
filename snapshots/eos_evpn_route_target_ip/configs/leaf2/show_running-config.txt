@@ -1,0 +1,95 @@
+! Command: show running-config
+! device: leaf2 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$cgssNn9yI4cJgIRh$GTtUybYLk9zwoQVOjEPrVo8aHEo6I7IKMkQeYOOmfzOUKY3ikHfBiMKWhU5vcSj0npk1jaodqL9ij7rHIviHo.
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname leaf2
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vrf instance V5
+!
+vrf instance V6
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.0.1/31
+!
+interface Loopback0
+   ip address 10.255.0.2/32
+!
+interface Loopback1
+   ip address 10.254.0.2/32
+!
+interface Loopback15
+   description V5: RT 10.255.0.1:9
+   vrf V5
+   ip address 10.1.2.5/32
+!
+interface Loopback16
+   description V6: RT 0.0.1.6:6
+   vrf V6
+   ip address 10.1.2.6/32
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+interface Vxlan1
+   vxlan source-interface Loopback1
+   vxlan udp-port 4789
+   vxlan vrf V5 vni 10015
+   vxlan vrf V6 vni 10016
+!
+ip routing
+ip routing vrf V5
+ip routing vrf V6
+!
+ip prefix-list PL-UNDERLAY
+   seq 10 permit 10.254.0.0/16 ge 32
+   seq 20 permit 10.255.0.0/16 ge 32
+!
+route-map RM-UNDERLAY permit 10
+   match ip address prefix-list PL-UNDERLAY
+!
+router bgp 65102
+   router-id 10.255.0.2
+   no bgp default ipv4-unicast
+   neighbor 10.0.0.0 remote-as 65101
+   neighbor 10.255.0.1 remote-as 65101
+   neighbor 10.255.0.1 update-source Loopback0
+   neighbor 10.255.0.1 ebgp-multihop 3
+   neighbor 10.255.0.1 send-community
+   redistribute connected route-map RM-UNDERLAY
+   !
+   address-family evpn
+      neighbor 10.255.0.1 activate
+   !
+   address-family ipv4
+      neighbor 10.0.0.0 activate
+   !
+   vrf V5
+      rd 10.255.0.2:5
+      route-target import evpn 10.255.0.1:9
+      route-target export evpn 10.255.0.1:9
+      redistribute connected
+   !
+   vrf V6
+      rd 10.255.0.2:6
+      route-target import evpn 0.0.1.6:6
+      route-target export evpn 0.0.1.6:6
+      redistribute connected
+!
+end
