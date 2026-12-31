@@ -706,6 +706,65 @@ def test_validate_bgp_rib_routes_repeated_path(active_first: bool) -> None:
     assert AristaValidator._validate_bgp_rib_routes(paths, [_bf_path("2.2.2.2")]) == {}
 
 
+@pytest.mark.parametrize("repeat", [None, frozenset({"3:3"})])
+def test_validate_bgp_rib_routes_repeated_path_other_communities(
+    repeat: frozenset[str] | None,
+) -> None:
+    head = _ecmp_path(is_active=True, communities=frozenset())
+    copy = _ecmp_path(communities=repeat)
+    paths = [head, copy]
+    assert AristaValidator._validate_bgp_rib_routes(paths, [_bf_path("2.2.2.2")]) == {}
+
+
+@pytest.mark.parametrize(
+    "device,batfish,expected",
+    [
+        (None, ["1:1"], []),
+        (frozenset({"1:1"}), ["1:1"], []),
+        (frozenset({"1:1", "2:2"}), ["2:2"], [("communities", 1.0)]),
+        (frozenset(), ["2:1:1"], [("communities", 1.0)]),
+        (frozenset({"large:65001:1:1"}), ["large:65001:1:1"], []),
+        (frozenset(), ["large:65001:1:1"], [("communities", 1.0)]),
+        # Site of origin is not compared.
+        (frozenset(), ["3:65000:2"], []),
+    ],
+)
+def test_diff_bgp_routes_cost_communities(
+    device: frozenset[str] | None,
+    batfish: list[str],
+    expected: list[tuple[str, float]],
+) -> None:
+    arista_route = _ecmp_path(is_active=True, communities=device)
+    batfish_route = attr.evolve(_bf_path("2.2.2.2"), communities=batfish)
+    assert (
+        AristaValidator._diff_bgp_routes_cost(arista_route, batfish_route) == expected
+    )
+
+
+def test_parse_bgp_routes_communities(tmp_path: Path) -> None:
+    path = {
+        "asPathEntry": {"asPathType": "External", "asPath": "65001 i"},
+        "nextHop": "10.0.0.0",
+        "peerEntry": {"peerAddr": "10.0.0.0"},
+        "routeType": {"active": True, "ecmp": False, "ecmpHead": False},
+        "routeDetail": {
+            "communityList": ["1:1"],
+            "extCommunityList": [],
+            "largeCommunityList": [],
+        },
+    }
+    entry = {"address": "10.1.0.1", "bgpRoutePaths": [path]}
+    text = json.dumps(
+        {"vrfs": {"default": {"bgpRouteEntries": {"10.1.0.1/32": entry}}}}
+    )
+    (tmp_path / AristaValidator.SHOW_BGP_ROUTE_FILENAME).write_text(text)
+    validator = AristaValidator(tmp_path)
+    assert [r.communities for r in validator._parse_bgp_routes()] == [None]
+
+    (tmp_path / AristaValidator.SHOW_BGP_DETAIL_FILENAME).write_text(text)
+    assert [r.communities for r in validator._parse_bgp_routes()] == [{"1:1"}]
+
+
 def test_validate_bgp_rib_routes_distinct_ecmp_path_is_missing() -> None:
     """An ECMP path unlike any matched one still needs a Batfish path."""
     paths = [_ecmp_path(is_active=True), _ecmp_path(next_hop_ip="3.3.3.3")]

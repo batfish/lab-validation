@@ -41,6 +41,11 @@ class AristaBgpRoute:
     weight: int | None = attr.ib(converter=optional_int_converter)
     origin_protocol: str | None
     origin_type: str
+    # The path's standard communities, route targets, and large communities, as
+    # Batfish writes them. None when
+    # 'show bgp ipv4 unicast detail vrf all | json' was not collected, or
+    # cannot tell this path from another.
+    communities: frozenset[str] | None = None
 
 
 @attr.s(frozen=True, auto_attribs=True, kw_only=True)

@@ -20,6 +20,7 @@ from lab_validation.parsers.arista.commands.bgp_neighbors import (
     parse_show_ip_bgp_neighbors_vrf_all_json,
 )
 from lab_validation.parsers.arista.commands.bgp_routes import (
+    parse_show_bgp_ipv4_unicast_detail_vrf_all_json_communities,
     parse_show_ip_bgp_vrf_all_json,
 )
 from lab_validation.parsers.arista.commands.evpn_routes import (
@@ -83,6 +84,10 @@ _EOS_OSPF_ROUTE_TYPES = {
 # A standard community, or a route target (extended community type 0x0002,
 # 0x0102, or 0x0202), as Batfish writes them.
 _COMPARED_COMMUNITY = re.compile(r"\d+:\d+|(2|258|514):\d+L?:\d+L?")
+# 'show bgp ipv4 unicast detail' also has large communities in a field.
+_COMPARED_BGP_COMMUNITY = re.compile(
+    rf"{_COMPARED_COMMUNITY.pattern}|large:\d+:\d+:\d+"
+)
 
 
 def _canonicalize_arista_interface(name: str) -> str:
@@ -131,6 +136,7 @@ class AristaValidator(VendorValidator):
     SHOW_ROUTE_FILENAME_TXT = "show_ip_route_vrf_all_|_json.json"
     SHOW_BGP_ROUTE_FILENAME = "show_ip_bgp_vrf_all_|_json.txt"
     SHOW_BGP_ROUTE_FILENAME_TXT = "show_ip_bgp_vrf_all_|_json.json"
+    SHOW_BGP_DETAIL_FILENAME = "show_bgp_ipv4_unicast_detail_vrf_all_|_json.txt"
     SHOW_BGP_NEIGHBORS_FILENAME = "show_ip_bgp_neighbors_vrf_all_|_json.txt"
     SHOW_BGP_NEIGHBORS_FILENAME_TXT = "show_ip_bgp_neighbors_vrf_all_|_json.json"
     SHOW_INTERFACES_FILENAME = "show_interfaces_|_json.txt"
@@ -499,7 +505,13 @@ class AristaValidator(VendorValidator):
 
         with open(show_bgp_route_path) as fp:
             routes_text = fp.read()
-        return parse_show_ip_bgp_vrf_all_json(routes_text)
+        communities = None
+        detail_path = self.device_path / AristaValidator.SHOW_BGP_DETAIL_FILENAME
+        if detail_path.is_file():
+            communities = parse_show_bgp_ipv4_unicast_detail_vrf_all_json_communities(
+                detail_path.read_text()
+            )
+        return parse_show_ip_bgp_vrf_all_json(routes_text, communities)
 
     @staticmethod
     def _validate_bgp_rib_routes(
@@ -531,7 +543,7 @@ class AristaValidator(VendorValidator):
         # route server and RD, or a `network` statement and redistribution.
         # Batfish keeps one of the copies.
         def path(r: AristaBgpRoute) -> AristaBgpRoute:
-            return attr.evolve(r, is_active=False, is_ecmp_head=False)
+            return attr.evolve(r, is_active=False, is_ecmp_head=False, communities=None)
 
         matched = {
             path(device)
@@ -603,6 +615,11 @@ class AristaValidator(VendorValidator):
 
         if batfish_route.as_path != arista_route.as_path:
             cost.append(("as path", 1.0))
+
+        if arista_route.communities is not None and arista_route.communities != {
+            c for c in batfish_route.communities if _COMPARED_BGP_COMMUNITY.fullmatch(c)
+        }:
+            cost.append(("communities", 1.0))
 
         return cost
 
