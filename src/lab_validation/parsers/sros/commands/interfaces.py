@@ -52,7 +52,9 @@ def _parse_binding(text: str) -> SrosBinding:
     """Parse the Port/SapId column of ``show router interface``."""
     if text in ("system", "loopback"):
         return SrosBinding(loopback=True)
-    if text == "rvpls":
+    # A routed VPLS interface, or one with neither a port nor `loopback`, which
+    # SR OS keeps operationally down (batfish/batfish#10920).
+    if text in ("rvpls", "n/a"):
         return SrosBinding()
     return _parse_port(text)
 
