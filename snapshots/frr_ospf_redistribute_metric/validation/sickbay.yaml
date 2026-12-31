@@ -1,0 +1,18 @@
+entries:
+  # Batfish does not recognize `metric` / `metric-type` on `redistribute`
+  # under FRR `router ospf` and drops the whole line, so asbr originates no
+  # external LSAs and nbr has none of the three routes.
+  - hostname: nbr
+    test_name: test_main_rib_routes
+    skip:
+      skip_type: xfail
+      reason: https://github.com/batfish/batfish/issues/10797
+    failures:
+      - "network='10.100.1.0/24'"
+      - "network='10.100.2.0/24'"
+      - "network='10.100.3.0/24'"
+  - hostname: asbr
+    test_name: test_recognized_lines
+    skip:
+      skip_type: xfail
+      reason: https://github.com/batfish/batfish/issues/10797
