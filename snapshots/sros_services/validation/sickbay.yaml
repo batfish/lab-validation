@@ -19,8 +19,7 @@
 # The underlay control plane (interfaces, OSPF/IS-IS adjacencies, config-format)
 # validates on all six nodes. On pe1/pe3 that includes the reused VPRN interface
 # name ("to-cea"/"to-cez" in both RED and BLUE), which Batfish models under its
-# VRF-qualified name (<vrf>.<name>). The PEs' iBGP sessions do not come up in
-# Batfish (https://github.com/batfish/lab-validation/issues/793).
+# VRF-qualified name (<vrf>.<name>).
 entries:
   - hostname: p1
     test_name: test_main_rib_routes
@@ -46,19 +45,3 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: VPRN bgp-vpn routes missing in Batfish, https://github.com/batfish/batfish/issues/9991; extra IS-IS ECMP legs, https://github.com/batfish/lab-validation/issues/200
-  - hostname: pe1
-    test_name: test_bgp_sessions
-    skip:
-      reason: iBGP sessions between system addresses are not established in Batfish, https://github.com/batfish/lab-validation/issues/793
-  - hostname: pe2
-    test_name: test_bgp_sessions
-    skip:
-      reason: iBGP sessions between system addresses are not established in Batfish, https://github.com/batfish/lab-validation/issues/793
-  - hostname: pe3
-    test_name: test_bgp_sessions
-    skip:
-      reason: iBGP sessions between system addresses are not established in Batfish, https://github.com/batfish/lab-validation/issues/793
-  - hostname: pe4
-    test_name: test_bgp_sessions
-    skip:
-      reason: iBGP sessions between system addresses are not established in Batfish, https://github.com/batfish/lab-validation/issues/793
