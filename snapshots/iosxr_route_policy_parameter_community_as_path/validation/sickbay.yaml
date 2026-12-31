@@ -1,0 +1,38 @@
+# xrv applies three route-policies whose parameters are not prefix-sets or
+# numbers. The device binds each per call:
+#   SET_COMM(65000, 7) in from frr-a: show/xrv/show_bgp_10.0.0.0_8.txt
+#     prints `Community: 65000:7`, and frr-c holds 10.0.0.0/8 with local
+#     preference 200, which it gives only to routes with 65000:7.
+#   MATCH_AP(AP) in from frr-b: xrv accepts 203.0.113.0/24 (AS path
+#     65002 65099, which AP's '_65099_' matches) and drops 198.51.100.0/24
+#     (AS path 65002): show/xrv/show_bgp_all_all.txt.
+#   SET_COMM_SET(CS) out to frr-b: frr-b receives 10.0.0.0/8 with
+#     community 65000:1 only (show/frr-b/vtysh_-c_'show_bgp_ipv4_unicast_10.0.0.0_8_json'.txt).
+#
+# Batfish does not bind these parameters (batfish/batfish#10849). `$AS` and
+# `$V` in `set community ($AS:$V)` stay unbound, and evaluating them throws
+# UnsupportedOperationException (IntExprEvaluator.visitVarInt) when xrv
+# imports frr-a's route, so the data plane computation fails and Batfish
+# answers no question that needs it, on any node. Every data-plane test is
+# expected to fail on every node until the parameters are bound. Batfish
+# also permits SET_COMM_SET(CS) with no community and denies every route
+# in MATCH_AP(AP), which these tests show once the crash is fixed.
+entries:
+  - test_name: test_interface_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10849
+  - test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10849
+  - test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10849
+  - test_name: test_bgp_sessions
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10849
+  - test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10849
+  - test_name: test_vxlan_vni_properties
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10849
