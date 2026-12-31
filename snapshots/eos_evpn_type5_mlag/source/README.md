@@ -46,8 +46,8 @@ VLAN, and forwarding between the leafs.
   hop.
 - **Forwarding.** ce pings leaf1's loopback, and leaf3 pings leaf2's in both
   VRFs. A ping from VRF RED to an address of VRF BLUE gets no reply. The
-  output is in `show/ce` and `show/leaf3`, and Batfish's traceroutes agree
-  (`show/connectivity.yaml`).
+  pings were run by hand and their output is not in the lab. Batfish's
+  traceroutes agree (`show/connectivity.yaml`).
 
 ## Distances set in the VRF
 
