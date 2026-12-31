@@ -30,3 +30,15 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/1835
+  - hostname: frr-b
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish does not implement `match not` in IOS XR class-maps: https://github.com/batfish/batfish/issues/1835"
+    failures:
+      - "BGP session in VRF default to 10.0.3.1"
+  - hostname: frr-c
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish does not implement `match not` in IOS XR class-maps: https://github.com/batfish/batfish/issues/1835"
+    failures:
+      - "BGP session in VRF default to 10.0.2.1"

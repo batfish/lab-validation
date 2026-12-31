@@ -8,3 +8,12 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: "Batfish does not install the local route for the inside global address of an IOS static NAT on the outside interface's subnet (the NAT alias). https://github.com/batfish/lab-validation/issues/646"
+  - hostname: r1
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish gives r2's address before NAT for r1's sessions: https://github.com/batfish/lab-validation/issues/749"
+    failures:
+      - "BGP session in VRF default to 10.20.0.1"
+      - "BGP session in VRF default to 10.20.0.2"
+      - "BGP session in VRF default to 198.51.100.2"
+      - "BGP session in VRF default to 203.0.113.5"

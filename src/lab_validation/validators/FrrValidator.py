@@ -2,15 +2,21 @@ from collections.abc import Sequence
 from os import path
 from typing import AbstractSet, Any
 
+from lab_validation.parsers.frr.commands.bgp_routes import BGPD_NOT_RUNNING
+from lab_validation.parsers.frr.commands.bgp_summary import (
+    parse_show_bgp_vrf_all_summary_json,
+)
 from lab_validation.parsers.frr.commands.routes import (
     parse_show_ip_route_vrf_all_json_by_vrf,
 )
 from lab_validation.parsers.frr.models.routes import FrrIpRoute
+from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
 
 from .CumulusFrrValidator import CumulusFrrValidator
+from .utils.bgp_sessions import compare_bgp_sessions
 
 # Linux interfaces outside the device config: the management port, the docker
 # bridge, and pimd's register interfaces. Batfish does not model them.
@@ -26,6 +32,25 @@ class FrrValidator(CumulusFrrValidator):
     """
 
     SHOW_BGP_FILENAME_TXT = "vtysh_-c_'show_bgp_vrf_all_ipv4_unicast_json'.txt"
+    SHOW_BGP_SUMMARY_FILENAME_TXT = "vtysh_-c_'show_bgp_vrf_all_summary_json'.txt"
+
+    def validate_bgp_sessions(
+        self, sessions: Sequence[BgpSessionState]
+    ) -> dict[Any, Any] | None:
+        summary = path.join(self.device_path, self.SHOW_BGP_SUMMARY_FILENAME_TXT)
+        if not path.isfile(summary):
+            return None
+        with open(summary) as fp:
+            text = fp.read()
+        if text.strip() == BGPD_NOT_RUNNING:
+            return None
+        device = [
+            BgpSessionState(
+                vrf=p.vrf, remote_ip=p.peer, established=p.state == "Established"
+            )
+            for p in parse_show_bgp_vrf_all_summary_json(text)
+        ]
+        return compare_bgp_sessions(device, sessions)
 
     def validate_interface_properties(
         self,
