@@ -1,0 +1,44 @@
+# batfish/batfish#10777: Batfish does not apply `route-target export evpn
+# route-map` in a BGP VRF. On EOS, leaf1's export map sets the route targets
+# and standard communities of these Type-5 routes:
+#   10.1.0.1/32 `set extcommunity rt 20:20`: RT 20:20 only
+#   10.1.0.2/32 `set extcommunity rt 20:20 additive`: RT 1:1, 2:2, 20:20
+#   10.1.0.3/32 `set extcommunity rt 1:1 delete`: RT 2:2 only
+#   10.1.0.4/32 `set community 100:4`: community 100:4, not 100:99
+#   10.1.0.5/32 `set community 100:5 additive`: communities 100:5 and 100:99
+# Batfish gives each the VRF's route targets 1:1 and 2:2 and the VRF route's
+# community 100:99, so both leaves' EVPN RIBs differ in communities, and
+# leaf2 installs 10.1.0.1/32 and 10.1.0.3/32 in VRFs RT1 and RT2 (only
+# 10.1.0.1/32 in RT2) where the device has them only in RT20 or RT2, and
+# installs nothing in RT20.
+entries:
+  - hostname: leaf1|leaf2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: "route-target export evpn route-map is not applied: https://github.com/batfish/batfish/issues/10777"
+    failures:
+      - "network='10.1.0.1/32', route_distinguisher='10.255.0.1:1'"
+      - "network='10.1.0.2/32', route_distinguisher='10.255.0.1:1'"
+      - "network='10.1.0.3/32', route_distinguisher='10.255.0.1:1'"
+      - "network='10.1.0.4/32', route_distinguisher='10.255.0.1:1'"
+      - "network='10.1.0.5/32', route_distinguisher='10.255.0.1:1'"
+  - hostname: leaf2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "route-target export evpn route-map is not applied: https://github.com/batfish/batfish/issues/10777"
+    failures:
+      - "Device only: AristaBgpRoute(vrf='RT20', is_active=True, is_ecmp=False, is_ecmp_head=False, not_installed_reason=None, network='10.1.0.1/32'"
+      - "Device only: AristaBgpRoute(vrf='RT20', is_active=True, is_ecmp=False, is_ecmp_head=False, not_installed_reason=None, network='10.1.0.2/32'"
+      - "Batfish only: BgpRibRoute(vrf='RT1', network='10.1.0.1/32'"
+      - "Batfish only: BgpRibRoute(vrf='RT1', network='10.1.0.3/32'"
+      - "Batfish only: BgpRibRoute(vrf='RT2', network='10.1.0.1/32'"
+  - hostname: leaf2
+    test_name: test_main_rib_routes
+    skip:
+      reason: "route-target export evpn route-map is not applied: https://github.com/batfish/batfish/issues/10777"
+    failures:
+      - "Device only: AristaIpRoute(network='10.1.0.1/32', vrf='RT20'"
+      - "Device only: AristaIpRoute(network='10.1.0.2/32', vrf='RT20'"
+      - "Batfish only: MainRibRoute(vrf='RT1', network='10.1.0.1/32'"
+      - "Batfish only: MainRibRoute(vrf='RT1', network='10.1.0.3/32'"
+      - "Batfish only: MainRibRoute(vrf='RT2', network='10.1.0.1/32'"

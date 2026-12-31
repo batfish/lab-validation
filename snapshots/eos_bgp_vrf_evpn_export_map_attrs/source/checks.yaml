@@ -1,0 +1,72 @@
+checks:
+  # Underlay, EVPN and CE sessions
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.0.0.1
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.0.0.0
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.255.0.2
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.255.0.1
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.1.1.1
+  - type: bgp_peer_established
+    node: ce1
+    neighbor: 10.1.1.0
+  - type: route_exists
+    node: leaf1
+    table: default
+    prefix: 10.254.0.2/32
+  - type: route_exists
+    node: leaf2
+    table: default
+    prefix: 10.254.0.1/32
+  # ce1's routes in leaf1's VRF EXP
+  - type: route_exists
+    node: leaf1
+    table: EXP
+    prefix: 10.1.0.8/32
+  - type: route_exists
+    node: leaf1
+    table: EXP
+    prefix: 10.1.0.9/32
+  # Type-5 routes installed at leaf2: the control prefix, ce1's prefixes,
+  # and one prefix of each route-target case
+  - type: route_exists
+    node: leaf2
+    table: RT1
+    prefix: 10.1.0.11/32
+  - type: route_exists
+    node: leaf2
+    table: RT2
+    prefix: 10.1.0.11/32
+  - type: route_exists
+    node: leaf2
+    table: RT1
+    prefix: 10.1.0.8/32
+  - type: route_exists
+    node: leaf2
+    table: RT1
+    prefix: 10.1.0.9/32
+  - type: route_exists
+    node: leaf2
+    table: RT20
+    prefix: 10.1.0.1/32
+  - type: route_exists
+    node: leaf2
+    table: RT2
+    prefix: 10.1.0.3/32
+
+# Each Type-5 route after the export map (leaf1) and as received (leaf2), in
+# the text form; 'show bgp evpn detail | json' has the same, and is collected
+# for every EOS node.
+collect:
+  - node: leaf1
+    command: show bgp evpn route-type ip-prefix ipv4 detail
+  - node: leaf2
+    command: show bgp evpn route-type ip-prefix ipv4 detail

@@ -1,0 +1,113 @@
+{
+    "vrfs": {
+        "default": {
+            "routeDistinguisher": "",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Management0",
+                "Ethernet1",
+                "Loopback1",
+                "Loopback0"
+            ],
+            "interfacesV6": [
+                "Management0"
+            ],
+            "interfaces": [
+                "Management0",
+                "Ethernet1",
+                "Loopback1",
+                "Loopback0"
+            ],
+            "description": "",
+            "vrfId": 0
+        },
+        "EXP": {
+            "routeDistinguisher": "10.255.0.1:1",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback103",
+                "Loopback102",
+                "Ethernet2",
+                "Loopback111",
+                "Loopback101",
+                "Loopback107",
+                "Loopback104",
+                "Loopback110",
+                "Vlan4097",
+                "Loopback106",
+                "Loopback105"
+            ],
+            "interfacesV6": [
+                "Vlan4097"
+            ],
+            "interfaces": [
+                "Loopback103",
+                "Loopback102",
+                "Ethernet2",
+                "Loopback111",
+                "Loopback101",
+                "Loopback107",
+                "Loopback104",
+                "Loopback110",
+                "Vlan4097",
+                "Loopback106",
+                "Loopback105"
+            ],
+            "description": "",
+            "vrfId": 1
+        },
+        "NORT": {
+            "routeDistinguisher": "10.255.0.1:200",
+            "protocols": {
+                "ipv4": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "up"
+                },
+                "ipv6": {
+                    "supported": true,
+                    "protocolState": "up",
+                    "routingState": "down"
+                }
+            },
+            "vrfState": "up",
+            "interfacesV4": [
+                "Loopback201",
+                "Vlan4098"
+            ],
+            "interfacesV6": [
+                "Vlan4098"
+            ],
+            "interfaces": [
+                "Loopback201",
+                "Vlan4098"
+            ],
+            "description": "",
+            "vrfId": 2
+        }
+    }
+}
