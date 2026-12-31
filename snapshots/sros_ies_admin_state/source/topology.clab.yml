@@ -1,0 +1,26 @@
+# IES service admin-state (batfish/batfish#10921): one Nokia SR-SIM (SR OS)
+# router with three IES services, each holding a loopback interface.
+#
+#   svc-on       admin-state enable   ies-svc-on-loop       10.1.1.0/31
+#                                     ies-svc-on-loop-off   10.1.2.0/31 (interface admin-state disable)
+#   svc-off      admin-state disable  ies-svc-off-loop      10.2.1.0/31
+#   svc-default  (no admin-state)     ies-svc-default-loop  10.3.1.0/31
+#
+# No links: every interface is a loopback.
+#
+# REQUIRES A LICENSE: SR-SIM will not boot without a valid Nokia license
+# mounted at /nokia/license/license.txt (the `license:` key below).
+
+name: srsim-ies-admin-state
+
+topology:
+  kinds:
+    nokia_srsim:
+      image: localhost/nokia/srsim:26.3.R1
+      license: /home/ubuntu/srsim-license.txt
+
+  nodes:
+    r1:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r1.cfg
