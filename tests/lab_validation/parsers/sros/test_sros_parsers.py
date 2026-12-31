@@ -11,6 +11,9 @@ from pathlib import Path
 
 import pytest
 
+from lab_validation.parsers.sros.commands.bgp_neighbors import (
+    parse_bgp_neighbors_json,
+)
 from lab_validation.parsers.sros.commands.bgp_routes import (
     _parse_as_path,
     _parse_communities,
@@ -24,6 +27,7 @@ from lab_validation.parsers.sros.commands.interfaces import (
     parse_router_interface_bindings_show,
 )
 from lab_validation.parsers.sros.commands.routes import parse_route_table_json
+from lab_validation.parsers.sros.models.bgp_neighbors import SrosBgpNeighbor
 from lab_validation.parsers.sros.models.interfaces import SrosInterface
 from lab_validation.parsers.sros.models.routes import SrosBgpRoute, SrosIpRoute
 
@@ -445,3 +449,23 @@ def test_parse_communities_unknown_symbolic_raises() -> None:
     rather than silently passing a value that cannot match Batfish's numeric form."""
     with pytest.raises(AssertionError, match="unknown SR OS symbolic community"):
         _parse_communities({"community": [{"community-value": "bogus-well-known"}]})
+
+
+def test_parse_bgp_neighbors_json() -> None:
+    text = (
+        Path(__file__).resolve().parents[4]
+        / "snapshots/sros_misconfig/show/r1"
+        / "info_json_state_router_Base_bgp_neighbor.txt"
+    ).read_text()
+    assert parse_bgp_neighbors_json(text) == [
+        SrosBgpNeighbor(peer="10.0.0.1", session_state="Active")
+    ]
+
+
+def test_parse_bgp_neighbors_json_none() -> None:
+    assert parse_bgp_neighbors_json("{\n}\n") == []
+
+
+def test_parse_bgp_neighbors_json_unknown_shape() -> None:
+    with pytest.raises(AssertionError):
+        parse_bgp_neighbors_json('{"nokia-state:group": []}')
