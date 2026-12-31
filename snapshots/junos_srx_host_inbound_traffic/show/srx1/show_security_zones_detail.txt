@@ -1,0 +1,29 @@
+
+Security zone: mgmt
+  Zone ID: 8
+  Send reset for non-SYN session TCP packets: Off
+  Policy configurable: Yes  
+  Interfaces bound: 1
+  Interfaces:
+    ge-0/0/1.0
+  Advanced-connection-tracking timeout: 1800
+  Unidirectional-session-refreshing: No
+
+Security zone: trust
+  Zone ID: 7
+  Send reset for non-SYN session TCP packets: Off
+  Policy configurable: Yes  
+  Interfaces bound: 1
+  Interfaces:
+    ge-0/0/0.0
+  Advanced-connection-tracking timeout: 1800
+  Unidirectional-session-refreshing: No
+
+Security zone: junos-host
+  Zone ID: 2
+  Send reset for non-SYN session TCP packets: Off
+  Policy configurable: Yes  
+  Interfaces bound: 0
+  Interfaces:
+  Advanced-connection-tracking timeout: 1800
+  Unidirectional-session-refreshing: No

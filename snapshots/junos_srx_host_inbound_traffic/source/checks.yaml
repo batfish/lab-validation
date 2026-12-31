@@ -1,0 +1,82 @@
+# What srx1 answers from each zone (batfish/batfish#10630). Zone trust
+# (ge-0/0/0, c1's side) allows only ping to the device, zone mgmt
+# (ge-0/0/1, c2's side) only SSH. srx1 listens on TCP 22 (SSH) and 443
+# (HTTPS web management) on all addresses, so a port it does not answer
+# is one the zone drops. Each host probes only the address of the port it
+# is on. A dropped TCP connect times out: srx1 sends no reset.
+checks:
+  - type: interface_up
+    node: srx1
+    interface: ge-0/0/0
+    description: "srx1 port to c1, zone trust"
+  - type: interface_up
+    node: srx1
+    interface: ge-0/0/1
+    description: "srx1 port to c2, zone mgmt"
+  - type: command_output
+    node: srx1
+    command: show system connections inet
+    matches:
+      - '^tcp4 .* \*\.22 +\*\.\* +LISTEN'
+      - '^tcp46? .* \*\.443 +\*\.\* +LISTEN'
+    description: "srx1 listens for SSH and HTTPS on all addresses"
+
+  # c1, zone trust: ping is answered, SSH and HTTPS are dropped.
+  - type: command_output
+    node: c1
+    command: ping -c 3 -W 1 10.1.1.1
+    matches:
+      - "3 packets transmitted, 3 packets received"
+    description: "trust allows ping to srx1"
+  - type: command_output
+    node: c1
+    command: nc -zv -w 3 10.1.1.1 22
+    matches:
+      - '\(10\.1\.1\.1:22\): Operation timed out'
+    description: "trust drops SSH to srx1"
+  - type: command_output
+    node: c1
+    command: nc -zv -w 3 10.1.1.1 443
+    matches:
+      - '\(10\.1\.1\.1:443\): Operation timed out'
+    description: "trust drops HTTPS to srx1"
+
+  # c2, zone mgmt: SSH opens, ping and HTTPS are dropped.
+  - type: command_output
+    node: c2
+    command: ping -c 3 -W 1 10.1.2.1
+    matches:
+      - "3 packets transmitted, 0 packets received"
+    description: "mgmt drops ping to srx1"
+  - type: command_output
+    node: c2
+    command: nc -zv -w 3 10.1.2.1 22
+    matches:
+      - '^10\.1\.2\.1 \(10\.1\.2\.1:22\) open'
+    description: "mgmt allows SSH to srx1"
+  - type: command_output
+    node: c2
+    command: nc -zv -w 3 10.1.2.1 443
+    matches:
+      - '\(10\.1\.2\.1:443\): Operation timed out'
+    description: "mgmt drops HTTPS to srx1"
+
+# On record beside the profiles' commands: each probe, and what srx1
+# listens on.
+collect:
+  - node: srx1
+    command: show system connections inet
+  - node: srx1
+    command: show security zones detail
+  - node: c1
+    command: ping -c 3 -W 1 10.1.1.1
+  - node: c1
+    command: nc -zv -w 3 10.1.1.1 22
+  - node: c1
+    command: nc -zv -w 3 10.1.1.1 443
+  - node: c2
+    command: ping -c 3 -W 1 10.1.2.1
+  - node: c2
+    command: nc -zv -w 3 10.1.2.1 22
+  - node: c2
+    command: nc -zv -w 3 10.1.2.1 443

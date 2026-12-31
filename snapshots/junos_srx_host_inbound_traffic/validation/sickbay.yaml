@@ -1,0 +1,15 @@
+entries:
+  # srx1 drops what a zone's host-inbound-traffic does not allow: from zone
+  # trust (ping only) SSH and HTTPS to 10.1.1.1, from zone mgmt (SSH only)
+  # ping and HTTPS to 10.1.2.1 (show/c1/, show/c2/). Batfish converts each
+  # zone's host-inbound-traffic into the interfaces' inbound filter, but its
+  # traceroute accepts a flow to the device's own address without applying
+  # that filter, and reports all four as ACCEPTED.
+  - test_name: test_connectivity_matrix
+    failures:
+      - "10.1.1.10 -> 10.1.1.1 (ipProtocols=['tcp'], dstPorts=22)"
+      - "10.1.1.10 -> 10.1.1.1 (ipProtocols=['tcp'], dstPorts=443)"
+      - "10.1.2.10 -> 10.1.2.1 (ipProtocols=['icmp'], icmpTypes=[8], icmpCodes=[0])"
+      - "10.1.2.10 -> 10.1.2.1 (ipProtocols=['tcp'], dstPorts=443)"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10630
