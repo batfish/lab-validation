@@ -1,0 +1,75 @@
+# Preconditions for the IES service admin-state lab (batfish/batfish#10921).
+#
+# r1 has three IES services with a loopback interface each: "svc-on" is
+# enabled, "svc-off" has `admin-state disable`, and "svc-default" has no
+# admin-state (a service is disabled by default). "svc-on" has a second
+# loopback, "ies-svc-on-loop-off", with the interface's own `admin-state
+# disable`. These checks record each interface's admin and oper state in
+# `show router interface` and the local routes of the ones that are up.
+
+checks:
+  # Enabled service, enabled interface: admin Up, IPv4 oper Up.
+  - type: command_output
+    node: r1
+    command: show router interface "ies-svc-on-loop"
+    matches:
+      - '^ies-svc-on-loop +Up +Up/\w+ +IES +loopback'
+    description: interface of the enabled IES service is admin Up and oper Up
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 10.1.1.0/31
+    description: r1 has the local route of the enabled IES service's interface
+
+  # Enabled service, interface admin-state disable: admin Down, oper Down.
+  - type: command_output
+    node: r1
+    command: show router interface "ies-svc-on-loop-off"
+    matches:
+      - "^ies-svc-on-loop-off +Down +Down/Down +IES +loopback"
+    description: interface with its own admin-state disable is admin Down
+  - type: route_absent
+    node: r1
+    table: Base
+    prefix: 10.1.2.0/31
+    description: no local route for the admin-down interface
+
+  # Disabled service: the interface is admin Up but oper Down.
+  - type: command_output
+    node: r1
+    command: show router interface "ies-svc-off-loop"
+    matches:
+      - "^ies-svc-off-loop +Up +Down/Down +IES +loopback"
+    description: interface of the disabled IES service is admin Up and oper Down
+  - type: route_absent
+    node: r1
+    table: Base
+    prefix: 10.2.1.0/31
+    description: no local route for the interface of the disabled IES service
+
+  # Service with no admin-state: disabled, as above.
+  - type: command_output
+    node: r1
+    command: show router interface "ies-svc-default-loop"
+    matches:
+      - "^ies-svc-default-loop +Up +Down/Down +IES +loopback"
+    description: interface of the IES service with no admin-state is admin Up and oper Down
+  - type: route_absent
+    node: r1
+    table: Base
+    prefix: 10.3.1.0/31
+    description: no local route for the interface of the IES service with no admin-state
+
+  # The services' own state.
+  - type: command_output
+    node: r1
+    command: show service service-using ies
+    matches:
+      - "^10 +IES +Up +Up "
+      - "^20 +IES +Down +Down "
+      - "^30 +IES +Down +Down "
+    description: svc-on is admin and oper Up; svc-off and svc-default are admin and oper Down
+
+collect:
+  - node: r1
+    command: show service service-using ies
