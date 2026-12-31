@@ -1,0 +1,13 @@
+# Config lines the nodes accepted that Batfish must recognize
+# (https://github.com/batfish/batfish/issues/10933).
+#
+# EOS accepts `set extcommunity` with `soo` (site of origin), alone or
+# after `rt`, and sets each extended community the line names:
+# `show ip bgp detail` on r1 and r2 lists them. test_recognized_lines
+# fails if Batfish reports either line as unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "set extcommunity rt 65000:1 soo 65000:2"
+  - host: r1
+    contains: "set extcommunity soo 65000:3"

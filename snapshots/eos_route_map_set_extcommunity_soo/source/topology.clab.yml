@@ -1,0 +1,25 @@
+# Arista cEOS lab: `set extcommunity rt ... soo ...` in a route-map.
+# r1 redistributes two loopback /32s into BGP through the route-map RM,
+# which sets a route target and a site of origin (soo) on one and only a
+# site of origin on the other, and advertises them to r2 with extended
+# communities. See README.md.
+#
+#   r1 (AS 65001)                          r2 (AS 65002)
+#   Et1 10.0.0.0/31  -------------------   Et1 10.0.0.1/31
+#   Lo1-Lo2 10.1.0.1-2/32
+
+name: eos-route-map-set-extcommunity-soo
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]

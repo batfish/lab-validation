@@ -1,0 +1,24 @@
+# EOS accepts `set extcommunity rt 65000:1 soo 65000:2` and
+# `set extcommunity soo 65000:3` in r1's route-map RM and sets the route
+# target and sites of origin they name; r1 and r2 both have them
+# (show/r1/show_ip_bgp_detail.txt and show/r2/show_ip_bgp_detail.txt,
+# lines 10 and 18). Batfish does not parse `soo` in `set extcommunity`,
+# drops both lines, and so has 10.1.0.1/32 with community 1:1 only and
+# 10.1.0.2/32 with none (batfish/batfish#10933).
+entries:
+  - hostname: r1|r2
+    test_name: test_bgp_rib_routes
+    failures:
+      # 10.1.0.1/32: Batfish lacks 2:65000:1 and 3:65000:2
+      - "communities=('1:1',)"
+      # 10.1.0.2/32: Batfish lacks 3:65000:3
+      - "communities=frozenset({'3:65000:3'})"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10933
+  - hostname: r1
+    test_name: test_recognized_lines
+    failures:
+      - "'set extcommunity rt 65000:1 soo 65000:2'"
+      - "'set extcommunity soo 65000:3'"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10933

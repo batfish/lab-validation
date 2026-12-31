@@ -1,0 +1,32 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.0.0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.0.1/32
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.1.0.2/32
+  # The standard community r1's route-map sets with the soo line
+  - type: bgp_route_attributes
+    node: r2
+    table: default
+    prefix: 10.1.0.1/32
+    communities: ["1:1"]
+  - type: bgp_route_attributes
+    node: r2
+    table: default
+    prefix: 10.1.0.2/32
+    communities: []
+
+collect:
+  - node: r1
+    command: show ip bgp detail
+  - node: r2
+    command: show ip bgp detail
