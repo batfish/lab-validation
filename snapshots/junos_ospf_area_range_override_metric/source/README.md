@@ -54,8 +54,9 @@ is active. `checks.yaml` verifies:
 | r1   | 10.0.1.0/31   | 10.11.0.0 (abr1) | 210    |
 | r1   | 172.16.0.0/16 | 10.11.0.0 (abr1) | 311    |
 
-The metrics are checked on the FRR nodes because the Junos
-`route_next_hops` check reads only a route's MED.
+The metrics are checked on the FRR nodes only. The Junos
+`route_next_hops` check compares a route's MED, or its metric if it has
+no MED.
 
 ## Batfish
 

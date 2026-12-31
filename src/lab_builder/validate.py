@@ -369,9 +369,12 @@ def _junos_check_route_next_hops(
     next_hops: list[str],
     metric: int | None,
 ) -> CheckResult:
-    """Check the selected next-hop IPs (and optionally MED) of a prefix's active route on Junos.
+    """Check the next-hop IPs (and optionally metric) of a prefix's active route on Junos.
 
-    'table' is a Junos routing table name, e.g. 'inet.0'.
+    'table' is a Junos routing table name, e.g. 'inet.0'. Every next hop with
+    an address counts, including those of an ECMP route that Junos does not
+    mark as selected. The metric is the route's MED if it has one, and
+    otherwise its metric (OSPF, IS-IS, and static routes).
     """
     check = "route_next_hops"
     try:
@@ -381,6 +384,12 @@ def _junos_check_route_next_hops(
         data = json.loads(output)
     except Exception as e:
         return CheckResult(check, node.name, False, f"command failed: {e}")
+
+    # For a table it does not have, Junos answers with this and no
+    # route-information.
+    if "route-table-error" in data:
+        error = data["route-table-error"][0]["route-table-error-str"][0]["data"]
+        return CheckResult(check, node.name, False, f"table {table}: {error}")
 
     active = [
         entry
@@ -394,12 +403,9 @@ def _junos_check_route_next_hops(
     if not active:
         return CheckResult(check, node.name, False, f"{prefix}: no active route")
     entry = active[0]
-    actual = sorted(
-        nh["to"][0]["data"]
-        for nh in entry["nh"]
-        if "selected-next-hop" in nh and "to" in nh
-    )
-    actual_metric = int(entry["med"][0]["data"]) if "med" in entry else None
+    actual = sorted(nh["to"][0]["data"] for nh in entry["nh"] if "to" in nh)
+    metric_field = entry.get("med") or entry.get("metric")
+    actual_metric = int(metric_field[0]["data"]) if metric_field else None
     detail = f"{prefix}: via {actual}, metric {actual_metric}"
     passed = actual == sorted(next_hops) and (metric is None or actual_metric == metric)
     return CheckResult(check, node.name, passed, detail)
