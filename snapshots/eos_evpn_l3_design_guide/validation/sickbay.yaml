@@ -7,3 +7,11 @@ entries:
     test_name: test_interface_properties
     skip:
       reason: https://github.com/batfish/lab-validation/issues/13
+  # EOS 4.23 keeps the EVPN routes of a VRF at distance 200 despite `distance
+  # bgp 20 200 200` under `router bgp`. Batfish gives 20, as later releases do.
+  - hostname: DC1-(LEAF1A|LEAF2A|LEAF2B|SVC3A|SVC3B)
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/830
+    failures:
+      - "differs: admin"

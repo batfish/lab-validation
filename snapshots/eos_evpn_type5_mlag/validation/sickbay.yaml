@@ -1,14 +1,6 @@
 # Each entry is one gap in Batfish. See "Differences in Batfish" in
 # source/README.md.
 entries:
-  # Batfish gives the BGP routes of a VRF distance 200. The device uses the 20
-  # of `distance bgp` under `router bgp`.
-  - hostname: leaf.
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10905
-    failures:
-      - "differs: admin"
   # leaf3 keeps one of the two paths that a spine sends for 10.1.0.1/32 and for
   # 10.2.0.1/32, the one with origin INCOMPLETE. ce gets it from leaf3.
   - hostname: leaf3|ce
