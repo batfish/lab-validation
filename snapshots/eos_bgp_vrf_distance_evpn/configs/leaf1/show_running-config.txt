@@ -1,0 +1,83 @@
+! Command: show running-config
+! device: leaf1 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$.f4WiLWaOfuBzZO3$OPEw.b09YciIyNbekwlXzRaycA3gerdjkCcTjhfGjUvn2YsDpNxyy.gzWdBpQD3SHJ3eQEXvNAm9ne1hTabno1
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname leaf1
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vrf instance RED
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.1.0/31
+!
+interface Ethernet2
+   no switchport
+   vrf RED
+   ip address 10.3.0.0/31
+!
+interface Loopback0
+   ip address 10.255.0.1/32
+!
+interface Loopback1
+   ip address 10.255.1.1/32
+!
+interface Loopback101
+   vrf RED
+   ip address 10.1.0.1/32
+!
+interface Management0
+   ip address 172.20.20.4/24
+   ipv6 address 3fff:172:20:20::4/64
+!
+interface Vxlan1
+   vxlan source-interface Loopback1
+   vxlan udp-port 4789
+   vxlan vrf RED vni 50001
+!
+ip routing
+ip routing vrf RED
+!
+router bgp 65101
+   router-id 10.255.0.1
+   distance bgp 20 200 200
+   neighbor EVPN peer group
+   neighbor EVPN remote-as 65102
+   neighbor EVPN update-source Loopback0
+   neighbor EVPN ebgp-multihop 3
+   neighbor EVPN send-community extended
+   neighbor 10.0.1.1 remote-as 65102
+   neighbor 10.255.0.2 peer group EVPN
+   !
+   address-family evpn
+      neighbor EVPN activate
+   !
+   address-family ipv4
+      no neighbor EVPN activate
+      network 10.255.0.1/32
+      network 10.255.1.1/32
+   !
+   vrf RED
+      rd 10.255.0.1:50001
+      route-target import evpn 50001:50001
+      route-target export evpn 50001:50001
+      router-id 10.255.0.1
+      distance bgp 21 201 201
+      neighbor 10.3.0.1 remote-as 65201
+      redistribute connected
+!
+end
