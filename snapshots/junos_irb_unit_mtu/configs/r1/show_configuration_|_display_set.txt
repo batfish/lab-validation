@@ -1,0 +1,38 @@
+set version 25.4R1.12
+set system host-name r1
+set system root-authentication encrypted-password "$6$bmUv83d5$NutxvFE8a04IntFHu892BvxbvnNNXZr.YWXSsPb/eZnivUx6.jYMJMQZ8ZZ4R/9dOtzER.J1tVqO6Rreq2uHN."
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$cS4EosWO$R/Lg0x/0hwfBWgqsefBAFxnQwYYi108hv8bMKt5TvqIy2VOGS65/PXDEuTjpCFR8/EVbw.6ldFB/GjtPTRlh21"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family bridge interface-mode trunk
+set interfaces ge-0/0/0 unit 0 family bridge vlan-id-list 100
+set interfaces ge-0/0/1 unit 0 family bridge interface-mode access
+set interfaces ge-0/0/1 unit 0 family bridge vlan-id 300
+set interfaces ge-0/0/2 mtu 9192
+set interfaces ge-0/0/2 unit 0 family bridge interface-mode trunk
+set interfaces ge-0/0/2 unit 0 family bridge vlan-id-list 400
+set interfaces ge-0/0/4 mtu 9192
+set interfaces ge-0/0/4 unit 0 family bridge interface-mode access
+set interfaces ge-0/0/4 unit 0 family bridge vlan-id 700
+set interfaces ge-0/0/5 unit 0 family bridge interface-mode access
+set interfaces ge-0/0/5 unit 0 family bridge vlan-id 700
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces irb unit 100 family inet address 10.1.100.1/24
+set interfaces irb unit 300 family inet address 10.1.30.1/24
+set interfaces irb unit 400 family inet address 10.1.40.1/24
+set interfaces irb unit 700 family inet address 10.1.70.1/24
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set bridge-domains BD100 vlan-id 100
+set bridge-domains BD100 routing-interface irb.100
+set bridge-domains BD300 vlan-id 300
+set bridge-domains BD300 routing-interface irb.300
+set bridge-domains BD400 vlan-id 400
+set bridge-domains BD400 routing-interface irb.400
+set bridge-domains BD700 vlan-id 700
+set bridge-domains BD700 routing-interface irb.700
