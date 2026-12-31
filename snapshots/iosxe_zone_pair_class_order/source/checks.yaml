@@ -1,0 +1,91 @@
+# Preconditions for the IOS-XE zone-based firewall class-order lab.
+#
+# fw's only zone-pair is INSIDE -> OUTSIDE. Its policy's classes are
+# configured in the reverse of their name order. The BGP connection r1 opens
+# on the link addresses matches Z-LINK-BGP (drop) first and B-LINK-TCP
+# (inspect) after it; the one on the loopbacks matches Y-LOOP-BGP (inspect)
+# first and A-LOOP-TCP (drop) after it. The device applies the first class in
+# configured order, so the session on the loopbacks comes up and the session
+# on the link addresses stays down by design (see README.md).
+
+checks:
+  - type: interface_up
+    node: fw
+    interface: GigabitEthernet2
+    description: fw inside link up
+  - type: interface_up
+    node: fw
+    interface: GigabitEthernet3
+    description: fw outside link up
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 2.2.2.2/32
+    description: r1 static route to r2's Loopback0
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 1.1.1.1/32
+    description: r2 static route to r1's Loopback0
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 10.0.2.0/24
+    description: r1 static route to r2's link
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.1.0/24
+    description: r2 static route to r1's link
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 2.2.2.2
+    description: r1 eBGP multihop to r2's loopback (Y-LOOP-BGP, inspect) is up
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 1.1.1.1
+    description: r2 eBGP multihop to r1's loopback (Y-LOOP-BGP, inspect) is up
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.11.0/24
+    description: r2 learned r1's prefix over the session on the loopbacks
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 192.168.22.0/24
+    description: r1 learned r2's prefix over the session on the loopbacks
+  - type: bgp_peer_not_established
+    node: r1
+    neighbor: 10.0.2.2
+    description: r1 eBGP multihop to r2's link address (Z-LINK-BGP, drop) stays down
+  - type: bgp_peer_not_established
+    node: r2
+    neighbor: 10.0.1.1
+    description: r2 eBGP multihop to r1's link address (Z-LINK-BGP, drop) stays down
+  - type: route_absent
+    node: r2
+    table: default
+    prefix: 192.168.1.0/24
+    description: r2 has no route to the prefix r1 sends only over the link-address session
+  - type: route_absent
+    node: r1
+    table: default
+    prefix: 192.168.2.0/24
+    description: r1 has no route to the prefix r2 sends only over the link-address session
+
+# fw's own firewall state: the per-class counters of the zone-pair's policy,
+# the sessions it inspects, and its drop counters.
+collect:
+  - node: fw
+    command: show zone-pair security
+  - node: fw
+    command: show policy-map type inspect zone-pair ZP-IN-OUT
+  - node: fw
+    command: show policy-map type inspect zone-pair sessions
+  - node: fw
+    command: show platform hardware qfp active feature firewall drop all
+  - node: r1
+    command: show ip bgp neighbors 10.0.2.2
+  - node: r2
+    command: show ip bgp neighbors 10.0.1.1

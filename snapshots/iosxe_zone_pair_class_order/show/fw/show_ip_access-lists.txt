@@ -1,0 +1,9 @@
+Extended IP access list ACL-LINK-BGP
+    10 permit tcp host 10.0.1.1 host 10.0.2.2 eq bgp
+Extended IP access list ACL-LINK-TCP
+    10 permit tcp 10.0.1.0 0.0.0.255 any
+Extended IP access list ACL-LOOP-BGP
+    10 permit tcp host 1.1.1.1 host 2.2.2.2 eq bgp
+Extended IP access list ACL-LOOP-TCP
+    10 permit tcp host 1.1.1.1 any
+Extended IP access list meraki-fqdn-dns

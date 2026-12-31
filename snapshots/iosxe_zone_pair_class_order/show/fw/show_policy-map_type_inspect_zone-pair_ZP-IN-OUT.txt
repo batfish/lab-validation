@@ -1,0 +1,42 @@
+  Zone-pair: ZP-IN-OUT 
+  Service-policy inspect : PM-IN-OUT
+
+    Class-map: Z-LINK-BGP (match-any)  
+      Match: access-group name ACL-LINK-BGP
+      Drop
+        35 packets, 2030 bytes
+
+    Class-map: Y-LOOP-BGP (match-any)  
+      Match: access-group name ACL-LOOP-BGP
+      Inspect
+        Packet inspection statistics [process switch:fast switch]
+        tcp packets: [0:35]
+
+        Session creations since subsystem startup or last reset 1
+        Current session counts (estab/half-open/terminating) [1:0:0]
+        Maxever session counts (estab/half-open/terminating) [1:0:0]
+        Last session created 00:05:44
+        Last statistic reset never
+        Last session creation rate 0
+        Last half-open session total 0
+
+    Class-map: B-LINK-TCP (match-any)  
+      Match: access-group name ACL-LINK-TCP
+      Inspect
+        Session creations since subsystem startup or last reset 0
+        Current session counts (estab/half-open/terminating) [0:0:0]
+        Maxever session counts (estab/half-open/terminating) [0:0:0]
+        Last session created never
+        Last statistic reset never
+        Last session creation rate 0
+        Last half-open session total 0
+
+    Class-map: A-LOOP-TCP (match-any)  
+      Match: access-group name ACL-LOOP-TCP
+      Drop
+        0 packets, 0 bytes
+
+    Class-map: class-default (match-any)  
+      Match: any 
+      Drop
+        0 packets, 0 bytes

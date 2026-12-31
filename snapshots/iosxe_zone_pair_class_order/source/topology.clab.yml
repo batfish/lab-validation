@@ -1,0 +1,35 @@
+# Three Cisco IOS-XE (CSR1000v) routers in a line. fw runs a zone-based
+# firewall: GigabitEthernet2 is in zone INSIDE, GigabitEthernet3 in zone
+# OUTSIDE, and the only zone-pair is INSIDE -> OUTSIDE. Its inspect policy
+# has classes configured in the reverse of their name order, and each BGP
+# connection r1 opens matches two classes with different actions.
+#
+# Topology:
+#   r1 ---[Gi2]---[Gi2]--- fw ---[Gi3]---[Gi2]--- r2
+#   AS 65001    10.0.1.0/24    10.0.2.0/24    AS 65002
+#   Loopback0 1.1.1.1/32                  Loopback0 2.2.2.2/32
+#
+# r1 and r2 configure two eBGP multihop sessions through fw: one on their
+# link addresses (dropped by fw) and one on their Loopback0 addresses
+# (inspected by fw).
+
+name: iosxe-zone-pair-class-order
+
+topology:
+  nodes:
+    r1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r1.cfg
+    fw:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/fw.cfg
+    r2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "fw:eth1"]
+    - endpoints: ["fw:eth2", "r2:eth1"]
