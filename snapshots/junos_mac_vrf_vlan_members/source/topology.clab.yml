@@ -1,0 +1,29 @@
+# Junos MAC-VRF: whether a trunk port's `vlan members <name>` resolves a
+# VLAN defined in the mac-vrf instance that owns the port
+# (batfish/batfish#10871). See README.md.
+#
+#   r1 ge-0/0/0 (unit 900) -- sw1 ge-0/0/0   trunk, `vlan members V900` (by name)
+#   r2 ge-0/0/0 (unit 900) -- sw1 ge-0/0/1   trunk, `vlan members 900` (by number, control)
+#
+# r1 and r2 run eBGP over VLAN 900 through sw1.
+
+name: junos-mac-vrf-vlan-members
+
+topology:
+  nodes:
+    sw1:
+      kind: juniper_vjunosswitch
+      image: vrnetlab/juniper_vjunos-switch:25.4R1.12
+      startup-config: configs/sw1.cfg
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "sw1:eth1"]
+    - endpoints: ["r2:eth1", "sw1:eth2"]
