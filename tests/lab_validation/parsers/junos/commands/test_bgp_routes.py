@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from lab_validation.parsers.junos.commands.bgp_routes import (
     _get_aggregator,
     _get_as_path,
@@ -697,3 +699,66 @@ def test_parse_detail_communities_repeated_community_key() -> None:
         "large:65000:1:2",
         "target:65000:100",
     )
+
+
+def _multipath_entry(flag: str, gateway: str, next_hops: list[str]) -> dict:
+    return {
+        "active-tag": [{} if flag.endswith("Contrib") else {"data": "*"}],
+        "protocol-name": [{"data": "BGP"}],
+        "preference": [{"data": "170"}],
+        "local-preference": [{"data": "100"}],
+        "as-path": [{"data": "AS path: 65001 I"}],
+        "bgp-rt-flag": [{"data": flag}],
+        "gateway": [{"data": gateway}],
+        "nh": [
+            {"to": [{"data": nh}], "via": [{"data": "ge-0/0/0.0"}]} for nh in next_hops
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    "gateways_and_next_hops, expected",
+    [
+        # The contributor's next hop is listed on the active entry too.
+        (
+            [("10.0.0.1", ["10.0.0.1", "10.0.0.3"]), ("10.0.0.3", ["10.0.0.3"])],
+            [["10.0.0.1"], ["10.0.0.3"]],
+        ),
+        # A contributor with the active entry's own gateway takes nothing away.
+        (
+            [("10.0.0.1", ["10.0.0.1", "10.0.0.3"]), ("10.0.0.1", ["10.0.0.1"])],
+            [["10.0.0.1", "10.0.0.3"], ["10.0.0.1"]],
+        ),
+        # Recursive routes: the next hops are not the contributor's gateway.
+        (
+            [
+                ("192.0.2.1", ["10.0.0.1", "10.0.0.3"]),
+                ("192.0.2.2", ["10.0.0.1", "10.0.0.3"]),
+            ],
+            [["10.0.0.1", "10.0.0.3"], ["10.0.0.1", "10.0.0.3"]],
+        ),
+    ],
+)
+def test_parse_detail_multipath_next_hops(
+    gateways_and_next_hops: list[tuple[str, list[str]]],
+    expected: list[list[str]],
+) -> None:
+    (active_gateway, active_nhs), (contrib_gateway, contrib_nhs) = (
+        gateways_and_next_hops
+    )
+    route = {
+        "rt-destination": [{"data": "10.50.61.0"}],
+        "rt-prefix-length": [{"data": "24"}],
+        "rt-entry": [
+            _multipath_entry("Accepted Multipath", active_gateway, active_nhs),
+            _multipath_entry("Accepted MultipathContrib", contrib_gateway, contrib_nhs),
+        ],
+    }
+    table = {"table-name": [{"data": "inet.0"}], "rt": [route]}
+    routes = parse_show_route_protocol_bgp_display_json(
+        json.dumps({"route-information": [{"route-table": [table]}]})
+    )
+    assert [
+        [r.next_hop_ip for r in routes if r.is_active is active]
+        for active in (True, False)
+    ] == expected
