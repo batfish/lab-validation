@@ -1,9 +1,21 @@
 entries:
-  - hostname: p2|p3|p4|i1
+  - hostname: p2|p3|p4|p6|p7|i1
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/10640
-  - hostname: p2|p3|p4|i1
+  - hostname: p2|p3|p4|p6|p7|i1
     test_name: test_bgp_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/10640
+  - hostname: c1|r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10541
+  - hostname: x1
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10885
+  - hostname: x1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10885

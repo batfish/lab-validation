@@ -11,8 +11,8 @@
                     "version": 4,
                     "negotiatedVersion": 4,
                     "updateGroupIndex": -1,
-                    "lastRcvd": 2,
-                    "lastSent": 4,
+                    "lastRcvd": 30,
+                    "lastSent": 35,
                     "holdTime": 180,
                     "keepaliveTime": 60,
                     "configHoldTime": 180,
@@ -20,13 +20,19 @@
                     "minHoldTime": 3,
                     "configMinHoldTime": 3,
                     "sendFailureHoldTime": 0,
-                    "holdTimeLeft": 178,
-                    "keepaliveTimeLeft": 50,
+                    "holdTimeLeft": 150,
+                    "keepaliveTimeLeft": 10,
                     "state": "Established",
-                    "establishedTime": 255,
+                    "establishedTime": 341,
                     "establishedTransitions": 1,
                     "lastState": "OpenConfirm",
-                    "lastEvent": "Established",
+                    "lastEvent": "RecvUpdate",
+                    "lastSocketOutErrorMsg": "Connect (Connection refused)",
+                    "lastSocketOutErrorTimeInfo": {
+                        "time": 344,
+                        "firstTime": 349,
+                        "repeats": 1
+                    },
                     "enRRefreshstalePathRemoval": false,
                     "outboundEnRRefreshEnabled": true,
                     "neighborCapabilities": {
@@ -90,9 +96,9 @@
                         "incoming": {
                             "ipv4Unicast": {
                                 "status": "received",
-                                "eorReceivedTime": 1797840466.071866,
+                                "eorReceivedTime": 1798130692.227613,
                                 "stalePathsDeleted": 0,
-                                "pathsReceivedBeforeEor": 6
+                                "pathsReceivedBeforeEor": 10
                             }
                         }
                     },
@@ -114,7 +120,7 @@
                         "opens": 1,
                         "notifications": 0,
                         "updates": 3,
-                        "keepalives": 7,
+                        "keepalives": 8,
                         "rtRefreshes": 0,
                         "beginOfRtRefreshes": 0,
                         "endOfRtRefreshes": 0
@@ -122,17 +128,17 @@
                     "inMessageStats": {
                         "opens": 1,
                         "notifications": 0,
-                        "updates": 9,
+                        "updates": 12,
                         "keepalives": 7,
                         "rtRefreshes": 0,
                         "beginOfRtRefreshes": 0,
                         "endOfRtRefreshes": 0
                     },
-                    "sentMessages": 11,
-                    "receivedMessages": 17,
+                    "sentMessages": 12,
+                    "receivedMessages": 20,
                     "prefixesSent": 3,
-                    "prefixesReceived": 8,
-                    "v4BestPaths": 8,
+                    "prefixesReceived": 11,
+                    "v4BestPaths": 11,
                     "v4BestEcmpPaths": 0,
                     "v6PrefixesSent": 0,
                     "v6PrefixesReceived": 0,
@@ -202,8 +208,8 @@
                     "ttl": 1,
                     "maxTtlHops": 255,
                     "updateSource": "10.0.1.1",
-                    "localPort": 33303,
-                    "remotePort": 179,
+                    "localPort": 179,
+                    "remotePort": 38817,
                     "prependOwnDisabled": false,
                     "peerTcpInfo": {
                         "state": "ESTABLISHED",
@@ -211,10 +217,10 @@
                         "sendWindowScale": 0,
                         "rcvWindowScale": 0,
                         "retransTimeout": 203000,
-                        "delayedAckTimeout": 45000,
+                        "delayedAckTimeout": 40000,
                         "maxSegmentSize": 1448,
-                        "sndRtt": 2346,
-                        "sndRttVariance": 4514,
+                        "sndRtt": 2908,
+                        "sndRttVariance": 5460,
                         "slowStartThreshold": 2147483647,
                         "congestionWindow": 10,
                         "rcvRtt": 0,
