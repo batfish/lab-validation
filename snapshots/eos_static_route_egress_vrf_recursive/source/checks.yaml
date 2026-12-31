@@ -1,0 +1,47 @@
+# Preconditions: the links are up, sw has resolved its inter-VRF route in
+# VRF A through VRF B's static route to 192.168.0.1, and the host (r's VRF H)
+# reaches 10.9.0.1 through it.
+checks:
+  - type: interface_up
+    node: sw
+    interface: Ethernet1
+    description: "sw Ethernet1 (vrf A) up"
+  - type: interface_up
+    node: sw
+    interface: Ethernet2
+    description: "sw Ethernet2 (vrf B) up"
+  - type: interface_up
+    node: sw
+    interface: Ethernet3
+    description: "sw Ethernet3 (vrf A) up"
+  - type: route_next_hops
+    node: sw
+    table: B
+    prefix: 192.168.0.1/32
+    next_hops: ["10.0.2.2"]
+    description: "vrf B reaches the egress next hop 192.168.0.1 via 10.0.2.2"
+  - type: route_next_hops
+    node: sw
+    table: A
+    prefix: 10.9.0.0/24
+    next_hops: ["10.0.2.2"]
+    description: "inter-VRF route in vrf A, 192.168.0.1 resolved in vrf B to 10.0.2.2"
+  - type: route_next_hops
+    node: r
+    table: H
+    prefix: 0.0.0.0/0
+    next_hops: ["10.0.1.1"]
+    description: "the host's default route via sw"
+  - type: command_output
+    node: r
+    command: ping vrf H 10.9.0.1 source 10.0.1.10 repeat 5
+    matches:
+      - "5 packets transmitted, 5 received"
+    description: "the host reaches 10.9.0.1 through sw's inter-VRF route"
+
+# What the host's traffic does, kept on record for show/connectivity.yaml.
+collect:
+  - node: r
+    command: ping vrf H 10.9.0.1 source 10.0.1.10 repeat 5
+  - node: r
+    command: traceroute vrf H 10.9.0.1 source 10.0.1.10
