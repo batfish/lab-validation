@@ -1,0 +1,30 @@
+# Arista cEOS lab: a static route in one VRF whose next hop is resolved in
+# another VRF (`egress-vrf`), where that next hop is not on a connected subnet
+# of the egress VRF but is reached by a static route there.
+# Reference: batfish/batfish#10763.
+#
+#   sw                                   r
+#     Et1 10.0.1.1/24 (vrf A)  ------  Et1 10.0.1.10/24 (vrf H, the host)
+#     Et2 10.0.2.1/24 (vrf B)  ------  Et2 10.0.2.2/24  (default vrf)
+#     Et3 10.0.3.1/24 (vrf A)  ------  Et3 10.0.3.254/24 (default vrf)
+#
+# sw: ip route vrf B 192.168.0.1/32 10.0.2.2
+#     ip route vrf A 10.9.0.0/24 egress-vrf B 192.168.0.1
+
+name: eos-static-route-egress-vrf-recursive
+
+topology:
+  nodes:
+    sw:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/sw.cfg
+    r:
+      kind: arista_ceos
+      image: ceos:4.36.0.1F
+      startup-config: configs/r.cfg
+
+  links:
+    - endpoints: ["sw:eth1", "r:eth1"]
+    - endpoints: ["sw:eth2", "r:eth2"]
+    - endpoints: ["sw:eth3", "r:eth3"]
