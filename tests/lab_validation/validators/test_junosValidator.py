@@ -2488,6 +2488,17 @@ def test_compare_interfaces_no_inet_mtu_not_compared() -> None:
     assert JunosValidator._compare_interfaces(real_iface, bf_iface) == {}
 
 
+def test_compare_interfaces_irb_inet_mtu_mismatch() -> None:
+    # An irb unit's inet MTU is compared as any other unit's
+    # (batfish/batfish#10798).
+    real_iface, bf_iface = _mtu_ifaces(1514, 1500)
+    real_iface = attr.evolve(real_iface, name="irb.200")
+    bf_iface = attr.evolve(bf_iface, name="irb.200")
+    assert JunosValidator._compare_interfaces(real_iface, bf_iface) == {
+        "mtu": "Batfish: 1500, JUNOS: inet MTU 1514"
+    }
+
+
 def _main_rib_validator(tmp_path: Path, table: str, rts: list) -> JunosValidator:
     output = {
         "route-information": [
