@@ -1,23 +1,12 @@
 entries:
-  # batfish/batfish#10685: Batfish parses `security nat proxy-arp` but does
-  # not use it. srx answers ARP for 198.51.100.11, so edge's ping to it
-  # reaches srx, which translates it to 10.20.0.11 and denies it by policy
-  # deny-web-02: the device records a failure. Batfish has no owner for
-  # 198.51.100.11, so its trace from edge ends delivered to the subnet on
-  # edge, and the return trace is accepted: success.
-  - test_name: test_connectivity_matrix
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10685
-    failures:
-      - "198.51.100.1 -> 198.51.100.11 (icmp), round_trip: device failure"
-  # batfish/batfish#10685: for each `security nat proxy-arp` address, srx
-  # installs a /32 static route of type Receive (198.51.100.10/32 and
+  # batfish/lab-validation#786: for each `security nat proxy-arp` address,
+  # srx installs a /32 static route of type Receive (198.51.100.10/32 and
   # 198.51.100.11/32; none for 198.51.100.12, which has static NAT and no
-  # proxy ARP). Batfish, which drops the proxy ARP addresses, has neither.
+  # proxy ARP). Batfish has neither.
   - hostname: srx
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10685
+      reason: Batfish lacks the /32 Receive routes of proxy ARP addresses, https://github.com/batfish/lab-validation/issues/786
     failures:
       - "Device only: JunosMainRibRoute(network='198.51.100.10/32', vrf='default', protocol='Static'"
       - "Device only: JunosMainRibRoute(network='198.51.100.11/32', vrf='default', protocol='Static'"
