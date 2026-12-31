@@ -1,0 +1,26 @@
+# Router interface with no port and no loopback (batfish/batfish#10920): one
+# Nokia SR-SIM (SR OS) router.
+#
+# r1 has three router "Base" interfaces:
+#   system:  1.1.1.1/32
+#   lo:      10.0.4.1/32, `loopback` (the control: a loopback that is up)
+#   no-port: 10.0.3.0/31, with neither `port` nor `loopback`
+# SR OS keeps "no-port" operationally down and installs no route for
+# 10.0.3.0/31. No ports are used, so the lab has no links.
+#
+# REQUIRES A LICENSE: SR-SIM will not boot without a valid Nokia license
+# mounted at /nokia/license/license.txt (the `license:` key below).
+
+name: srsim-interface-no-port
+
+topology:
+  kinds:
+    nokia_srsim:
+      image: localhost/nokia/srsim:26.3.R1
+      license: /home/ubuntu/srsim-license.txt
+
+  nodes:
+    r1:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r1.cfg

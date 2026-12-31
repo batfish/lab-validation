@@ -1,0 +1,37 @@
+# Preconditions for the router interface with no binding lab
+# (batfish/batfish#10920).
+#
+# r1's interface "no-port" has an IPv4 address and neither `port` nor
+# `loopback`. These checks show that r1 has its startup config and that its
+# loopback interface "lo" is up with a local route, and that "no-port" is
+# operationally down with no route for its subnet.
+
+checks:
+  - type: command_output
+    node: r1
+    command: show router interface "lo"
+    matches:
+      - '^lo +Up +Up/\w+ +Network +loopback'
+    description: r1 interface "lo" (loopback) is operationally up
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 10.0.4.1/32
+    description: r1 has the local route of its loopback interface
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 1.1.1.1/32
+    description: r1 has the local route of its system interface
+  - type: command_output
+    node: r1
+    command: show router interface "no-port"
+    matches:
+      - "^no-port +Up +Down/Down +Network +n/a"
+      - '10\.0\.3\.0/31'
+    description: r1 interface "no-port" is admin up, operationally down, and bound to nothing
+  - type: route_absent
+    node: r1
+    table: Base
+    prefix: 10.0.3.0/31
+    description: r1 has no route for the subnet of its interface with no binding
