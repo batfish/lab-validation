@@ -1,0 +1,19 @@
+# Expected failures for the FortiOS negated policy fields lab.
+#
+# Each of policies 1 to 3 negates one field (srcaddr-negate, dstaddr-negate,
+# service-negate), so the FortiGate matches it only for packets outside the
+# negated object. Batfish does not parse the *-negate lines and models each
+# policy with the field not negated, so it gives every packet of
+# filter_matches.json the opposite verdict.
+entries:
+  - hostname: fgt
+    test_name: test_filter_matches
+    skip:
+      reason: "Batfish ignores srcaddr-negate, dstaddr-negate and service-negate on FortiOS firewall policies, so a negated policy gets the opposite verdict. https://github.com/batfish/batfish/issues/10569"
+    failures:
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.10', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '443'}: device PERMIT, Batfish DENY"
+      - "{'srcIps': '192.0.2.200', 'dstIps': '198.51.100.10', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '443'}: device DENY, Batfish PERMIT"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.10', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '8080'}: device DENY, Batfish PERMIT"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.20', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '8080'}: device PERMIT, Batfish DENY"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.30', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '22'}: device DENY, Batfish PERMIT"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.30', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '23'}: device PERMIT, Batfish DENY"

@@ -1,0 +1,34 @@
+{
+  "fgt": [
+    {
+      "filter": "zone~port2~to~zone~port3",
+      "headers": {"srcIps": "192.0.2.10", "dstIps": "198.51.100.10", "ipProtocols": ["tcp"], "srcPorts": "9", "dstPorts": "443"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "zone~port2~to~zone~port3",
+      "headers": {"srcIps": "192.0.2.200", "dstIps": "198.51.100.10", "ipProtocols": ["tcp"], "srcPorts": "9", "dstPorts": "443"},
+      "action": "DENY"
+    },
+    {
+      "filter": "zone~port2~to~zone~port3",
+      "headers": {"srcIps": "192.0.2.10", "dstIps": "198.51.100.10", "ipProtocols": ["tcp"], "srcPorts": "9", "dstPorts": "8080"},
+      "action": "DENY"
+    },
+    {
+      "filter": "zone~port2~to~zone~port3",
+      "headers": {"srcIps": "192.0.2.10", "dstIps": "198.51.100.20", "ipProtocols": ["tcp"], "srcPorts": "9", "dstPorts": "8080"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "zone~port2~to~zone~port3",
+      "headers": {"srcIps": "192.0.2.10", "dstIps": "198.51.100.30", "ipProtocols": ["tcp"], "srcPorts": "9", "dstPorts": "22"},
+      "action": "DENY"
+    },
+    {
+      "filter": "zone~port2~to~zone~port3",
+      "headers": {"srcIps": "192.0.2.10", "dstIps": "198.51.100.30", "ipProtocols": ["tcp"], "srcPorts": "9", "dstPorts": "23"},
+      "action": "PERMIT"
+    }
+  ]
+}
