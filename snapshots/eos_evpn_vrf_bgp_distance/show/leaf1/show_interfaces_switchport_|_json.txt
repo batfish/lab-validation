@@ -1,0 +1,45 @@
+{
+    "defaults": {
+        "mode": "access",
+        "phoneCos": 5,
+        "phoneTrunkUntagged": false
+    },
+    "switchports": {
+        "Vxlan1": {
+            "enabled": true,
+            "switchportInfo": {
+                "mode": "trunk",
+                "phoneTrunk": false,
+                "macLearning": true,
+                "tpid": "0x8100",
+                "tpidStatus": true,
+                "priorityTaggedTxStatus": false,
+                "dot1qVlanTagRequired": false,
+                "dot1qVlanTagRequiredStatus": false,
+                "dot1qVlanTagDisallowed": false,
+                "isolated": false,
+                "accessVlanId": 1,
+                "accessVlanName": "default",
+                "trunkingNativeVlanId": 1,
+                "trunkingNativeVlanName": "default",
+                "trunkAllowedVlans": "11",
+                "taggedEgressOnlyVlans": "",
+                "untaggedEgressOnlyVlans": "",
+                "dynamicAllowedVlans": {},
+                "dynamicBlockedVlans": {},
+                "staticTrunkGroups": [
+                    "dynvtep",
+                    "evpn",
+                    "mlagsync",
+                    "vccbfd"
+                ],
+                "dynamicTrunkGroups": [],
+                "sourceportFilterMode": "enabled",
+                "vlanForwardingMode": "allowedVlansOnly",
+                "phoneVlan": 0,
+                "phoneTrunkUntagged": false,
+                "mbvaEnabled": false
+            }
+        }
+    }
+}
