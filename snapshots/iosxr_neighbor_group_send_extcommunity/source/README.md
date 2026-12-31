@@ -53,9 +53,7 @@ soft clear outbound to 10.1.1.1.
 
 FRR prints a path's communities only in
 `show bgp vrf all ipv4 unicast detail json`; the BGP RIB comparison
-compares them on FRR nodes when that file was collected. In Batfish, the
-path frr-a receives has no communities, and `test_bgp_rib_routes` fails on
-frr-a for batfish/batfish#10889. frr-b matches the device.
+compares them on FRR nodes when that file was collected.
 
 `checks.yaml` checks the four session ends and that 192.0.2.0/24 reached
 both FRR nodes. Which communities it carries there is the behavior the lab
