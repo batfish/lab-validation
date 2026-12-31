@@ -16,7 +16,6 @@ from lab_tests.bf_getters import (
     get_batfish_igp_adjacencies,
     get_batfish_ipsec_sessions,
     get_batfish_isis_interface_timers,
-    get_batfish_prefix_lists,
     get_batfish_unused_structures,
 )
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
@@ -227,42 +226,3 @@ def test_get_batfish_igp_adjacencies() -> None:
         )
         for protocol in ("OSPF", "EIGRP")
     ]
-
-
-class TestGetBatfishPrefixLists(unittest.TestCase):
-    def test_host_and_ipv6_lines(self) -> None:
-        frame = pd.DataFrame(
-            [
-                {
-                    "Node": "r1",
-                    "Structure_Type": "Route_Filter_List",
-                    "Structure_Name": "MIXED",
-                    "Structure_Definition": {
-                        "lines": [
-                            {"ipWildcard": "192.0.2.0/24", "lengthRange": "24-24"},
-                            {"ipWildcard": "192.0.2.1", "lengthRange": "32-32"},
-                            {"ipWildcard": "2001:db8:1::/48"},
-                        ]
-                    },
-                },
-                {
-                    "Node": "r1",
-                    "Structure_Type": "Route_Filter_List",
-                    "Structure_Name": "EMPTY",
-                    "Structure_Definition": {"name": "EMPTY"},
-                },
-                {
-                    "Node": "r2",
-                    "Structure_Type": "Route_Filter_List",
-                    "Structure_Name": "OTHER",
-                    "Structure_Definition": {"lines": []},
-                },
-            ]
-        )
-        self.assertEqual(
-            get_batfish_prefix_lists(frame, "r1"),
-            {
-                "MIXED": frozenset({"192.0.2.0/24", "192.0.2.1/32", "2001:db8:1::/48"}),
-                "EMPTY": frozenset(),
-            },
-        )

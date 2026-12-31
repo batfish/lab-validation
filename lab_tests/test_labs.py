@@ -27,7 +27,6 @@ from lab_tests.bf_getters import (
     get_batfish_ipsec_sessions,
     get_batfish_isis_interface_timers,
     get_batfish_main_rib_routes,
-    get_batfish_prefix_lists,
     get_batfish_undefined_references,
     get_batfish_unused_structures,
     get_batfish_vxlan_vnis,
@@ -687,38 +686,6 @@ def test_unused_structures(
     result = validator.validate_unused_structures(structs)
     if result is None:
         pytest.skip(f"No device data on structures in use for {hostname}")
-        return
-    check_failures(result)
-
-
-@pytest.fixture(scope="module")
-def route_filter_lists(bf: Session, snapshot: str) -> pd.DataFrame:
-    """Batfish's route filter lists of every node."""
-    frame: pd.DataFrame = (
-        bf.q.namedStructures(structureTypes="Route_Filter_List")
-        .answer(snapshot=snapshot)
-        .frame()
-    )
-    return frame
-
-
-def test_prefix_lists(
-    hostname: str,
-    vendor: Vendor,
-    route_filter_lists: pd.DataFrame,
-    validators: dict[str, VendorValidator | None],
-) -> None:
-    """Each prefix-list the device reports holds, in Batfish, the prefixes
-    the device says it holds, IPv4 and IPv6."""
-    validator = validators[hostname]
-    if validator is None:
-        pytest.skip(f"Vendor {vendor} has no validator")
-        return
-
-    lists = get_batfish_prefix_lists(route_filter_lists, hostname.lower())
-    result = validator.validate_prefix_lists(lists)
-    if result is None:
-        pytest.skip(f"No device data on prefix-lists for {hostname}")
         return
     check_failures(result)
 

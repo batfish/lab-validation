@@ -32,9 +32,6 @@ from lab_validation.parsers.junos.commands.isis import (
     JunosIsisInterfaceLevel,
     parse_show_isis_interface_detail_json,
 )
-from lab_validation.parsers.junos.commands.prefix_lists import (
-    parse_show_configuration_policy_options_inheritance,
-)
 from lab_validation.parsers.junos.commands.routes import (
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
@@ -95,11 +92,6 @@ class JunosValidator(VendorValidator):
     )
     SHOW_ISIS_INTERFACE_FILENAME = "show_isis_interface_detail_|_display_json.txt"
     SHOW_INTERFACES_FILTERS_FILENAME = "show_interfaces_filters_|_display_json.txt"
-    # Not in the Junos profile: a lab collects it with a checks.yaml
-    # `collect` entry.
-    SHOW_POLICY_OPTIONS_INHERITANCE_FILENAME = (
-        "show_configuration_policy-options_|_display_inheritance.txt"
-    )
 
     def __init__(self, device_path: PathLike) -> None:
         self.device_path: PathLike = device_path
@@ -317,46 +309,6 @@ class JunosValidator(VendorValidator):
                     f"Junos: applied to {f.interface} family {f.family} "
                     f"({f.direction})"
                 )
-        return failures
-
-    def validate_prefix_lists(
-        self, batfish_lists: Mapping[str, frozenset[str]]
-    ) -> dict[Any, Any] | None:
-        """Fails each prefix-list whose prefixes, as the device's
-        `show configuration policy-options | display inheritance` gives them
-        (apply-path expansions included), are not those of Batfish's
-        structures of the same name."""
-        config_path = path.join(
-            self.device_path, JunosValidator.SHOW_POLICY_OPTIONS_INHERITANCE_FILENAME
-        )
-        if not path.isfile(config_path):
-            return None
-        with open(config_path) as fp:
-            real = parse_show_configuration_policy_options_inheritance(fp.read())
-        if not real:
-            return None
-        return JunosValidator._compare_prefix_lists(real, batfish_lists)
-
-    @staticmethod
-    def _compare_prefix_lists(
-        real: Mapping[str, frozenset[str]],
-        batfish_lists: Mapping[str, frozenset[str]],
-    ) -> dict[str, dict[str, list[str]]]:
-        failures: dict[str, dict[str, list[str]]] = {}
-        for name, prefixes in sorted(real.items()):
-            if name not in batfish_lists:
-                failures[name] = {
-                    "Junos": sorted(prefixes),
-                    "Batfish": ["<no Route_Filter_List>"],
-                }
-                continue
-            theirs = batfish_lists[name]
-            diff = {
-                "only on Junos": sorted(prefixes - theirs),
-                "only in Batfish": sorted(theirs - prefixes),
-            }
-            if prefixes != theirs:
-                failures[name] = {side: p for side, p in diff.items() if p}
         return failures
 
     def validate_isis_interface_timers(
