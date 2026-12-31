@@ -35,10 +35,3 @@ same configuration without `admin-state disable`. No routing protocol runs.
 
 The collected files are with `disable`, and `checks.yaml` checks that state
 before collection; it does not toggle `admin-state`.
-
-## What Batfish does
-
-Batfish does not read the `admin-state` of a router interface: it has r1's
-`down` active and installs a connected route for 10.0.2.0/31. The two tests
-that show it, `test_interface_properties` and `test_main_rib_routes` on r1, are
-expected failures in `../validation/sickbay.yaml`, citing batfish/batfish#10898.
