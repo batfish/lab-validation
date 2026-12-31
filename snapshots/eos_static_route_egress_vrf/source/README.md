@@ -36,15 +36,12 @@ Ethernet2 is down and comes back when it is up again.
 
 ## What Batfish does
 
-Batfish reports `ip route vrf A 10.9.0.0/24 egress-vrf B 10.0.2.2` as
-unrecognized syntax and drops the route, so vrf A has only its default route
-for 10.9.0.0/24. `test_main_rib_routes` for `sw` is an expected failure for
-batfish/batfish#10681. The control route in vrf B matches the device.
+Batfish installs `10.9.0.0/24` in vrf A with a next hop in vrf B, which
+`test_main_rib_routes` compares with the `egressVrf` of the device's via. It
+does not compare the next-hop IP of the `egress-vrf` route.
 
-The test checks that the route is present, not the VRF its next hop is
-resolved in: the EOS parser drops `egressVrf`, and the next hop of a static
-route is not compared. A Batfish route in vrf A that resolves 10.0.2.2 in vrf A,
-and so leaves by the default route out of Ethernet3, also passes.
+For the other static routes, the test resolves Batfish's next-hop IP through
+the device's routes of the same VRF and expects the via the device shows.
 
 All the routes the lab needs are covered by `checks.yaml`. There is no
 routing protocol, and no session is down by design.

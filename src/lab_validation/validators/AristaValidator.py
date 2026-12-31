@@ -1,3 +1,5 @@
+import functools
+import ipaddress
 import math
 import re
 from collections.abc import Sequence
@@ -275,7 +277,10 @@ class AristaValidator(VendorValidator):
         matched_routes = match_pairs(
             validate_routes,
             batfish_routes,
-            AristaValidator._diff_routes_cost,
+            # Next hops resolve through all routes, including those not compared.
+            functools.partial(
+                AristaValidator._diff_routes_cost, device_routes=arista_routes
+            ),
         )
 
         return matched_pairs_to_failures(matched_routes)
@@ -284,6 +289,7 @@ class AristaValidator(VendorValidator):
     def _diff_routes_cost(
         arista_route: AristaIpRoute,
         batfish_route: MainRibRoute,
+        device_routes: Sequence[AristaIpRoute] = (),
     ) -> CostResult:
         if arista_route.network != batfish_route.network:
             return [("network", math.inf)]
@@ -297,7 +303,7 @@ class AristaValidator(VendorValidator):
             arista_protocol, batfish_route.protocol
         )
         cost += AristaValidator.compute_next_hop_cost(
-            arista_route, batfish_route.next_hop
+            arista_route, batfish_route.next_hop, device_routes
         )
 
         # EOS reports directly-connected OSPF neighbor routes (e.g., on unnumbered p2p links)
@@ -362,7 +368,9 @@ class AristaValidator(VendorValidator):
 
     @staticmethod
     def compute_next_hop_cost(
-        arista_route: AristaIpRoute, next_hop: NextHop
+        arista_route: AristaIpRoute,
+        next_hop: NextHop,
+        device_routes: Sequence[AristaIpRoute] = (),
     ) -> CostResult:
         """Computes the cost related to next hops."""
         if isinstance(next_hop, NextHopVtep):
@@ -387,8 +395,12 @@ class AristaValidator(VendorValidator):
 
         if isinstance(next_hop, NextHopIp):
             if arista_route.protocol == "static":
-                # For IP-only static routes, Arista's nhip is fully resolved. Batfish does not.
-                return []
+                # EOS prints the resolved next hop, Batfish the configured one.
+                if AristaValidator._resolves_to(
+                    arista_route, next_hop.ip, device_routes
+                ):
+                    return []
+                return [("nhip", 1.0)]
             if arista_route.next_hop_ip == next_hop.ip:
                 return []
             return [("nhip", 1.0)]
@@ -416,6 +428,36 @@ class AristaValidator(VendorValidator):
             return []
 
         raise ValueError("Unsupported next hop " + repr(next_hop))
+
+    @staticmethod
+    def _resolves_to(
+        static_route: AristaIpRoute,
+        next_hop_ip: str,
+        device_routes: Sequence[AristaIpRoute],
+    ) -> bool:
+        """Whether the device resolves next_hop_ip to this via of static_route.
+
+        The longest match is taken among the device's other prefixes in the
+        same VRF.
+        """
+        ip = ipaddress.ip_address(next_hop_ip)
+        covering = [
+            (ipaddress.ip_network(r.network).prefixlen, r)
+            for r in device_routes
+            if r.vrf == static_route.vrf
+            and r.network != static_route.network
+            and ip in ipaddress.ip_network(r.network)
+        ]
+        if not covering:
+            return False
+        longest = max(length for length, _ in covering)
+        return any(
+            static_route.next_hop_int == r.next_hop_int
+            and static_route.next_hop_ip
+            == (next_hop_ip if r.protocol == "connected" else r.next_hop_ip)
+            for length, r in covering
+            if length == longest
+        )
 
     def _first_file(self, json_filename: str, txt_filename: str) -> Path:
         """Returns the path of the first file that exists."""

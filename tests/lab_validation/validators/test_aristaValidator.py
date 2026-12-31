@@ -27,6 +27,7 @@ from lab_validation.validators.batfish_models.routes import (
     MainRibRoute,
 )
 from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
+from lab_validation.validators.utils.validation_utils import CostResult
 
 
 def _up_interface(name: str) -> InterfaceProperties:
@@ -243,35 +244,128 @@ def test_compute_next_hop_cost() -> None:
         arista_route, NextHopIp(ip="1.1.1.1")
     ) == [("nhip", 1.0)]
 
-    # next hop IP for static routes
-    assert (
-        AristaValidator.compute_next_hop_cost(
-            attr.evolve(arista_route, protocol="static"),
-            NextHopIp(ip="1.1.1.1"),
-        )
-        == []
-    )
-
     # nhint mismatch
     assert AristaValidator.compute_next_hop_cost(
         attr.evolve(arista_route, next_hop_int="Ethernet2"),
         NextHopInterface(interface="Ethernet1", ip="1.1.1.3"),
     ) == [("nhint", 5.0)]
 
-    # nhint missing from Batfish (static nhint route should have it)
-    assert (
-        AristaValidator.compute_next_hop_cost(
-            attr.evolve(arista_route, next_hop_int="Ethernet2", protocol="static"),
-            NextHopIp(ip="1.1.1.3"),
-        )
-        == []
-    )
-
     # nhint missing from Arista
     assert AristaValidator.compute_next_hop_cost(
         attr.evolve(arista_route, next_hop_int=None),
         NextHopInterface(interface="Ethernet1"),
     ) == [("asymmetric nhint", 5.0)]
+
+
+def _route(
+    network: str,
+    protocol: str,
+    next_hop_int: str,
+    next_hop_ip: str | None = None,
+    vrf: str = "vrf",
+) -> AristaIpRoute:
+    return AristaIpRoute(
+        vrf=vrf,
+        network=network,
+        protocol=protocol,
+        next_hop_int=next_hop_int,
+        next_hop_ip=next_hop_ip,
+        preference=None,
+        metric=None,
+        vni=None,
+        vtep_ip=None,
+    )
+
+
+def _static_next_hop_cost(
+    static_route: AristaIpRoute,
+    batfish_ip: str,
+    others: list[AristaIpRoute],
+) -> CostResult:
+    return AristaValidator.compute_next_hop_cost(
+        static_route, NextHopIp(ip=batfish_ip), [static_route, *others]
+    )
+
+
+def test_compute_next_hop_cost_static_connected() -> None:
+    static = _route("0.0.0.0/0", "static", "Ethernet3", "10.0.3.254")
+    others = [
+        _route("10.0.1.0/24", "connected", "Ethernet1"),
+        _route("10.0.3.0/24", "connected", "Ethernet3"),
+        # Another VRF's routes do not resolve the next hop.
+        _route("10.0.1.77/32", "connected", "Ethernet3", vrf="other"),
+    ]
+
+    assert _static_next_hop_cost(static, "10.0.3.254", others) == []
+    # In another interface's subnet.
+    assert _static_next_hop_cost(static, "10.0.1.77", others) == [("nhip", 1.0)]
+    # In the same subnet, but not the device's next hop.
+    assert _static_next_hop_cost(static, "10.0.3.253", others) == [("nhip", 1.0)]
+
+
+def test_compute_next_hop_cost_static_recursive() -> None:
+    static = _route("172.17.211.0/24", "static", "Ethernet1", "10.10.30.1")
+    others = [
+        _route("10.10.0.0/16", "eBGP", "Ethernet2", "10.10.20.1"),
+        _route("10.10.10.0/24", "eBGP", "Ethernet1", "10.10.30.1"),
+        _route("10.10.10.0/24", "eBGP", "Ethernet3", "10.10.40.1"),
+        _route("10.10.30.0/24", "connected", "Ethernet1"),
+    ]
+
+    # Longest match, either via of it.
+    assert _static_next_hop_cost(static, "10.10.10.6", others) == []
+    assert (
+        _static_next_hop_cost(
+            attr.evolve(static, next_hop_int="Ethernet3", next_hop_ip="10.10.40.1"),
+            "10.10.10.6",
+            others,
+        )
+        == []
+    )
+    # Resolves through the /16, which has other vias.
+    assert _static_next_hop_cost(static, "10.10.11.6", others) == [("nhip", 1.0)]
+    # A via with the right IP on the wrong interface.
+    assert _static_next_hop_cost(
+        attr.evolve(static, next_hop_int="Ethernet3"), "10.10.10.6", others
+    ) == [("nhip", 1.0)]
+
+
+def test_compute_next_hop_cost_static_unresolved() -> None:
+    static = _route("0.0.0.0/0", "static", "Ethernet3", "10.0.3.254")
+    others = [_route("10.0.3.0/24", "connected", "Ethernet3")]
+
+    # The static route's own prefix does not resolve its next hop.
+    assert _static_next_hop_cost(static, "203.0.113.9", others) == [("nhip", 1.0)]
+
+
+def test_validate_main_rib_routes_static_next_hop() -> None:
+    device_routes = [
+        _route("10.0.3.0/24", "connected", "Ethernet3"),
+        _route("0.0.0.0/0", "static", "Ethernet3", "10.0.3.254"),
+    ]
+
+    def failures(batfish_ip: str) -> dict:
+        batfish_routes = [
+            MainRibRoute(
+                network=network,
+                protocol=protocol,
+                next_hop=next_hop,
+                admin=admin,
+                metric=0,
+                tag=0,
+                vrf="vrf",
+            )
+            for network, protocol, next_hop, admin in [
+                ("10.0.3.0/24", "connected", NextHopInterface("Ethernet3"), 0),
+                ("0.0.0.0/0", "static", NextHopIp(ip=batfish_ip), 1),
+            ]
+        ]
+        return AristaValidator("unused")._validate_main_rib_routes(
+            device_routes, batfish_routes
+        )
+
+    assert failures("10.0.3.254") == {}
+    assert failures("203.0.113.9") != {}
 
 
 def test_compute_next_hop_cost_vtep() -> None:
