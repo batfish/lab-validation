@@ -1,0 +1,104 @@
+checks:
+  # Underlay and EVPN sessions
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.0.0.1
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.255.0.2
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.0.0.0
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.255.0.1
+  # VTEP reachability
+  - type: route_exists
+    node: leaf1
+    table: default
+    prefix: 10.254.0.2/32
+  - type: route_exists
+    node: leaf2
+    table: default
+    prefix: 10.254.0.1/32
+  # Each Type-5 route from leaf1 in the leaf2 VRFs that import one of the
+  # route targets it arrives with (see README.md)
+  - type: route_exists
+    node: leaf2
+    table: RT1
+    prefix: 10.1.0.3/32
+  - type: route_exists
+    node: leaf2
+    table: RT1
+    prefix: 10.1.0.5/32
+  - type: route_exists
+    node: leaf2
+    table: RT2
+    prefix: 10.1.0.3/32
+  - type: route_exists
+    node: leaf2
+    table: RT2
+    prefix: 10.1.0.4/32
+  - type: route_exists
+    node: leaf2
+    table: RT2
+    prefix: 10.1.0.5/32
+  - type: route_exists
+    node: leaf2
+    table: RT20
+    prefix: 10.1.0.1/32
+  - type: route_exists
+    node: leaf2
+    table: RT20
+    prefix: 10.1.0.2/32
+  - type: route_exists
+    node: leaf2
+    table: RT20
+    prefix: 10.1.0.3/32
+  - type: route_exists
+    node: leaf2
+    table: RT30
+    prefix: 10.1.0.2/32
+  # Routes that must not be in a VRF: they arrive without its route target
+  - type: route_absent
+    node: leaf2
+    table: RT1
+    prefix: 10.1.0.1/32
+  - type: route_absent
+    node: leaf2
+    table: RT1
+    prefix: 10.1.0.2/32
+  - type: route_absent
+    node: leaf2
+    table: RT1
+    prefix: 10.1.0.4/32
+  - type: route_absent
+    node: leaf2
+    table: RT2
+    prefix: 10.1.0.1/32
+  - type: route_absent
+    node: leaf2
+    table: RT2
+    prefix: 10.1.0.2/32
+  - type: route_absent
+    node: leaf2
+    table: RT20
+    prefix: 10.1.0.4/32
+  - type: route_absent
+    node: leaf2
+    table: RT20
+    prefix: 10.1.0.5/32
+  - type: route_absent
+    node: leaf2
+    table: RT30
+    prefix: 10.1.0.1/32
+  - type: route_absent
+    node: leaf2
+    table: RT30
+    prefix: 10.1.0.3/32
+
+collect:
+  - node: leaf1
+    command: show bgp evpn route-type ip-prefix ipv4 detail
+  - node: leaf2
+    command: show bgp evpn route-type ip-prefix ipv4 detail

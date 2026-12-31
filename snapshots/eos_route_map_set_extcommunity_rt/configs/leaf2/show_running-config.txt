@@ -1,0 +1,121 @@
+! Command: show running-config
+! device: leaf2 (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$h9oEXnG6sV48iKPD$ZSps4h4vqYZJduk.AFeEBr8CWKtzqhp9wM3XXS5tl1VTRTEHz8QjuVb1Rb.LZ1i0WGLJMTQhr2sJ4NOdY8TrN/
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname leaf2
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+vrf instance RT1
+!
+vrf instance RT2
+!
+vrf instance RT20
+!
+vrf instance RT30
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address 10.0.0.1/31
+!
+interface Loopback0
+   ip address 10.255.0.2/32
+!
+interface Loopback1
+   ip address 10.254.0.2/32
+!
+interface Loopback21
+   vrf RT1
+   ip address 10.2.0.1/32
+!
+interface Loopback22
+   vrf RT2
+   ip address 10.2.0.2/32
+!
+interface Loopback220
+   vrf RT20
+   ip address 10.2.0.20/32
+!
+interface Loopback230
+   vrf RT30
+   ip address 10.2.0.30/32
+!
+interface Management0
+   ip address 172.20.20.3/24
+   ipv6 address 3fff:172:20:20::3/64
+!
+interface Vxlan1
+   vxlan source-interface Loopback1
+   vxlan udp-port 4789
+   vxlan vrf RT1 vni 20001
+   vxlan vrf RT2 vni 20002
+   vxlan vrf RT20 vni 20020
+   vxlan vrf RT30 vni 20030
+!
+ip routing
+ip routing vrf RT1
+ip routing vrf RT2
+ip routing vrf RT20
+ip routing vrf RT30
+!
+ip prefix-list PL-UNDERLAY
+   seq 10 permit 10.254.0.0/16 ge 32
+   seq 20 permit 10.255.0.0/16 ge 32
+!
+route-map RM-UNDERLAY permit 10
+   match ip address prefix-list PL-UNDERLAY
+!
+router bgp 65102
+   router-id 10.255.0.2
+   no bgp default ipv4-unicast
+   neighbor 10.0.0.0 remote-as 65101
+   neighbor 10.255.0.1 remote-as 65101
+   neighbor 10.255.0.1 update-source Loopback0
+   neighbor 10.255.0.1 ebgp-multihop 3
+   neighbor 10.255.0.1 send-community
+   redistribute connected route-map RM-UNDERLAY
+   !
+   address-family evpn
+      neighbor 10.255.0.1 activate
+   !
+   address-family ipv4
+      neighbor 10.0.0.0 activate
+   !
+   vrf RT1
+      rd 10.255.0.2:1
+      route-target import evpn 1:1
+      route-target export evpn 65102:1
+      redistribute connected
+   !
+   vrf RT2
+      rd 10.255.0.2:2
+      route-target import evpn 2:2
+      route-target export evpn 65102:2
+      redistribute connected
+   !
+   vrf RT20
+      rd 10.255.0.2:20
+      route-target import evpn 20:20
+      route-target export evpn 65102:20
+      redistribute connected
+   !
+   vrf RT30
+      rd 10.255.0.2:30
+      route-target import evpn 30:30
+      route-target export evpn 65102:30
+      redistribute connected
+!
+end

@@ -1,0 +1,29 @@
+# Arista cEOS lab: `set extcommunity rt` in a route-map on an outbound
+# EVPN neighbor. leaf1 exports one /32 from each of its VRFs V1-V5 as a
+# Type-5 route with route targets 1:1 and 2:2 and community 100:<n>, and
+# its outbound map rewrites the route targets in one way per VRF. Each of leaf2's VRFs
+# imports one route target. See README.md.
+#
+#   leaf1 (AS 65101)                       leaf2 (AS 65102)
+#   Lo0 10.255.0.1 (EVPN peering)          Lo0 10.255.0.2 (EVPN peering)
+#   Lo1 10.254.0.1 (VTEP)                  Lo1 10.254.0.2 (VTEP)
+#   Et1 10.0.0.0/31  -------------------   Et1 10.0.0.1/31
+#
+#   vrfs V1-V5: 10.1.0.<n>/32              vrfs RT1, RT2, RT20, RT30
+#   RT 1:1, 2:2, community 100:<n>         import 1:1, 2:2, 20:20, 30:30
+
+name: eos-route-map-set-extcommunity-rt
+
+topology:
+  nodes:
+    leaf1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/leaf1.cfg
+    leaf2:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/leaf2.cfg
+
+  links:
+    - endpoints: ["leaf1:eth1", "leaf2:eth1"]
