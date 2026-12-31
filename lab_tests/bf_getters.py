@@ -1,3 +1,4 @@
+import ipaddress
 from collections import defaultdict
 from typing import Any
 
@@ -393,3 +394,29 @@ def get_batfish_isis_interface_timers(
                 )
             )
     return levels
+
+
+def _route_filter_line_prefix(wildcard: str) -> str:
+    """The prefix of a route filter line's ipWildcard, as ipaddress writes
+    it. Batfish writes a host prefix without its length, and a wildcard that
+    is not a prefix as it is."""
+    try:
+        return str(ipaddress.ip_network(wildcard, strict=False))
+    except ValueError:
+        return wildcard
+
+
+def get_batfish_prefix_lists(
+    named_structures: pd.DataFrame, hostname: str
+) -> dict[str, frozenset[str]]:
+    """The prefixes of each of a node's Route_Filter_List structures, by
+    name, from namedStructures."""
+    lists: dict[str, set[str]] = defaultdict(set)
+    for _, row in named_structures.iterrows():
+        if str(row["Node"]).lower() != hostname:
+            continue
+        prefixes = lists[row["Structure_Name"]]
+        # Batfish leaves "lines" out of an empty list.
+        for line in row["Structure_Definition"].get("lines", []):
+            prefixes.add(_route_filter_line_prefix(str(line["ipWildcard"])))
+    return {name: frozenset(prefixes) for name, prefixes in lists.items()}

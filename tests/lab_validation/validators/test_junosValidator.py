@@ -2574,3 +2574,22 @@ def test_validate_main_rib_routes_local_discard(
     )
     validator = _main_rib_validator(tmp_path, "inet.0", rts)
     assert validator.validate_main_rib_routes([batfish]) == {}
+
+
+def test_compare_prefix_lists() -> None:
+    real = {
+        "SAME": frozenset({"192.0.2.0/24", "2001:db8:1::/48"}),
+        "V6LOST": frozenset({"192.0.2.0/24", "2001:db8:1::/48"}),
+        "MISSING": frozenset({"2001:db8::1/128"}),
+    }
+    batfish = {
+        "SAME": frozenset({"192.0.2.0/24", "2001:db8:1::/48"}),
+        "V6LOST": frozenset({"192.0.2.0/24"}),
+    }
+    assert JunosValidator._compare_prefix_lists(real, batfish) == {
+        "V6LOST": {"only on Junos": ["2001:db8:1::/48"]},
+        "MISSING": {
+            "Junos": ["2001:db8::1/128"],
+            "Batfish": ["<no Route_Filter_List>"],
+        },
+    }
