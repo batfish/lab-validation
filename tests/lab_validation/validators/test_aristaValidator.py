@@ -1048,6 +1048,20 @@ def test_validate_evpn_rib_routes_equal() -> None:
         arista_route, attr.evolve(batfish_route, origin_type="EGP")
     ) == [("origin_type", 1.0)]
 
+    # MED: absent on the device matches 0
+    assert AristaValidator._diff_evpn_routes_cost(
+        arista_route, attr.evolve(batfish_route, metric=50)
+    ) == [("metric", 1.0)]
+    assert (
+        AristaValidator._diff_evpn_routes_cost(
+            attr.evolve(arista_route, med=50), attr.evolve(batfish_route, metric=50)
+        )
+        == []
+    )
+    assert AristaValidator._diff_evpn_routes_cost(
+        attr.evolve(arista_route, med=50), batfish_route
+    ) == [("metric", 1.0)]
+
 
 def test_diff_evpn_routes_cost_communities() -> None:
     arista_route = AristaEvpnRoute(

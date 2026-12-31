@@ -20,6 +20,7 @@ IP_GEN_ADDR = "ipGenAddr"
 IP_GEN_PREFIX = "ipGenPrefix"
 ORIGIN = "origin"
 LOCAL_PREFERENCE = "localPreference"
+MED = "med"
 NEXT_HOP = "nextHop"
 RD = "rd"
 ROUTE_DETAIL = "routeDetail"
@@ -168,6 +169,7 @@ def _get_evpn_routes(
                     as_path=_get_as_path(path[AS_PATH_ENTRY][AS_PATH]),
                     as_path_type=path[AS_PATH_ENTRY][AS_PATH_TYPE],
                     local_preference=path.get(LOCAL_PREFERENCE, None),
+                    med=path.get(MED),
                     weight=path.get(WEIGHT, None),
                     next_hop_ip=next_hop,
                     is_active=path[ROUTE_TYPE][ACTIVE],
