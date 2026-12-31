@@ -1,0 +1,28 @@
+Default policy: deny-all
+Default policy log Profile ID: 0
+Pre ID default policy: permit-all
+Policy: p1, action-type: permit, services-offload:not-configured , State: enabled, Index: 4, Scope Policy: 0
+  Policy Type: Configured, global
+  Sequence number: 1
+  From zones:
+    any
+  To zones:
+    any
+  Source vrf group:
+    any
+  Destination vrf group:
+    any
+  Source addresses:
+    any-ipv4(global): 0.0.0.0/0 
+    any-ipv6(global): ::/0
+  Destination addresses(excluded): 
+    h2-net(global): 10.0.2.0/24
+  Application: any
+    IP protocol: 0, ALG: 0, Inactivity timeout: 0
+      Source port range: [0-0] 
+      Destination ports: [0-0]
+  Source identity feeds:
+    any
+  Destination identity feeds:
+    any
+  Per policy TCP Options: SYN check: No, SEQ check: No, Window scale: No

@@ -1,0 +1,28 @@
+set version 21.3R1.9
+set system host-name fw
+set system root-authentication encrypted-password "$6$rounds=656000$fxkOzz9/VFJvoPky$Ax1ThKW43zmRo.gESZDnr.oduPZ46Ek5SZLGFOgYzj2.jB7Gd.kjLQGErP7uL8FDE83lJGzdtsCISn6MMfiQY0"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$rounds=656000$fxkOzz9/VFJvoPky$Ax1ThKW43zmRo.gESZDnr.oduPZ46Ek5SZLGFOgYzj2.jB7Gd.kjLQGErP7uL8FDE83lJGzdtsCISn6MMfiQY0"
+set system services ssh root-login allow
+set system services netconf ssh
+set system management-instance
+set security address-book global address h2-net 10.0.2.0/24
+set security policies global policy p1 match source-address any
+set security policies global policy p1 match destination-address h2-net
+set security policies global policy p1 match destination-address-excluded
+set security policies global policy p1 match application any
+set security policies global policy p1 then permit
+set security policies default-policy deny-all
+set security zones security-zone trust host-inbound-traffic system-services ping
+set security zones security-zone trust interfaces ge-0/0/0.0
+set security zones security-zone untrust host-inbound-traffic system-services ping
+set security zones security-zone untrust interfaces ge-0/0/1.0
+set security zones security-zone untrust interfaces ge-0/0/2.0
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.1.1/24
+set interfaces ge-0/0/1 unit 0 family inet address 10.0.2.1/24
+set interfaces ge-0/0/2 unit 0 family inet address 10.0.3.1/24
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
