@@ -1,0 +1,61 @@
+# r1's static ARP entries for 10.1.0.5 and 10.1.0.6 have no `publish`
+# (batfish/batfish#10818). r1 does not answer ARP for either address:
+# r2 reaches 10.1.0.5, the LAN's host, directly, and none of its packets
+# to 10.1.0.5 reaches r1's filter; r2 gets no ARP reply for 10.1.0.6.
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0
+    description: "r1 LAN port"
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/0
+    description: "r2 LAN port"
+  # r1 has both entries, flagged permanent and not published.
+  - type: command_output
+    node: r1
+    command: show arp no-resolve
+    matches:
+      - '^00:00:5e:00:53:05 +10\.1\.0\.5 +ge-0/0/0\.0 +permanent *$'
+      - '^00:00:5e:00:53:06 +10\.1\.0\.6 +ge-0/0/0\.0 +permanent *$'
+    description: "r1's static ARP entries, not published"
+  # The ping is answered by the host 10.1.0.5.
+  - type: command_output
+    node: r2
+    command: ping 10.1.0.5 count 3 rapid
+    matches:
+      - "3 packets transmitted, 3 packets received"
+    description: "r2 reaches 10.1.0.5"
+  # Nothing has 10.1.0.6, and r1 does not answer ARP for it.
+  - type: command_output
+    node: r2
+    command: ping 10.1.0.6 count 3 rapid
+    matches:
+      - "3 packets transmitted, 0 packets received"
+    description: "r2 does not reach 10.1.0.6"
+  # r2 resolved 10.1.0.5 to the host's MAC address and 10.1.0.6 to none.
+  - type: command_output
+    node: r2
+    command: show arp no-resolve
+    matches:
+      - '^00:00:5e:00:53:05 +10\.1\.0\.5 +ge-0/0/0\.0 '
+    excludes:
+      - ' 10\.1\.0\.6 '
+    description: "r2's ARP entry for 10.1.0.5 is the host's"
+  # None of r2's packets to 10.1.0.5 reached r1, whose filter counts them.
+  - type: command_output
+    node: r1
+    command: show firewall filter FROM-LAN
+    matches:
+      - "^TO-HOST +0 +0 *$"
+    description: "no packet to 10.1.0.5 reached r1"
+
+# On record beside the profile's commands: r2's pings, and r1's filter
+# counter for packets to 10.1.0.5 (the checks above have pinged by then).
+collect:
+  - node: r2
+    command: ping 10.1.0.5 count 3 rapid
+  - node: r2
+    command: ping 10.1.0.6 count 3 rapid
+  - node: r1
+    command: show firewall filter FROM-LAN | display json
