@@ -1,0 +1,51 @@
+# No routing session runs in this lab. r1's ports, and r2's end of each,
+# must be up, and so must r1's irb units. r2's irb.200 and irb.600 stay
+# down by design: their bridge domains have no port.
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0.0
+    description: "trunk port in BD100"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/1.0
+    description: "access port in BD300"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/2.0
+    description: "trunk port with mtu 9192 in BD400"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/4.0
+    description: "access port with mtu 9192 in BD700"
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/5.0
+    description: "access port with no mtu in BD700"
+  - type: interface_up
+    node: r1
+    interface: irb.100
+  - type: interface_up
+    node: r1
+    interface: irb.300
+  - type: interface_up
+    node: r1
+    interface: irb.400
+  - type: interface_up
+    node: r1
+    interface: irb.700
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/0.0
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/1.0
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/2.0
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/4.0
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/5.0

@@ -1,0 +1,29 @@
+# Junos irb units with no `mtu`: the protocol MTU the device gives each
+# unit, by what its bridge domain has for ports. See README.md and
+# batfish/batfish#10798.
+#
+#   r1 ge-0/0/0 -- r2 ge-0/0/0   r1: trunk, BD100
+#   r1 ge-0/0/1 -- r2 ge-0/0/1   r1: access, BD300
+#   r1 ge-0/0/2 -- r2 ge-0/0/2   r1: trunk, BD400, port mtu 9192
+#   r1 ge-0/0/4 -- r2 ge-0/0/4   r1: access, BD700, port mtu 9192
+#   r1 ge-0/0/5 -- r2 ge-0/0/5   r1: access, BD700
+
+name: junos-irb-unit-mtu
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "r2:eth3"]
+    - endpoints: ["r1:eth5", "r2:eth5"]
+    - endpoints: ["r1:eth6", "r2:eth6"]
