@@ -412,6 +412,85 @@ pitfalls:
   will sit in Idle/Active, which may be harmless or may indicate a
   topology/config mismatch.
 
+#### What a device does with a packet
+
+To record whether a device's filter or firewall passes a packet, take the
+first of these that the device allows:
+
+- ASA and FortiOS: a `packet_tracer` or `policy_lookup` check, with the
+  verdicts in `validation/filter_matches.json`, which
+  `test_filter_matches` reads.
+- A device with another lookup command: the same file, with the command as
+  a `command_output` check, as
+  `snapshots/junos_destination_address_excluded` does with
+  `show security match-policies`.
+- Any other device, IOS-XE among them: send the packet from a host, and
+  record the outcome in `show/connectivity.yaml`, which
+  `test_connectivity_matrix` compares with Batfish's traceroute.
+
+For a probe, put an `frr` node on each side of the device as a host. Then:
+
+1. On one host, run `ping -c 3 -W 1 <ip>` or `nc -zv -w 3 <ip> <port>` as
+   a `command_output` check. For a filter on transit traffic, `<ip>` is
+   the host on the far side.
+2. List the same command under `collect`.
+3. Write the entry in `show/connectivity.yaml` by hand from the output.
+   See [Connectivity Matrix](../README.md#connectivity-matrix) for the
+   format.
+
+In `snapshots/junos_srx_host_inbound_traffic`, the hosts probe the SRX's
+own addresses. This is its TCP probe from `c1`, which the SRX drops. The
+check:
+
+```yaml
+checks:
+  - type: command_output
+    node: c1
+    command: nc -zv -w 3 10.1.1.1 22
+    matches:
+      - '\(10\.1\.1\.1:22\): Operation timed out'
+```
+
+The `collect` entry:
+
+```yaml
+collect:
+  - node: c1
+    command: nc -zv -w 3 10.1.1.1 22
+```
+
+The entry in `show/connectivity.yaml`:
+
+```yaml
+entries:
+  - src_hostname: c1
+    disposition: failure
+    flow:
+      src_ip: 10.1.1.10
+      dst_ip: 10.1.1.1
+      headers: { ipProtocols: [tcp], dstPorts: "22" }
+```
+
+A connect that succeeds prints `open`, and its entry has
+`disposition: success`.
+
+Cautions:
+
+- A TCP probe needs a listener on the port. Without one, the far host
+  refuses the connection, which is not the filter dropping it. On an FRR
+  host, this in the node's `exec` list in the topology file listens on port
+  8080: `sh -c "nc -lk -p 8080 -e /bin/true >/dev/null 2>&1 &"`.
+- The FRR image's `nc -zv` prints nothing when a connection is refused.
+  `nc -zvv` prints `Connection refused`.
+- A probe covers the reply too, so leave its entry's `direction` at the
+  default, `round_trip`. No answer does not tell which packet was dropped,
+  so use `success` or `failure` as the `disposition`.
+- A drop does not look the same on every device. The SRX zone is silent and
+  the connect times out. In `snapshots/iosxe_connectivity_sample`, a TCP
+  connect that the IOS-XE ACL denies ends in `Ncat: No route to host.`
+  (those hosts run Ncat, not the FRR image's `nc`). Write `matches` from
+  what the lab's own probe prints.
+
 ### Step 5: Collect Show Commands
 
 ```bash
