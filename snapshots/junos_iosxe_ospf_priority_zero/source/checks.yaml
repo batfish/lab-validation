@@ -1,0 +1,33 @@
+# Preconditions for the OSPF priority 0 lab of batfish/batfish#6337.
+# Both links are up, and the OSPF adjacency over the default-priority link
+# (j1 ge-0/0/1 - c1 Gi3) is full: each router has the other's loopback as an
+# OSPF route. Whether the priority-0 link (j1 ge-0/0/0 - c1 Gi2) carries
+# routes is what the lab records, so no check asks for it.
+
+checks:
+  - type: interface_up
+    node: j1
+    interface: ge-0/0/0
+    description: j1 ge-0/0/0 (to c1, priority 0) up
+  - type: interface_up
+    node: j1
+    interface: ge-0/0/1
+    description: j1 ge-0/0/1 (to c1, default priority) up
+  - type: interface_up
+    node: c1
+    interface: GigabitEthernet2
+    description: c1 GigabitEthernet2 (to j1, priority 0) up
+  - type: interface_up
+    node: c1
+    interface: GigabitEthernet3
+    description: c1 GigabitEthernet3 (to j1, default priority) up
+  - type: route_exists
+    node: j1
+    table: inet.0
+    prefix: 10.255.0.2/32
+    description: j1 has c1's Loopback0 over OSPF
+  - type: route_exists
+    node: c1
+    table: default
+    prefix: 10.255.0.1/32
+    description: c1 has j1's lo0 over OSPF

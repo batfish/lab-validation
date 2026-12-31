@@ -1,0 +1,25 @@
+# One Junos (vJunos-router) and one Cisco IOS-XE (CSR1000v) router running
+# OSPF area 0 over two broadcast links, for batfish/batfish#6337: OSPF
+# interfaces with priority 0 on both ends of a broadcast link.
+#
+#   j1 ge-0/0/0 ---- 10.0.12.0/24, priority 0 on both ends ---- Gi2 c1
+#   j1 ge-0/0/1 ---- 10.0.21.0/24, default priority (1)    ---- Gi3 c1
+#
+#   j1 lo0 10.255.0.1/32           c1 Loopback0 10.255.0.2/32
+
+name: junos-iosxe-ospf-priority-zero
+
+topology:
+  nodes:
+    j1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/j1.cfg
+    c1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/c1.cfg
+
+  links:
+    - endpoints: ["j1:eth1", "c1:eth1"]
+    - endpoints: ["j1:eth2", "c1:eth2"]
