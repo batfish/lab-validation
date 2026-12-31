@@ -31,6 +31,7 @@ from lab_validation.validators.batfish_models.runtime_data import (
     InterfaceRuntimeData,
     NodeRuntimeData,
 )
+from lab_validation.validators.utils.admin_states import compare_admin_state
 
 from .utils.validation_utils import (
     CostResult,
@@ -321,6 +322,8 @@ class IosXrValidator(VendorValidator):
             diff["active"] = (
                 f"Batfish: {bf_iface.active}, IOS XR: status={iface.admin_state}"
             )
+
+        diff.update(compare_admin_state(iface.admin_up, bf_iface))
 
         if LOOPBACK_IFACE_PATTERN.match(iface.name):
             # Loopbacks don't have bandwidth on XR, so don't check those

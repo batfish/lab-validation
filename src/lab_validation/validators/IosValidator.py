@@ -52,6 +52,7 @@ from lab_validation.validators.batfish_models.undefined_references import (
 from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
+from lab_validation.validators.utils.admin_states import compare_admin_state
 
 from .utils.bgp_sessions import compare_bgp_sessions
 from .utils.igp_adjacencies import (
@@ -368,6 +369,8 @@ class IosValidator(VendorValidator):
         ios_active = ios_interface["enabled"]
         if batfish_if.active != ios_interface["enabled"]:
             diff["active"] = f"Batfish: {batfish_if.active}, IOS: {ios_active}"
+
+        diff.update(compare_admin_state(ios_interface["admin_up"], batfish_if))
 
         ios_bw = ios_interface["bandwidth"] * 1000
         if batfish_if.bandwidth != ios_bw:

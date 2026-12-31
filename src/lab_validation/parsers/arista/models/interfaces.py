@@ -9,3 +9,5 @@ class AristaInterface:
     bandwidth: int
     mtu: int
     line: bool
+    # False only if the port is shut down.
+    admin_up: bool = True

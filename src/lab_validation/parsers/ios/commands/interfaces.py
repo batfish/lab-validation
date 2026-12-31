@@ -34,7 +34,9 @@ def _get_iface_line() -> ParserElement:
 def _get_admin_line() -> ParserElement:
     return (
         "is"
-        + ParsingOptional("administratively")
+        + ParsingOptional(Literal("administratively")).set_results_name(
+            "administratively"
+        )
         + _state.set_results_name("admin_state")
     )
 
@@ -82,6 +84,8 @@ def parse_show_interfaces(text: str) -> dict[str, dict[str, Any]]:
             iface_prefix = record.get("prefix")
             results[iface_name] = dict(
                 enabled=record["admin_state"] == "up",
+                # False only if the interface is shut down.
+                admin_up="administratively" not in record,
                 line_protocol=record["line_protocol"],
                 bandwidth=record["bw"],
                 mtu=record["mtu"],

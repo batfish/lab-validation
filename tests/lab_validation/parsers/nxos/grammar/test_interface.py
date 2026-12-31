@@ -36,28 +36,28 @@ def test_get_iface_line_vlan() -> None:
         "Vlan200 is up, line protocol is up, autostate enabled"
     )
     assert result.name == "Vlan200"
-    assert result.admin_state == "up"
+    assert result.state == "up"
     assert result.line_state == "up"
 
     result = _get_iface_line().parse_string(
         "Vlan1 is down (Administratively down), line protocol is down, autostate enabled"
     )
     assert result.name == "Vlan1"
-    assert result.admin_state == "down"
+    assert result.state == "down"
     assert result.line_state == "down"
 
     result = _get_iface_line().parse_string(
         "Vlan10 is down (VLAN/BD is down), line protocol is down, autostate enabled"
     )
     assert result.name == "Vlan10"
-    assert result.admin_state == "down"
+    assert result.state == "down"
     assert result.line_state == "down"
 
     result = _get_iface_line().parse_string(
         "Vlan506 is down (VLAN/BD does not exist), line protocol is down, autostate enabled"
     )
     assert result.name == "Vlan506"
-    assert result.admin_state == "down"
+    assert result.state == "down"
     assert result.line_state == "down"
 
 

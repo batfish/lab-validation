@@ -26,7 +26,9 @@ def _get_iface_line() -> ParserElement:
     return (
         Word(printables).set_results_name("name")
         + "is"
-        + ParsingOptional("administratively")
+        + ParsingOptional(Literal("administratively")).set_results_name(
+            "administratively"
+        )
         + _state.set_results_name("admin_state")
         + ", line protocol is"
         + ParsingOptional("administratively")
@@ -105,6 +107,7 @@ def construct_iface(record: ParseResults) -> IosXrInterface:
         name=convert_cisco_intf_name(record["name"]),
         line_protocol=record["line_protocol"],
         admin_state=record["admin_state"],
+        admin_up="administratively" not in record,
         prefix=record.get("prefix"),
         mtu=record.get("mtu"),
         bw=record.get("bw"),

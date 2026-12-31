@@ -109,6 +109,7 @@ def get_batfish_interfaces(
             name=r["Interface"]["interface"],
             access_vlan=r["Access_VLAN"],
             active=r["Active"],
+            admin_up=r["Admin_Up"],
             all_prefixes=r.get("All_Prefixes", []),
             allowed_vlans=r["Allowed_VLANs"],
             bandwidth=r["Bandwidth"],
