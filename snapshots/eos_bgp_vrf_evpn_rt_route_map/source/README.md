@@ -86,9 +86,8 @@ The export map setting communities, and the import map setting origin and
 AS path, were checked by hand on arm64 and are not in the collected data.
 
 Not covered here: `set extcommunity rt` in the export map. On EOS it
-replaces the configured export route targets. Batfish does not apply
-`set extcommunity rt` in Arista route-maps at all, and that is tracked
-on its own.
+replaces the configured export route targets, as the
+`eos_bgp_vrf_evpn_export_map_attrs` lab shows.
 
 ## Checks
 

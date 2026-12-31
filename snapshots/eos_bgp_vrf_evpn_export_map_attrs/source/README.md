@@ -3,8 +3,8 @@
 Arista cEOS lab for what a BGP VRF's EVPN export route-map does to the
 route targets, communities, MED, AS path, and next hop of the Type-5 routes
 it originates. EOS applies the map's route target and community sets, and
-ignores its `set metric`, `set as-path`, and `set ip next-hop`. Batfish does
-not apply the map (batfish/batfish#10777).
+ignores its `set metric`, `set as-path`, and `set ip next-hop`. Batfish drops
+the map's `match extcommunity` (batfish/lab-validation#854).
 
 The map is applied in the VRF:
 
