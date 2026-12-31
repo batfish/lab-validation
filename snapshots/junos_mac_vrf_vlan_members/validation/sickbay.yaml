@@ -1,0 +1,22 @@
+entries:
+  # batfish/batfish#10910: sw1 ge-0/0/0.0 has `vlan members V900`, and V900
+  # is a VLAN of the mac-vrf instance MACVRF (`routing-instances MACVRF vlans
+  # V900 vlan-id 900`); sw1 has no global `vlans`. The device commits it and
+  # lists V900 in MACVRF with ge-0/0/0.0 as a member (show/sw1/show_vlans_|_display_json.txt).
+  # Batfish resolves a unit's `vlan members` name only against the global
+  # `vlans`, and reports V900 as an undefined vlan.
+  - hostname: sw1
+    test_name: test_undefined_references
+    failures:
+      - "Batfish: undefined vlan (interface vlan), Junos: show vlans lists it in routing instance MACVRF"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10910
+  # The same gap from the other side: the device lists ge-0/0/0.0 and
+  # ge-0/0/1.0 as members of MACVRF's V900 (show/sw1/show_vlans_|_display_json.txt),
+  # and Batfish reports the VLAN (`mac-vrf vlan`, "MACVRF V900") as unused.
+  - hostname: sw1
+    test_name: test_unused_structures
+    failures:
+      - "Batfish: unused mac-vrf vlan, Junos: show vlans lists V900 in routing instance MACVRF with members ge-0/0/0.0, ge-0/0/1.0"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10910

@@ -44,6 +44,7 @@ from lab_validation.parsers.junos.commands.spanning_tree import (
 from lab_validation.parsers.junos.commands.vlans import (
     parse_show_bridge_domain_json,
     parse_show_vlans_json,
+    parse_show_vlans_names_json,
 )
 from lab_validation.parsers.junos.models.interfaces import JunosInterface
 from lab_validation.parsers.junos.models.routes import (
@@ -52,7 +53,7 @@ from lab_validation.parsers.junos.models.routes import (
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
-from lab_validation.parsers.junos.models.vlans import JunosVlan
+from lab_validation.parsers.junos.models.vlans import JunosVlan, JunosVlanName
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
@@ -67,6 +68,9 @@ from lab_validation.validators.batfish_models.runtime_data import (
     InterfaceRuntimeData,
     NodeRuntimeData,
 )
+from lab_validation.validators.batfish_models.undefined_references import (
+    UndefinedReference,
+)
 from lab_validation.validators.batfish_models.unused_structures import (
     UnusedStructure,
 )
@@ -80,6 +84,11 @@ from .vendor_validator import VendorValidator
 # Batfish's JuniperStructureType names for firewall filters.
 _FIREWALL_FILTER = "firewall filter"
 _FIREWALL_INET6_FILTER = "firewall family inet6 filter"
+# Batfish's JuniperStructureType name for a VLAN under the global `vlans`,
+# the type that a unit's `vlan members <name>` refers to.
+_VLAN = "vlan"
+# Its names for a VLAN of a mac-vrf or virtual-switch routing instance.
+_INSTANCE_VLANS = ("mac-vrf vlan", "virtual-switch vlan")
 
 # A ge/xe/et port, optionally channelized.
 _PHYSICAL_PORT = re.compile(r"(?:ge|xe|et)-\d+/\d+/\d+(?::\d+)?")
@@ -304,19 +313,84 @@ class JunosValidator(VendorValidator):
                 }
         return diffs
 
+    def validate_undefined_references(
+        self, references: Sequence[UndefinedReference]
+    ) -> dict[Any, Any] | None:
+        """Fails each VLAN Batfish reports undefined that `show vlans` lists,
+        in any routing instance (a mac-vrf instance's VLANs included).
+
+        Returns None when the lab did not collect `show vlans | display json`
+        for the node (vJunos-switch only)."""
+        vlans_path = path.join(self.device_path, JunosValidator.SHOW_VLANS_FILENAME)
+        if not path.isfile(vlans_path):
+            return None
+        with open(vlans_path) as fp:
+            vlans = parse_show_vlans_names_json(fp.read())
+        return JunosValidator._compare_undefined_vlans(vlans, references)
+
+    @staticmethod
+    def _compare_undefined_vlans(
+        vlans: Sequence[JunosVlanName],
+        references: Sequence[UndefinedReference],
+    ) -> dict[str, list[str]]:
+        instances: dict[str, list[str]] = {}
+        for v in vlans:
+            instances.setdefault(v.name, []).append(v.instance)
+        failures: dict[str, list[str]] = {}
+        for ref in references:
+            if ref.struct_type != _VLAN or ref.ref_name not in instances:
+                continue
+            failures.setdefault(ref.ref_name, []).append(
+                f"Batfish: undefined {ref.struct_type} ({ref.context}), "
+                "Junos: show vlans lists it in routing instance "
+                + ", ".join(sorted(instances[ref.ref_name]))
+            )
+        return failures
+
     def validate_unused_structures(
         self, structures: Sequence[UnusedStructure]
     ) -> dict[Any, Any] | None:
         """Fails each firewall filter Batfish reports unused that
-        `show interfaces filters` shows a logical interface applying."""
+        `show interfaces filters` shows a logical interface applying, and each
+        VLAN of a routing instance Batfish reports unused that `show vlans`
+        lists with a member port.
+
+        Returns None when the lab collected neither command for the node."""
         filters_path = path.join(
             self.device_path, JunosValidator.SHOW_INTERFACES_FILTERS_FILENAME
         )
-        if not path.isfile(filters_path):
+        vlans_path = path.join(self.device_path, JunosValidator.SHOW_VLANS_FILENAME)
+        if not path.isfile(filters_path) and not path.isfile(vlans_path):
             return None
-        with open(filters_path) as fp:
-            applied = parse_show_interfaces_filters_json(fp.read())
-        return JunosValidator._compare_unused_filters(applied, structures)
+        failures: dict[str, list[str]] = {}
+        if path.isfile(filters_path):
+            with open(filters_path) as fp:
+                applied = parse_show_interfaces_filters_json(fp.read())
+            failures.update(JunosValidator._compare_unused_filters(applied, structures))
+        if path.isfile(vlans_path):
+            with open(vlans_path) as fp:
+                vlans = parse_show_vlans_names_json(fp.read())
+            failures.update(JunosValidator._compare_unused_vlans(vlans, structures))
+        return failures
+
+    @staticmethod
+    def _compare_unused_vlans(
+        vlans: Sequence[JunosVlanName],
+        structures: Sequence[UnusedStructure],
+    ) -> dict[str, list[str]]:
+        # Batfish names a routing instance's VLAN "<instance> <vlan>".
+        by_name = {f"{v.instance} {v.name}": v for v in vlans if v.interfaces}
+        failures: dict[str, list[str]] = {}
+        for struct in structures:
+            vlan = by_name.get(struct.struct_name)
+            if struct.struct_type not in _INSTANCE_VLANS or vlan is None:
+                continue
+            failures.setdefault(struct.struct_name, []).append(
+                f"Batfish: unused {struct.struct_type}, Junos: show vlans lists "
+                f"{vlan.name} in routing instance {vlan.instance} with members "
+                + ", ".join(sorted(vlan.interfaces))
+            )
+        return failures
 
     @staticmethod
     def _compare_unused_filters(

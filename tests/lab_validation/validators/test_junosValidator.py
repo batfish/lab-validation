@@ -19,7 +19,7 @@ from lab_validation.parsers.junos.models.routes import (
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
-from lab_validation.parsers.junos.models.vlans import JunosVlan
+from lab_validation.parsers.junos.models.vlans import JunosVlan, JunosVlanName
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -2442,6 +2442,66 @@ def test_compare_unused_filters() -> None:
             "Junos: applied to lo0.0 family inet (filter-input)"
         ],
     }
+
+
+def test_compare_undefined_vlans() -> None:
+    from lab_validation.validators.batfish_models.undefined_references import (
+        UndefinedReference,
+    )
+
+    vlans = [
+        JunosVlanName("MACVRF", "V900", frozenset()),
+        JunosVlanName("default-switch", "default", frozenset()),
+    ]
+    references = [
+        # A mac-vrf instance's VLAN: Batfish is wrong to call it undefined.
+        UndefinedReference(
+            struct_type="vlan", ref_name="V900", context="interface vlan"
+        ),
+        # A VLAN the device does not have: Batfish is right.
+        UndefinedReference(
+            struct_type="vlan", ref_name="V999", context="interface vlan"
+        ),
+        # Another structure type with a VLAN's name is not compared.
+        UndefinedReference(
+            struct_type="policy-statement", ref_name="V900", context="x"
+        ),
+    ]
+    assert JunosValidator._compare_undefined_vlans(vlans, references) == {
+        "V900": [
+            "Batfish: undefined vlan (interface vlan), "
+            "Junos: show vlans lists it in routing instance MACVRF"
+        ]
+    }
+
+
+def test_compare_unused_vlans() -> None:
+    from lab_validation.validators.batfish_models.unused_structures import (
+        UnusedStructure,
+    )
+
+    vlans = [
+        JunosVlanName("MACVRF", "V900", frozenset({"ge-0/0/1.0", "ge-0/0/0.0"})),
+        JunosVlanName("MACVRF", "V901", frozenset()),
+    ]
+    structures = [
+        # Has member ports: Batfish is wrong to call it unused.
+        UnusedStructure(struct_type="mac-vrf vlan", struct_name="MACVRF V900"),
+        # No member ports: Batfish is right.
+        UnusedStructure(struct_type="mac-vrf vlan", struct_name="MACVRF V901"),
+        # Another instance's VLAN of the same name.
+        UnusedStructure(struct_type="mac-vrf vlan", struct_name="OTHER V900"),
+    ]
+    assert JunosValidator._compare_unused_vlans(vlans, structures) == {
+        "MACVRF V900": [
+            "Batfish: unused mac-vrf vlan, Junos: show vlans lists V900 in "
+            "routing instance MACVRF with members ge-0/0/0.0, ge-0/0/1.0"
+        ]
+    }
+
+
+def test_validate_undefined_references_no_device_data(tmp_path: Path) -> None:
+    assert JunosValidator(tmp_path).validate_undefined_references([]) is None
 
 
 def test_validate_unused_structures_no_device_data(tmp_path: Path) -> None:
