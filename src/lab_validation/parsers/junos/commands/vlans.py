@@ -8,7 +8,7 @@ trunk's VLAN list has it too.
 import json
 from collections.abc import Sequence
 
-from ..models.vlans import JunosVlan
+from ..models.vlans import JunosVlan, JunosVlanName
 from .utils import remove_unused_lines
 
 
@@ -35,6 +35,26 @@ def parse_show_vlans_json(text: str) -> Sequence[JunosVlan]:
         JunosVlan(
             instance=vlan["l2ng-l2rtb-name"][0]["data"],
             vlan_id=int(vlan["l2ng-l2rtb-vlan-tag"][0]["data"]),
+            interfaces=_interfaces(
+                [
+                    name
+                    for member in vlan["l2ng-l2rtb-vlan-member"]
+                    for name in member["l2ng-l2rtb-vlan-member-interface"]
+                ]
+            ),
+        )
+        for vlan in info[0].get("l2ng-l2ald-vlan-instance-group", [])
+    ]
+
+
+def parse_show_vlans_names_json(text: str) -> Sequence[JunosVlanName]:
+    """Parse `show vlans | display json` for the name of each VLAN, including
+    the VLANs of mac-vrf and virtual-switch instances."""
+    info = json.loads(remove_unused_lines(text))["l2ng-l2ald-vlan-instance-information"]
+    return [
+        JunosVlanName(
+            instance=vlan["l2ng-l2rtb-name"][0]["data"],
+            name=vlan["l2ng-l2rtb-vlan-name"][0]["data"],
             interfaces=_interfaces(
                 [
                     name

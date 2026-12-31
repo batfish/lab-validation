@@ -3,8 +3,9 @@ import json
 from lab_validation.parsers.junos.commands.vlans import (
     parse_show_bridge_domain_json,
     parse_show_vlans_json,
+    parse_show_vlans_names_json,
 )
-from lab_validation.parsers.junos.models.vlans import JunosVlan
+from lab_validation.parsers.junos.models.vlans import JunosVlan, JunosVlanName
 
 
 def _data(value: str | None) -> list[dict]:
@@ -76,4 +77,33 @@ def test_parse_show_vlans_json() -> None:
     assert parse_show_vlans_json(text) == [
         JunosVlan("MV", 40, frozenset({"ge-0/0/4.0", "ge-0/0/5.0"})),
         JunosVlan("default-switch", 50, frozenset()),
+    ]
+
+
+def test_parse_show_vlans_names_json() -> None:
+    def vlan(instance: str, name: str, *interfaces: str | None) -> dict:
+        return {
+            "l2ng-l2rtb-name": _data(instance),
+            "l2ng-l2rtb-vlan-name": _data(name),
+            "l2ng-l2rtb-vlan-tag": _data("900"),
+            "l2ng-l2rtb-vlan-member": [
+                {"l2ng-l2rtb-vlan-member-interface": _data(i)} for i in interfaces
+            ],
+        }
+
+    text = json.dumps(
+        {
+            "l2ng-l2ald-vlan-instance-information": [
+                {
+                    "l2ng-l2ald-vlan-instance-group": [
+                        vlan("MACVRF", "V900", "ge-0/0/0.0*", "ge-0/0/1.0"),
+                        vlan("default-switch", "default", None),
+                    ]
+                }
+            ]
+        }
+    )
+    assert parse_show_vlans_names_json(text) == [
+        JunosVlanName("MACVRF", "V900", frozenset({"ge-0/0/0.0", "ge-0/0/1.0"})),
+        JunosVlanName("default-switch", "default", frozenset()),
     ]
