@@ -25,3 +25,9 @@ entries:
     test_name: test_bgp_sessions
     skip:
       reason: https://github.com/batfish/batfish/issues/6128
+  - hostname: h1
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish does not model local proxy ARP: https://github.com/batfish/batfish/issues/6128"
+    failures:
+      - "BGP session in VRF default to 10.9.9.9"

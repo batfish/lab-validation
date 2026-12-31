@@ -28,3 +28,15 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/10711
+  - hostname: frr-b
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish does not apply IOS XR input QoS policies: https://github.com/batfish/batfish/issues/10711"
+    failures:
+      - "BGP session in VRF default to 10.0.3.1"
+  - hostname: frr-c
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish does not apply IOS XR input QoS policies: https://github.com/batfish/batfish/issues/10711"
+    failures:
+      - "BGP session in VRF default to 10.0.2.1"

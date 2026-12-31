@@ -15,3 +15,24 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: "Batfish does not translate connections opened from outside to a `reversible` NAT pool, so r3's session to POOL_A and its routes are missing. https://github.com/batfish/lab-validation/issues/714"
+  - hostname: r1
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish gives r2's address before NAT for r1's sessions: https://github.com/batfish/lab-validation/issues/749"
+    failures:
+      - "BGP session in VRF default to 10.1.1.1"
+      - "BGP session in VRF default to 10.1.3.1"
+      - "BGP session in VRF default to 198.51.100.100"
+      - "BGP session in VRF default to 198.51.100.200"
+  - hostname: r2
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish does not translate connections opened from outside to a `reversible` NAT pool, so r3's session to POOL_A is down. https://github.com/batfish/lab-validation/issues/714"
+    failures:
+      - "BGP session in VRF default to 203.0.113.130"
+  - hostname: r3
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish does not translate connections opened from outside to a `reversible` NAT pool, so r3's session to POOL_A is down. https://github.com/batfish/lab-validation/issues/714"
+    failures:
+      - "BGP session in VRF default to 198.51.100.100"

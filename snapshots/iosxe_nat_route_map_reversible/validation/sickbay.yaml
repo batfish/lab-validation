@@ -1,0 +1,8 @@
+entries:
+  - hostname: r1
+    test_name: test_bgp_sessions
+    skip:
+      reason: "Batfish gives r2's address before NAT for r1's sessions: https://github.com/batfish/lab-validation/issues/749"
+    failures:
+      - "BGP session in VRF default to 10.1.2.10"
+      - "BGP session in VRF default to 198.51.100.100"
