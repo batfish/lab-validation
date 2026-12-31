@@ -22,7 +22,10 @@ from lab_validation.parsers.arista.commands.bgp_neighbors import (
 from lab_validation.parsers.arista.commands.bgp_routes import (
     parse_show_ip_bgp_vrf_all_json,
 )
-from lab_validation.parsers.arista.commands.evpn_routes import parse_show_bgp_evpn_json
+from lab_validation.parsers.arista.commands.evpn_routes import (
+    parse_show_bgp_evpn_detail_json_communities,
+    parse_show_bgp_evpn_json,
+)
 from lab_validation.parsers.arista.commands.interfaces import (
     parse_show_interfaces_json,
     parse_show_interfaces_switchport_json,
@@ -75,6 +78,11 @@ _EOS_OSPF_ROUTE_TYPES = {
     "ospfexternaltype1": "ospfE1",
     "ospfexternaltype2": "ospfE2",
 }
+
+
+# A standard community, or a route target (extended community type 0x0002,
+# 0x0102, or 0x0202), as Batfish writes them.
+_COMPARED_COMMUNITY = re.compile(r"\d+:\d+|(2|258|514):\d+L?:\d+L?")
 
 
 def _canonicalize_arista_interface(name: str) -> str:
@@ -131,6 +139,9 @@ class AristaValidator(VendorValidator):
     SHOW_SWITCHPORT_FILENAME = "show_interfaces_switchport_|_json.txt"
     SHOW_SWITCHPORT_FILENAME_TXT = "show_interfaces_switchport_|_json.json"
     SHOW_EVPN_FILENAME_TXT = "show_bgp_evpn_|_json.json"
+    # Collected since the EVPN comparison began to compare communities; older
+    # labs do not have it, and their communities are not compared.
+    SHOW_EVPN_DETAIL_FILENAME = "show_bgp_evpn_detail_|_json.txt"
     SHOW_VXLAN_VNI_FILENAME = "show_vxlan_vni_|_json.txt"
     SHOW_VXLAN_FLOOD_VTEP_FILENAME = "show_vxlan_flood_vtep_|_json.txt"
 
@@ -756,7 +767,13 @@ class AristaValidator(VendorValidator):
 
         with open(show_evpn_route_path) as fp:
             text = fp.read()
-        return parse_show_bgp_evpn_json(text)
+        communities = None
+        detail_path = self.device_path / AristaValidator.SHOW_EVPN_DETAIL_FILENAME
+        if detail_path.is_file():
+            communities = parse_show_bgp_evpn_detail_json_communities(
+                detail_path.read_text()
+            )
+        return parse_show_bgp_evpn_json(text, communities)
 
     def _validate_evpn_rib_routes(
         self,
@@ -837,6 +854,11 @@ class AristaValidator(VendorValidator):
 
         if batfish_route.origin_type.lower() != arista_route.origin.lower():
             cost.append(("origin_type", 1.0))
+
+        if arista_route.communities is not None and arista_route.communities != {
+            c for c in batfish_route.communities if _COMPARED_COMMUNITY.fullmatch(c)
+        }:
+            cost.append(("communities", 1.0))
 
         return cost
 

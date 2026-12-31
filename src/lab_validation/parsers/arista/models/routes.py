@@ -62,3 +62,7 @@ class AristaEvpnRoute:
     # vlan-aware-bundle, so a bundle's type 3 routes for different VNIs differ
     # only in it. None when the route key has none.
     ethernet_tag: int | None = None
+    # The path's standard communities and route targets, as Batfish writes
+    # them. None when 'show bgp evpn detail | json' was not collected, or
+    # cannot tell this path from another.
+    communities: frozenset[str] | None = None
