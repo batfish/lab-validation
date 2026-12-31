@@ -591,8 +591,9 @@ When pushing config to a running vJunos device programmatically:
   desugared form.
 - **Large configs as startup**: if a config is too large or complex for
   interactive push, use it as the containerlab `startup-config`. If
-  commit fails at boot, SSH never comes up — use a minimal startup
-  config and push terms post-boot.
+  commit fails at boot, SSH never comes up (see
+  [Troubleshooting](#troubleshooting)) — use a minimal startup config and
+  push terms post-boot.
 
 **Always re-collect after changing the lab.** The snapshot's
 `configs/<node>/show_running-config.txt` and every file under
@@ -796,8 +797,14 @@ those contexts and writes each VDOM's routing output to
 `vdom_<name>_<command>.txt`. health-check and validate do not enter a
 VDOM. vrnetlab cannot switch to multi-VDOM mode from a startup config,
 since FortiOS asks to confirm and logs out; boot without one and use
-`push-config`, which answers the prompt and logs back in. The evaluation
-VM allows only the root VDOM. See `snapshots/fortios_vdom_static/source/`.
+`push-config`, which answers the prompt and logs back in. See
+`snapshots/fortios_vdom_static/source/`.
+
+The evaluation VM allows one traffic VDOM. A second VDOM can be created
+once root is an admin VDOM (`set vdom-type admin` under
+`config system settings`). An admin VDOM has no `config firewall policy`,
+so two VDOMs cannot both have firewall policies. See
+`snapshots/fortios_vdom_address_names/source/`, on FortiOS 8.0.3.
 
 ### Nokia SR OS (SR-SIM)
 
@@ -1064,6 +1071,11 @@ pure IP routing (underlay, L3VPN, route reflectors, CE devices).
   lab that needs it absent, or set only in a group, puts
   `delete: host-name;` inside `system { }`, as
   `snapshots/junos_apply_groups_host_name/source/configs/r1.cfg` does.
+- vrnetlab gives the management interface 10.0.0.15/24 (gateway 10.0.0.2)
+  and 2001:db8::2/64, so pick other subnets for a lab. With a LAN of
+  10.0.0.0/24, a vJunos-router's pings to LAN addresses failed with
+  `sendto: Can't assign requested address`, and its static ARP entries were
+  not installed.
 
 **Arista cEOS**: Container-native EOS image. No KVM required, boots in
 under a minute. Startup configs use standard EOS CLI format. cEOS-64
@@ -1091,6 +1103,25 @@ See `examples/srsim-ceos-ebgp/`.
 **SSH connection refused after deploy**: vJunos-router takes 5-10 minutes to
 boot. Wait for `(healthy)` in `containerlab inspect` output before attempting
 SSH.
+
+**Junos VM is `(healthy)` but SSH never answers**: the console's login
+banner says `Amnesiac`, the prompt is `admin>` with no host name, and SSH
+fails with `Error reading SSH protocol banner`. The container turns
+`(healthy)` because vrnetlab waits only for the login prompt. One cause is
+a startup config that Junos refused to commit. The config is loaded, so
+`show configuration` prints it as if it were in force, but
+`show system commit` lists only the image's own commit. `docker logs` shows
+the `Amnesiac` banner but not the error. To see the error, open the serial
+console, which is port 5000 inside the container:
+
+```bash
+sudo docker exec -it clab-<topology>-<node> telnet localhost 5000
+```
+
+Log in with the kind's credentials from
+[Supported Vendor Profiles](#supported-vendor-profiles), and run
+`configure` and `commit check`. Fix the startup config and redeploy. Seen
+on vJunos-router 25.4R1.12.
 
 **`ssh lab` hangs or "TargetNotConnected"**: the SSM agent registers ~30-60s
 after the instance enters `running`. Confirm registration with
