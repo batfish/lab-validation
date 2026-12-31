@@ -1,0 +1,73 @@
+
+Phase: 1
+Type: ROUTE-LOOKUP
+Subtype: Resolve Egress Interface
+Result: ALLOW
+Config:
+Additional Information:
+found next-hop 10.10.10.1 using egress ifc  inside
+
+Phase: 2
+Type: ACCESS-LIST
+Subtype: log
+Result: ALLOW
+Config:
+access-group ACL-DENY in interface outside
+access-list ACL-DENY extended permit ip any any 
+Additional Information:
+
+Phase: 3
+Type: NAT
+Subtype: per-session
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 4
+Type: IP-OPTIONS
+Subtype: 
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 5
+Type: QOS
+Subtype: 
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 6
+Type: QOS
+Subtype: 
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 7
+Type: NAT
+Subtype: per-session
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 8
+Type: IP-OPTIONS
+Subtype: 
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 9
+Type: FLOW-CREATION
+Subtype: 
+Result: ALLOW
+Config:
+Additional Information:
+New flow created with id 24, packet dispatched to next module
+
+Result:
+output-interface: inside
+output-status: up
+output-line-status: up
+Action: allow

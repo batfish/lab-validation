@@ -1,0 +1,61 @@
+
+Phase: 1
+Type: ROUTE-LOOKUP
+Subtype: Resolve Egress Interface
+Result: ALLOW
+Config:
+Additional Information:
+found next-hop 10.11.11.1 using egress ifc  outside
+
+Phase: 2
+Type: ACCESS-LIST
+Subtype: log
+Result: ALLOW
+Config:
+access-group ACL-IN in interface inside
+access-list ACL-IN extended permit object-group OGS-BUILTIN-ICMP host 10.10.10.1 host 10.11.11.1 
+object-group service OGS-BUILTIN-ICMP
+ service-object object icmp 
+Additional Information:
+
+Phase: 3
+Type: NAT
+Subtype: per-session
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 4
+Type: IP-OPTIONS
+Subtype: 
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 5
+Type: QOS
+Subtype: 
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 6
+Type: INSPECT
+Subtype: np-inspect
+Result: ALLOW
+Config:
+Additional Information:
+
+Phase: 7
+Type: FLOW-CREATION
+Subtype: 
+Result: ALLOW
+Config:
+Additional Information:
+New flow created with id 23, packet dispatched to next module
+
+Result:
+output-interface: outside
+output-status: up
+output-line-status: up
+Action: allow

@@ -1,0 +1,22 @@
+
+Phase: 1
+Type: ROUTE-LOOKUP
+Subtype: Resolve Egress Interface
+Result: ALLOW
+Config:
+Additional Information:
+found next-hop 10.11.11.1 using egress ifc  outside
+
+Phase: 2
+Type: ACCESS-LIST
+Subtype: 
+Result: DROP
+Config:
+Implicit Rule
+Additional Information:
+
+Result:
+output-interface: outside
+output-status: up
+output-line-status: up
+Action: drop

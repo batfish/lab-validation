@@ -1,0 +1,85 @@
+# Preconditions for the ASA built-in service object lab (batfish/batfish#5223).
+#
+# The packet_tracer checks run the ASA's own packet-tracer for each packet in
+# validation/filter_matches.json and require the verdict recorded there, so
+# a collection only succeeds when the device still decides as the lab says:
+# the object-group OGS-BUILTIN-ICMP, whose only member is the built-in
+# service object `icmp`, matches ICMP and nothing else.
+
+# The ASA prints its built-in service objects only with `all`: the definition
+# of `icmp` (`object service icmp pre-defined` / ` service icmp`) is kept
+# with the collected data.
+collect:
+  - node: asa1
+    command: show running-config all object service
+
+checks:
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/0
+    description: inside link to h1 up
+  - type: interface_up
+    node: asa1
+    interface: GigabitEthernet0/1
+    description: outside link to h2 up
+  - type: route_exists
+    node: asa1
+    table: default
+    prefix: 10.10.10.0/24
+    description: inside subnet connected
+  - type: route_exists
+    node: asa1
+    table: default
+    prefix: 10.11.11.0/24
+    description: outside subnet connected
+  - type: command_output
+    node: asa1
+    command: show running-config all object service
+    matches:
+      - "^object service icmp pre-defined"
+      - "^ service icmp *$"
+    description: the built-in service object icmp exists and matches ICMP
+  - type: packet_tracer
+    node: asa1
+    interface: inside
+    protocol: icmp
+    source: 10.10.10.1
+    icmp_type: 8
+    icmp_code: 0
+    destination: 10.11.11.1
+    action: allow
+    rule: access-list ACL-IN extended permit object-group OGS-BUILTIN-ICMP host 10.10.10.1 host 10.11.11.1
+    description: ACL-IN permits an ICMP echo by its object-group line
+  - type: packet_tracer
+    node: asa1
+    interface: inside
+    protocol: tcp
+    source: 10.10.10.1
+    source_port: 40000
+    destination: 10.11.11.1
+    destination_port: 443
+    action: drop
+    rule: Implicit Rule
+    description: ACL-IN drops tcp/443, which the built-in object icmp does not match
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: icmp
+    source: 10.11.11.1
+    icmp_type: 8
+    icmp_code: 0
+    destination: 10.10.10.1
+    action: drop
+    rule: access-list ACL-DENY extended deny object-group OGS-BUILTIN-ICMP host 10.11.11.1 host 10.10.10.1
+    description: ACL-DENY drops an ICMP echo by its object-group deny line
+  - type: packet_tracer
+    node: asa1
+    interface: outside
+    protocol: tcp
+    source: 10.11.11.1
+    source_port: 40000
+    destination: 10.10.10.1
+    destination_port: 443
+    action: allow
+    rule: access-list ACL-DENY extended permit ip any any
+    description: ACL-DENY permits tcp/443 by its last line, past the object-group deny
