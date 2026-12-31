@@ -1,3 +1,4 @@
+import json
 import math
 
 import attr
@@ -26,6 +27,25 @@ from lab_validation.validators.batfish_models.routes import (
     MainRibRoute,
 )
 from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
+
+
+def _up_interface(name: str) -> InterfaceProperties:
+    return InterfaceProperties(
+        name=name,
+        access_vlan=None,
+        active=True,
+        all_prefixes=[],
+        allowed_vlans="",
+        bandwidth=0,
+        description=None,
+        interface_type="VLAN",
+        mtu=1500,
+        native_vlan=None,
+        speed=None,
+        switchport=False,
+        switchport_mode="NONE",
+        vrf="default",
+    )
 
 
 def test_diff_routes_cost() -> None:
@@ -763,6 +783,63 @@ def test_compare_all_interfaces_missing_vlan() -> None:
         expected_interfaces, batfish_interfaces
     )
     assert failures == {}
+
+
+def test_compare_all_interfaces_vlan_in_batfish() -> None:
+    """A VLAN interface in Batfish is compared, configured or not."""
+    device = [AristaInterface(name="Vlan100", bandwidth=0, mtu=1500, line=False)]
+    batfish = [_up_interface("Vlan100")]
+
+    failures = AristaValidator._compare_all_interfaces(device, batfish)
+
+    assert failures == {"vlan100": {"active": "Batfish: True, Arista: False"}}
+
+
+def test_compare_all_interfaces_missing_configured_vlan() -> None:
+    device = [AristaInterface(name="Vlan100", bandwidth=0, mtu=1500, line=True)]
+
+    failures = AristaValidator._compare_all_interfaces(
+        device, [], configured_vlans={"vlan100"}
+    )
+
+    assert failures == {"vlan100": f"Missing interface in Batfish: {device[0]}"}
+
+
+@pytest.mark.parametrize(
+    "config_dir",
+    # A lab with configs_from_startup keeps the running config under show/.
+    ["configs/r1", "show/r1"],
+)
+def test_validate_interface_properties_configured_vlans(
+    tmp_path, config_dir: str
+) -> None:
+    device_path = tmp_path / "show" / "r1"
+    device_path.mkdir(parents=True)
+    (tmp_path / config_dir).mkdir(parents=True, exist_ok=True)
+    (tmp_path / config_dir / "show_running-config.txt").write_text(
+        "vlan 200\n!\ninterface Vlan100\n   ip address 10.0.0.1/24\n!\n"
+    )
+    # Vlan4094 is a VLAN interface EOS created for an L3 VNI.
+    (device_path / AristaValidator.SHOW_INTERFACES_FILENAME).write_text(
+        json.dumps(
+            {
+                "interfaces": {
+                    name: {
+                        "name": name,
+                        "bandwidth": 0,
+                        "mtu": 1500,
+                        "lineProtocolStatus": "up",
+                        "interfaceStatus": "connected",
+                    }
+                    for name in ("Vlan100", "Vlan4094")
+                }
+            }
+        )
+    )
+
+    failures = AristaValidator(device_path).validate_interface_properties([], set())
+
+    assert list(failures) == ["vlan100"]
 
 
 def test_compare_all_interfaces_extra() -> None:

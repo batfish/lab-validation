@@ -56,6 +56,7 @@ from .utils.igp_adjacencies import (
     DeviceIgpNeighbor,
     compare_igp_adjacencies,
 )
+from .utils.running_config import running_config_lines
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -639,17 +640,8 @@ class NxosValidator(VendorValidator):
 
     def _running_config_has(self, command: str) -> bool:
         """Whether the collected running config has the line `command`."""
-        config = (
-            self.device_path.parent.parent
-            / "configs"
-            / self.device_path.name
-            / "show_running-config.txt"
-        )
-        if not config.is_file():
-            # A lab with configs_from_startup keeps the running
-            # config with the show outputs.
-            config = self.device_path / "show_running-config.txt"
-        return command in (line.strip() for line in config.read_text().splitlines())
+        lines = running_config_lines(self.device_path)
+        return command in (line.strip() for line in lines)
 
     def _get_evpn_routes(self) -> Sequence[NxosEvpnRoute] | None:
         """Parses and returns EVPN routes from show bgp l2vpn evpn.
