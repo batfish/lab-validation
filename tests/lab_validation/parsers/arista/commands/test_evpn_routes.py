@@ -59,6 +59,7 @@ def test_parse_show_bgp_evpn_json() -> None:
                         "asPathType": "Internal"
                     },
                     "localPreference": 10,
+                    "med": 50,
                     "weight": 20,
                     "nextHop": "3.2.2.2",
                     "routeType": {
@@ -139,6 +140,7 @@ def test_parse_show_bgp_evpn_json() -> None:
             as_path=(65000, 65100),
             as_path_type="Internal",
             local_preference=10,
+            med=50,
             weight=20,
             next_hop_ip="3.2.2.2",
             is_active=False,

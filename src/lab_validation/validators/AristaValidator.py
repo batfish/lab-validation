@@ -852,6 +852,12 @@ class AristaValidator(VendorValidator):
         if batfish_route.as_path != arista_route.as_path:
             cost.append(("as_path", 1.0))
 
+        # EOS prints no MED for a path without one, which Batfish gives
+        # metric 0, as the BGP RIB comparison does (so the two cannot be told
+        # apart).
+        if batfish_route.metric != (arista_route.med or 0):
+            cost.append(("metric", 1.0))
+
         if batfish_route.origin_type.lower() != arista_route.origin.lower():
             cost.append(("origin_type", 1.0))
 

@@ -66,3 +66,5 @@ class AristaEvpnRoute:
     # them. None when 'show bgp evpn detail | json' was not collected, or
     # cannot tell this path from another.
     communities: frozenset[str] | None = None
+    # The path's MED, which EOS prints only when the path has one.
+    med: int | None = attr.ib(default=None, converter=optional_int_converter)
