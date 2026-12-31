@@ -24,10 +24,11 @@ What the devices show:
   10.0.1.0/24 is not in the routing table.
 
 Batfish reports the members as ACCESS, which matches the device, and
-`test_interface_properties` compares that mode. It also counts the members
-as access ports of VLAN 1, so it keeps Vlan1 up and has a connected
-10.0.1.0/24 that the devices do not (batfish/batfish#10689):
-`test_main_rib_routes` fails on both nodes (see `validation/sickbay.yaml`).
+`test_interface_properties` compares that mode. Batfish counts
+Port-Channel1's native VLAN 1, which the trunk does not allow, so it
+keeps Vlan1 up and has a connected 10.0.1.0/24 that the devices do not
+(batfish/lab-validation#806): `test_main_rib_routes` fails on both nodes
+(see `validation/sickbay.yaml`).
 
 `checks.yaml` verifies that Port-Channel1 and its members are up on both
 switches, that all four eBGP sessions are established and that each switch

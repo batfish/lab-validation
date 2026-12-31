@@ -1,17 +1,15 @@
 # Expected failures for the port-channel switchport lab.
 #
-# Batfish treats Ethernet1 and Ethernet2, the members of Port-Channel1, as
-# access ports in VLAN 1 (their own default switchport settings), so it
-# counts them as VLAN 1 members and keeps Vlan1 up with a connected
-# 10.0.1.0/24. On EOS the members forward only as part of Port-Channel1
-# (forwardingModel dataLink), VLAN 1 has no ports, and Vlan1 is down with
-# no connected route.
+# Port-Channel1 is a trunk that allows VLANs 10 and 20, with native VLAN 1.
+# Batfish counts the native VLAN toward autostate although the trunk does
+# not allow it, so it keeps Vlan1 up with a connected 10.0.1.0/24. On EOS
+# VLAN 1 has no ports, and Vlan1 is down with no connected route.
 entries:
   - hostname: "r[12]"
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10689
+      reason: Vlan1 is up on a trunk's disallowed native VLAN, https://github.com/batfish/lab-validation/issues/806
   - hostname: "r[12]"
     test_name: test_interface_properties
     skip:
-      reason: Vlan1 is down on the device and up in Batfish, https://github.com/batfish/batfish/issues/10689
+      reason: Vlan1 is down on the device and up in Batfish, https://github.com/batfish/lab-validation/issues/806
