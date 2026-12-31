@@ -1,0 +1,38 @@
+# Junos static ARP entries with `publish` (batfish/batfish#10876).
+#
+#                 10.1.0.0/24 LAN (Linux bridge "sw")
+#   r1 ge-0/0/0 10.1.0.1 ------+
+#   r2 ge-0/0/0 10.1.0.2 ------+--- sw br0 10.1.0.5, MAC 00:00:5e:00:53:05
+#
+# r1 has published static ARP entries for 10.1.0.5 (sw's MAC) and
+# 10.1.0.6 (a MAC no device has). "sw" bridges the two router ports and
+# is itself the host 10.1.0.5; it has no configuration in the snapshot.
+
+name: junos-static-arp-publish
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+    sw:
+      kind: linux
+      image: ghcr.io/srl-labs/network-multitool
+      exec:
+        - ip link add br0 type bridge mcast_snooping 0 stp_state 0
+        - ip link set br0 address 00:00:5e:00:53:05
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set br0 up
+        - ip addr add 10.1.0.5/24 dev br0
+
+  links:
+    - endpoints: ["r1:eth1", "sw:eth1"]
+    - endpoints: ["r2:eth1", "sw:eth2"]

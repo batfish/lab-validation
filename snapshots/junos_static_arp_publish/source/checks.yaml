@@ -1,0 +1,66 @@
+# r1's static ARP entries for 10.1.0.5 and 10.1.0.6 have `publish`
+# (batfish/batfish#10876). r1 answers ARP for each with the entry's MAC
+# address, not its own: r2 resolves 10.1.0.5 to the LAN host's MAC and
+# reaches the host, and none of its packets to 10.1.0.5 reaches r1's
+# filter; r2 resolves 10.1.0.6 to 00:00:5e:00:53:06, which no device has,
+# and none of its packets to 10.1.0.6 reaches r1 either.
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0
+    description: "r1 LAN port"
+  - type: interface_up
+    node: r2
+    interface: ge-0/0/0
+    description: "r2 LAN port"
+  # r1 has both entries, flagged permanent and published.
+  - type: command_output
+    node: r1
+    command: show arp no-resolve
+    matches:
+      - '^00:00:5e:00:53:05 +10\.1\.0\.5 +ge-0/0/0\.0 +permanent published *$'
+      - '^00:00:5e:00:53:06 +10\.1\.0\.6 +ge-0/0/0\.0 +permanent published *$'
+    description: "r1's static ARP entries, published"
+  # The ping is answered by the host 10.1.0.5.
+  - type: command_output
+    node: r2
+    command: ping 10.1.0.5 count 3 rapid
+    matches:
+      - "3 packets transmitted, 3 packets received"
+    description: "r2 reaches 10.1.0.5"
+  # r2's packets go to 00:00:5e:00:53:06, which no device has.
+  - type: command_output
+    node: r2
+    command: ping 10.1.0.6 count 3 rapid
+    matches:
+      - "3 packets transmitted, 0 packets received"
+    description: "r2 does not reach 10.1.0.6"
+  # r2 resolved 10.1.0.5 to the host's MAC address and 10.1.0.6 to the MAC
+  # address of r1's published entry. Neither is r1's own.
+  - type: command_output
+    node: r2
+    command: show arp no-resolve
+    matches:
+      - '^00:00:5e:00:53:05 +10\.1\.0\.5 +ge-0/0/0\.0 '
+      - '^00:00:5e:00:53:06 +10\.1\.0\.6 +ge-0/0/0\.0 '
+    description: "r2's ARP entries for 10.1.0.5 and 10.1.0.6 are the entries' MACs"
+  # None of r2's packets to 10.1.0.5 or 10.1.0.6 reached r1, whose filter
+  # counts them.
+  - type: command_output
+    node: r1
+    command: show firewall filter FROM-LAN
+    matches:
+      - "^TO-HOST +0 +0 *$"
+      - "^TO-UNUSED +0 +0 *$"
+    description: "no packet to 10.1.0.5 or 10.1.0.6 reached r1"
+
+# On record beside the profile's commands: r2's pings, and r1's filter
+# counters for packets to 10.1.0.5 and 10.1.0.6 (the checks above have
+# pinged by then).
+collect:
+  - node: r2
+    command: ping 10.1.0.5 count 3 rapid
+  - node: r2
+    command: ping 10.1.0.6 count 3 rapid
+  - node: r1
+    command: show firewall filter FROM-LAN | display json

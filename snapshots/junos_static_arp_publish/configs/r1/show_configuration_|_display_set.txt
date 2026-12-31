@@ -1,0 +1,26 @@
+set version 25.4R1.12
+set system host-name r1
+set system root-authentication encrypted-password "$6$fgkPnHJ9$OnysgMnBf4xow/5nCHu3AYk6uDksqJ9pctclDrJHd5x9xxQ88jFz/JeINvue5T69qz2L5seNNoL32GvjIcubT/"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$B0sZbWC4$wCiqer4n158/z4JwC14NasALlCuhIvsyu/70A2QQBbH9J.yVjIEYbjXmksTC6v3OFSpmRAmFvDllsztmCu5ny/"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 unit 0 family inet filter input FROM-LAN
+set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.1/24 arp 10.1.0.5 mac 00:00:5e:00:53:05
+set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.1/24 arp 10.1.0.5 publish
+set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.1/24 arp 10.1.0.6 mac 00:00:5e:00:53:06
+set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.1/24 arp 10.1.0.6 publish
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set firewall family inet filter FROM-LAN term TO-HOST from destination-address 10.1.0.5/32
+set firewall family inet filter FROM-LAN term TO-HOST then count TO-HOST
+set firewall family inet filter FROM-LAN term TO-HOST then discard
+set firewall family inet filter FROM-LAN term TO-UNUSED from destination-address 10.1.0.6/32
+set firewall family inet filter FROM-LAN term TO-UNUSED then count TO-UNUSED
+set firewall family inet filter FROM-LAN term TO-UNUSED then accept
+set firewall family inet filter FROM-LAN term OTHER then accept
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2

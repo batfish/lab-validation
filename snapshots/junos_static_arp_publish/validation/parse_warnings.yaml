@@ -1,0 +1,19 @@
+# Config lines r1 accepted that Batfish must recognize
+# (batfish/batfish#10876).
+#
+# r1's static ARP entries have `publish`. The startup config writes each
+# entry as `arp <ip> mac <mac> publish`, and `show configuration |
+# display set` prints it back as two lines, one with `mac` and one with
+# `publish` alone:
+#
+#   set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.1/24 arp 10.1.0.5 mac 00:00:5e:00:53:05
+#   set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.1/24 arp 10.1.0.5 publish
+#
+# test_recognized_lines fails if Batfish reports the `publish` lines as
+# unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "arp 10.1.0.5 publish"
+  - host: r1
+    contains: "arp 10.1.0.6 publish"
