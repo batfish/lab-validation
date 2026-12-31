@@ -61,15 +61,9 @@ management interface (fxp0) in that subnet.
   (`show/r1/show_firewall_filter_FROM-LAN_|_display_json.txt`): r1
   received neither.
 
-`show/connectivity.yaml` records r2's ping to 10.1.0.5 as a success.
-Batfish's traceroute for it is compared by `test_connectivity_matrix`.
-A model in which r1 itself takes the traffic for an address it publishes,
-whatever the entry's MAC address, has the trace enter r1 and be
-discarded by `FROM-LAN` (DENIED_IN). The ping to 10.1.0.6 is not in the
-matrix: no device answers for it, and Batfish models an unanswered
-address in a connected subnet as delivered to the subnet, so its
-disposition there would not tell r1 from the subnet. What r1 does with
-it is in r2's ARP table and r1's `TO-UNUSED` counter.
+The lab has no `show/connectivity.yaml`, so `test_connectivity_matrix`
+does not compare Batfish's traceroute for either ping. Both outcomes turn
+on the MAC address in r1's ARP reply, which Batfish does not model.
 
 ## What Batfish reads
 
@@ -81,12 +75,7 @@ lines, one with `mac` and one with `publish` alone
     set interfaces ge-0/0/0 unit 0 family inet address 10.1.0.1/24 arp 10.1.0.5 publish
 
 `validation/parse_warnings.yaml` expects Batfish to recognize the
-`publish` lines (`test_recognized_lines`, expected to fail for
-batfish/batfish#10896). A Batfish that does not reads
-both entries as unpublished, and its trace for r2's ping to 10.1.0.5 then
-ends in the subnet, as the device's does, for that reason alone. Once it
-reads them, `test_connectivity_matrix` compares what it does with a
-published entry whose MAC address is not r1's.
+`publish` lines (`test_recognized_lines`).
 
 `checks.yaml` checks that both LAN ports are up, that r1's entries are
 published, that r2's ping to 10.1.0.5 is answered and its ping to
