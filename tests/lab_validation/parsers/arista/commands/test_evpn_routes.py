@@ -159,3 +159,30 @@ def test_get_as_path() -> None:
     assert _get_as_path("65101 i") == (65101,)
     assert _get_as_path("65101 e") == (65101,)
     assert _get_as_path("65101 65102 ?") == (65101, 65102)
+
+
+def _imet_path(next_hop: str) -> str:
+    return (
+        '{"asPathEntry": {"asPath": "i", "asPathType": "Local"}, "weight": 0,'
+        f' "nextHop": "{next_hop}",'
+        ' "routeType": {"origin": "Igp", "valid": true, "active": true}}'
+    )
+
+
+def test_parse_show_bgp_evpn_json_imet_ethernet_tag() -> None:
+    """A vlan-aware-bundle's type 3 routes under one RD differ only in their
+    Ethernet tag, which EOS sets to the VNI; both are kept and told apart."""
+    text = (
+        '{"vrf": "default", "evpnRoutes": {'
+        '"RD: 10.255.0.1:1 imet 10010 10.255.0.1": {"routeKeyDetail": {"eti": 10010,'
+        ' "ipGenAddr": "10.255.0.1", "domain": "local", "rd": "10.255.0.1:1",'
+        ' "nlriType": "imet"}, "evpnRoutePaths": [' + _imet_path("") + "]},"
+        '"RD: 10.255.0.1:1 imet 10020 10.255.0.1": {"routeKeyDetail": {"eti": 10020,'
+        ' "ipGenAddr": "10.255.0.1", "domain": "local", "rd": "10.255.0.1:1",'
+        ' "nlriType": "imet"}, "evpnRoutePaths": [' + _imet_path("") + "]}}}"
+    )
+    routes = parse_show_bgp_evpn_json(text)
+    assert [r.ethernet_tag for r in routes] == [10010, 10020]
+    assert {r.network for r in routes} == {"10.255.0.1/32"}
+    assert {r.route_distinguisher for r in routes} == {"10.255.0.1:1"}
+    assert routes[0] != routes[1]

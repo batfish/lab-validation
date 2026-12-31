@@ -58,3 +58,7 @@ class AristaEvpnRoute:
 
     # Evpn attributes
     route_distinguisher: str
+    # The NLRI's Ethernet tag ID (`eti`). EOS sets it to the VNI in a
+    # vlan-aware-bundle, so a bundle's type 3 routes for different VNIs differ
+    # only in it. None when the route key has none.
+    ethernet_tag: int | None = None

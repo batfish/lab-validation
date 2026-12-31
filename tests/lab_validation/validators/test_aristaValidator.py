@@ -25,6 +25,7 @@ from lab_validation.validators.batfish_models.routes import (
     EvpnRibRoute,
     MainRibRoute,
 )
+from lab_validation.validators.batfish_models.vxlan import VxlanVniProperties
 
 
 def test_diff_routes_cost() -> None:
@@ -1135,3 +1136,104 @@ def test_compute_next_hop_cost_vrf() -> None:
     assert AristaValidator.compute_next_hop_cost(
         attr.evolve(route, egress_vrf=None), NextHopVrf(vrf="B")
     ) == [("next_hop_vrf", 5.0)]
+
+
+def _vni(vni: int, vlan: int | None, flood: set[str] | None) -> VxlanVniProperties:
+    return VxlanVniProperties(
+        node="leaf1",
+        vrf="default",
+        vni=vni,
+        vlan=vlan,
+        local_vtep_ip="10.255.0.1",
+        multicast_group=None if flood is not None else "239.1.1.1",
+        vtep_flood_list=None if flood is None else frozenset(flood),
+    )
+
+
+def test_validate_vxlan_vni_properties_match() -> None:
+    assert (
+        AristaValidator._validate_vxlan_vni_properties(
+            {10010: 10, 10020: 20},
+            {10: frozenset({"10.255.0.2"})},
+            [_vni(10010, 10, {"10.255.0.2"}), _vni(10020, 20, set())],
+        )
+        == {}
+    )
+
+
+def test_validate_vxlan_vni_properties_vlan_not_listed_floods_to_none() -> None:
+    # The device does not list VLAN 20, so VNI 10020 floods to no VTEP.
+    assert AristaValidator._validate_vxlan_vni_properties(
+        {10010: 10, 10020: 20},
+        {10: frozenset({"10.255.0.2"})},
+        [_vni(10010, 10, {"10.255.0.2"}), _vni(10020, 20, {"10.255.0.2"})],
+    ) == {10020: {"vtep_flood_list": {"device": [], "batfish": ["10.255.0.2"]}}}
+
+
+def test_validate_vxlan_vni_properties_missing_and_extra() -> None:
+    assert AristaValidator._validate_vxlan_vni_properties(
+        {10010: 10},
+        {},
+        [_vni(10010, 11, None), _vni(10030, 30, set()), _vni(5000, None, set())],
+    ) == {
+        10010: {
+            "vlan": {"device": 10, "batfish": 11},
+            "vtep_flood_list": {"device": [], "batfish": "multicast group 239.1.1.1"},
+        },
+        10030: {"device": "not an L2 VNI", "batfish": "L2 VNI"},
+    }
+    assert AristaValidator._validate_vxlan_vni_properties({10010: 10}, {}, []) == {
+        10010: "VNI missing in Batfish"
+    }
+
+
+def test_validate_vxlan_vni_properties_skips_without_data(tmp_path) -> None:
+    assert AristaValidator(tmp_path).validate_vxlan_vni_properties([]) is None
+    (tmp_path / AristaValidator.SHOW_VXLAN_VNI_FILENAME).write_text(
+        '{"vxlanIntfs": {}}'
+    )
+    (tmp_path / AristaValidator.SHOW_VXLAN_FLOOD_VTEP_FILENAME).write_text(
+        '{"floodMap": {}}'
+    )
+    assert AristaValidator(tmp_path).validate_vxlan_vni_properties([]) is None
+
+
+def test_validate_evpn_rib_routes_one_imet_route_per_vni() -> None:
+    """Two type 3 routes under one RD that differ only in Ethernet tag (VNI)
+    are two routes: one Batfish route matches one of them, not both."""
+
+    def imet(eti: int) -> AristaEvpnRoute:
+        return AristaEvpnRoute(
+            vrf="default",
+            is_active=True,
+            network="10.255.0.1",
+            next_hop_ip=None,
+            local_preference=None,
+            as_path=(),
+            as_path_type="Local",
+            weight=0,
+            origin="Igp",
+            origin_protocol=None,
+            route_distinguisher="10.255.0.1:1",
+            ethernet_tag=eti,
+        )
+
+    batfish_route = EvpnRibRoute(
+        vrf="default",
+        network="10.255.0.1/32",
+        next_hop=NextHopDiscard(),
+        protocol="bgp",
+        metric=0,
+        communities=(),
+        local_preference=100,
+        as_path="",
+        origin_protocol=None,
+        origin_type="IGP",
+        tag=0,
+        route_distinguisher="10.255.0.1:1",
+    )
+    failures = AristaValidator("unused")._validate_evpn_rib_routes(
+        [imet(10010), imet(10020)], [batfish_route]
+    )
+    assert len(failures) == 1
+    assert "ethernet_tag=10020" in next(iter(failures))
