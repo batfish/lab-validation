@@ -1,0 +1,9 @@
+
+neighbor 10.1.1.1
+ remote-as 65001                   [n:G]
+ address-family IPv4 Unicast       [n:G]
+  optimal-route-reflection 0.0.0.0 [dflt]
+  policy PASS in                   [n:G]
+  policy TAG-OUT out               [n:G]
+  send-community-ebgp              [n:G]
+  send-extended-community-ebgp     [n:G]

@@ -1,0 +1,32 @@
+# Both of xrv's sessions are up, and the prefix it originates has reached
+# each FRR peer. Which communities the prefix carries there is what the lab
+# records; it is not checked here.
+checks:
+  - type: bgp_peer_established
+    node: xrv
+    neighbor: 10.1.1.1
+  - type: bgp_peer_established
+    node: xrv
+    neighbor: 10.1.2.1
+  - type: bgp_peer_established
+    node: frr-a
+    neighbor: 10.1.1.0
+  - type: bgp_peer_established
+    node: frr-b
+    neighbor: 10.1.2.0
+  - type: route_exists
+    node: frr-a
+    table: default
+    prefix: 192.0.2.0/24
+  - type: route_exists
+    node: frr-b
+    table: default
+    prefix: 192.0.2.0/24
+
+# Where each of xrv's neighbors takes its settings from: IOS XR marks a line
+# inherited from neighbor-group G with [n:G].
+collect:
+  - node: xrv
+    command: show bgp neighbor 10.1.1.1 configuration
+  - node: xrv
+    command: show bgp neighbor 10.1.2.1 configuration

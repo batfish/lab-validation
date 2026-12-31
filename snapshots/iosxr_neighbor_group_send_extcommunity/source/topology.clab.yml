@@ -1,0 +1,31 @@
+# IOS XR send-extended-community-ebgp set in a neighbor-group, and the same
+# lines set on a neighbor itself.
+#   xrv eth1 -- frr-a eth1  10.1.1.0/31  (xrv .0, frr-a .1)  use neighbor-group G
+#   xrv eth2 -- frr-b eth1  10.1.2.0/31  (xrv .0, frr-b .1)  configured directly
+# xrv (AS 65000) originates 192.0.2.0/24 and adds an extended community on
+# the way out; frr-a and frr-b (AS 65001) show whether it arrives.
+name: iosxr-neighbor-group-send-extcommunity
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+  nodes:
+    xrv:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xrv.cfg
+      env:
+        QEMU_CPU: qemu64
+    frr-a:
+      kind: frr
+      startup-config: configs/frr-a.conf
+    frr-b:
+      kind: frr
+      startup-config: configs/frr-b.conf
+  links:
+    - endpoints: ["xrv:eth1", "frr-a:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv:eth2", "frr-b:eth1"]
+      mtu: 1500

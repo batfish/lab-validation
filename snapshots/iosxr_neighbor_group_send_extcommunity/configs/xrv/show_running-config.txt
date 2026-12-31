@@ -1,0 +1,88 @@
+
+Building configuration...
+!! IOS XR Configuration 6.0.1
+!! Last configuration change at Thu Dec 31 17:15:26 2026 by admin
+!
+hostname xrv
+username clab
+ group root-system
+ group cisco-support
+ secret 5 $1$4iVf$vFg/2gAqt7ZOYkCcYBL2d/
+!
+vrf clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ address-family ipv4 unicast
+ !
+ address-family ipv6 unicast
+ !
+!
+interface MgmtEth0/0/CPU0/0
+ description Containerlab management interface
+ vrf clab-mgmt
+ ipv4 address 10.0.0.15 255.255.255.0
+ ipv6 address 2001:db8::2/64
+!
+interface GigabitEthernet0/0/0/0
+ ipv4 address 10.1.1.0 255.255.255.254
+!
+interface GigabitEthernet0/0/0/1
+ ipv4 address 10.1.2.0 255.255.255.254
+!
+route-policy PASS
+  pass
+end-policy
+!
+route-policy TAG-OUT
+  set extcommunity rt (65000:1) additive
+  pass
+end-policy
+!
+router static
+ address-family ipv4 unicast
+  192.0.2.0/24 Null0
+ !
+ vrf clab-mgmt
+  address-family ipv4 unicast
+   0.0.0.0/0 10.0.0.2
+  !
+  address-family ipv6 unicast
+   ::/0 2001:db8::1
+  !
+ !
+!
+router bgp 65000
+ bgp router-id 10.255.0.1
+ address-family ipv4 unicast
+  network 192.0.2.0/24
+ !
+ neighbor-group G
+  remote-as 65001
+  address-family ipv4 unicast
+   send-community-ebgp
+   route-policy PASS in
+   route-policy TAG-OUT out
+   send-extended-community-ebgp
+  !
+ !
+ neighbor 10.1.1.1
+  use neighbor-group G
+ !
+ neighbor 10.1.2.1
+  remote-as 65001
+  address-family ipv4 unicast
+   send-community-ebgp
+   route-policy PASS in
+   route-policy TAG-OUT out
+   send-extended-community-ebgp
+  !
+ !
+!
+xml agent tty
+!
+netconf-yang agent
+ ssh
+!
+ssh server v2
+ssh server vrf clab-mgmt
+ssh server netconf vrf clab-mgmt
+end
