@@ -17,24 +17,3 @@ entries:
       reason: https://github.com/batfish/batfish/issues/10798
     failures:
       - "mtu: Batfish: 1500, JUNOS: inet MTU 1514"
-  # r2's irb.200 and irb.600 are the routing interfaces of bridge domains
-  # with no port. The device keeps them down (Hardware-Down) and their
-  # addresses get only a Local route with next hop Reject. Batfish keeps
-  # them active, with a connected and a local route on the irb.
-  - hostname: r2
-    test_name: test_interface_properties
-    skip:
-      skip_type: xfail
-      reason: https://github.com/batfish/batfish/issues/10869
-    failures:
-      - "active: Batfish: True, JUNOS: admin=True line=False"
-  - hostname: r2
-    test_name: test_main_rib_routes
-    skip:
-      skip_type: xfail
-      reason: https://github.com/batfish/batfish/issues/10869
-    failures:
-      - "network='10.3.200.1/32'"
-      - "network='10.3.60.1/32'"
-      - "network='10.3.200.0/24'"
-      - "network='10.3.60.0/24'"
