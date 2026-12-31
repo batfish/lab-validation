@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "node": "r1",
+      "policy": "P2_OUT",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.0/24",
+        "asPath": [65001],
+        "originType": "incomplete",
+        "originatorIp": "10.0.1.1",
+        "nextHopIp": "10.0.1.1",
+        "sourceProtocol": "bgp"
+      },
+      "session": {
+        "localAs": 65000,
+        "remoteAs": 65002,
+        "localIp": "10.0.2.0",
+        "remoteIp": "10.0.2.1"
+      },
+      "action": "PERMIT",
+      "output": {"metric": 201},
+      "device": "show/p2/show_ip_bgp_vrf_all_|_json.txt lines 47-57: p2 receives 10.1.0.0/24 from r1 with med 201"
+    },
+    {
+      "node": "r1",
+      "policy": "P1_IN",
+      "direction": "in",
+      "route": {
+        "network": "10.1.0.0/24",
+        "asPath": [65001],
+        "originType": "incomplete",
+        "originatorIp": "10.0.1.1",
+        "nextHopIp": "10.0.1.1"
+      },
+      "session": {
+        "localAs": 65000,
+        "remoteAs": 65001,
+        "localIp": "10.0.1.0",
+        "remoteIp": "10.0.1.1"
+      },
+      "action": "PERMIT",
+      "output": {"localPreference": 101},
+      "device": "show/r1/show_ip_bgp_vrf_all_|_json.txt lines 47-54: r1 accepts 10.1.0.0/24 from p1 with localPreference 101"
+    }
+  ]
+}
