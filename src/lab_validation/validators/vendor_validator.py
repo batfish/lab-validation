@@ -5,7 +5,7 @@ for validating Batfish network analysis results against real network device data
 """
 
 from abc import ABC
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import AbstractSet, Any
 
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
@@ -156,19 +156,6 @@ class VendorValidator(ABC):
         Returns a failure per structure the device reports using, or None
         when the vendor's validator does not implement the comparison or the
         lab has no device data for it; the test skips.
-        """
-        return None
-
-    def validate_prefix_lists(
-        self, batfish_lists: Mapping[str, frozenset[str]]
-    ) -> dict[Any, Any] | None:
-        """Compares the prefixes of each prefix-list (or prefix set) the
-        device reports, IPv4 and IPv6, with those of Batfish's route filter
-        lists of the same name. ``batfish_lists`` maps each name to its
-        prefixes, written as ipaddress writes them.
-
-        Returns None when the vendor's validator does not implement the
-        comparison or the lab has no device data for it; the test skips.
         """
         return None
 
