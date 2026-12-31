@@ -72,12 +72,13 @@ What this shows about Junos:
 
 Batfish renders an extended community as the empty string when it
 matches a Junos community regex against it (batfish/lab-validation#575),
-so none of these `target:` regexes deletes anything in Batfish, and
-`test_bgp_rib_routes` on `dut` is an expected failure in
-`validation/sickbay.yaml` for that. Once extended communities are
-rendered, the results above say how the administrator must be printed:
-as Junos prints it, with the `L` suffix for a 4-byte AS and dotted for
-an IPv4 address.
+so `target:655360L:*` and `target:65000L:*` delete nothing in Batfish.
+It converts `target:65000:*` to a match on the administrator's value
+instead, which deletes the 2-byte, 4-byte, and IPv4 route targets of
+administrator 65000. `test_bgp_rib_routes` on `dut` is an expected
+failure in `validation/sickbay.yaml` for both. The results above say how
+the administrator must be matched: as Junos prints it, with the `L`
+suffix for a 4-byte AS and dotted for an IPv4 address.
 
 ## Sessions
 
