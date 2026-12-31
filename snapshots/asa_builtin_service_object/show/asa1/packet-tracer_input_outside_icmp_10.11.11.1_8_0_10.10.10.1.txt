@@ -1,0 +1,25 @@
+
+Phase: 1
+Type: ROUTE-LOOKUP
+Subtype: Resolve Egress Interface
+Result: ALLOW
+Config:
+Additional Information:
+found next-hop 10.10.10.1 using egress ifc  inside
+
+Phase: 2
+Type: ACCESS-LIST
+Subtype: log
+Result: DROP
+Config:
+access-group ACL-DENY in interface outside
+access-list ACL-DENY extended deny object-group OGS-BUILTIN-ICMP host 10.11.11.1 host 10.10.10.1 
+object-group service OGS-BUILTIN-ICMP
+ service-object object icmp 
+Additional Information:
+
+Result:
+output-interface: inside
+output-status: up
+output-line-status: up
+Action: drop

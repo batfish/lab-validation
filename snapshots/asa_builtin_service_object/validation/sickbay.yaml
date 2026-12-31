@@ -1,0 +1,11 @@
+entries:
+  # Batfish defines the ASA's built-in service object `icmp` with no
+  # protocol, so `service-object object icmp` matches every packet: ACL-IN
+  # permits tcp/443 and ACL-DENY denies it, where the ASA matches only ICMP.
+  - hostname: asa1
+    test_name: test_filter_matches
+    skip:
+      reason: https://github.com/batfish/batfish/issues/5223
+    failures:
+      - "ACL-IN  {'srcIps': '10.10.10.1', 'dstIps': '10.11.11.1', 'ipProtocols': ['tcp'], 'srcPorts': '40000', 'dstPorts': '443'}: device DENY, Batfish PERMIT"
+      - "ACL-DENY  {'srcIps': '10.11.11.1', 'dstIps': '10.10.10.1', 'ipProtocols': ['tcp'], 'srcPorts': '40000', 'dstPorts': '443'}: device PERMIT, Batfish DENY"
