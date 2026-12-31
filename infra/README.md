@@ -553,6 +553,21 @@ ssh lab \
 
 Then re-download and re-validate locally.
 
+`push-config` commits on Junos, IOS XR, and SR OS. On the other vendors but
+FortiOS it prints the session, with the node's answer to each line.
+
+To look at a node or disturb it, such as by clearing a session before
+collecting again, use `run`. Each argument is one command:
+
+```bash
+ssh lab \
+    'cd ~/lab && PYTHONPATH=src python3 -m lab_builder run mylab/topology.clab.yml r1 "show ip bgp" "clear ip ospf process" --yes'
+```
+
+A command that asks to confirm needs `--yes`; without it `run` prints the
+question and stops. FRR and SONiC nodes give a Linux shell, so a routing
+command there is `vtysh -c '...'` (with `sudo` on SONiC).
+
 To take a link down on a vrnetlab VM, shut the port in the device's own
 CLI (`set status down` on FortiOS). `ip link set ethN down` in the
 container leaves the VM's port up, because the VM's NIC is a separate tap
@@ -650,7 +665,8 @@ Run on EC2 as `PYTHONPATH=src python3 -m lab_builder <command>`:
 | `validate <topo.yml> --checks FILE [--timeout N]`                        | Run topology-level validation checks |
 | `collect <topo.yml> --output-dir DIR`                                    | Collect show commands from all nodes |
 | `recollect <topo.yml> NODE --output-dir DIR`                             | Re-collect one node                  |
-| `push-config <topo.yml> NODE FILE`                                       | Push set-format config and commit    |
+| `push-config <topo.yml> NODE FILE`                                       | Push config lines to a node          |
+| `run <topo.yml> NODE CMD... [--yes]`                                     | Run show or clear commands on a node |
 | `build-snapshot <topo.yml> --name N --collected-dir D --snapshots-dir S` | Package as snapshot                  |
 | `destroy <topo.yml>`                                                     | Tear down topology                   |
 
