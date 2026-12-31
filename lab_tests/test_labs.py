@@ -786,16 +786,15 @@ def test_routing_policy_matches(
             )
             for prefix in spec["routes"]
         ]
-        rows = (
+        rows = answer_or_validation_error(
             bf.q.testRoutePolicies(
                 nodes=escape_name(spec["node"]),
                 policies=",".join(escape_name(name) for name in spec["policies"]),
                 inputRoutes=routes,
                 direction="in",
-            )
-            .answer(snapshot=snapshot)
-            .frame()
-        )
+            ),
+            snapshot,
+        ).frame()
         assert len(rows) == len(routes) * len(spec["policies"])
         for row in rows.itertuples():
             prefix = row.Input_Route.network
@@ -827,17 +826,18 @@ def _routing_policy_case_mismatches(
     kwargs: dict[str, Any] = {}
     if "session" in case:
         kwargs["bgpSessionProperties"] = BgpSessionProperties(**case["session"])
-    rows = (
+    # A policy Batfish cannot evaluate fails the question: a ValidationError,
+    # so that a sickbay entry can expect it.
+    rows = answer_or_validation_error(
         bf.q.testRoutePolicies(
             nodes=escape_name(case["node"]),
             policies=escape_name(case["policy"]),
             inputRoutes=[route],
             direction=case["direction"],
             **kwargs,
-        )
-        .answer(snapshot=snapshot)
-        .frame()
-    )
+        ),
+        snapshot,
+    ).frame()
     label = f"{case['node']} {case['policy']} {case['direction']} {route.network}"
     if len(rows) != 1:
         return [f"{label}: Batfish returned {len(rows)} rows, expected 1"]

@@ -16,8 +16,8 @@ class IosBgpRoute:
     metric = attr.ib(type=int, kw_only=True)
     local_preference = attr.ib(type=int, kw_only=True)
     weight = attr.ib(type=int, kw_only=True)
-    # TODO: need show data with as-sets so we can do better parsing
-    as_path = attr.ib(type=Sequence[int], kw_only=True)
+    # An AS_SET of more than one AS is a tuple of its ASes.
+    as_path = attr.ib(type=Sequence[int | tuple[int, ...]], kw_only=True)
     origin_type = attr.ib(type=str, kw_only=True)
     # The table form has neither of these. None is not compared.
     # Standard communities, as "AA:NN".

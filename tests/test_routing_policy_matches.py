@@ -5,8 +5,10 @@ from unittest.mock import MagicMock
 
 import pandas as pd
 import pytest
+from pybatfish.exception import BatfishException
 
 from lab_tests import lab_getters, test_labs
+from lab_tests.bf_getters import BatfishAnswerError
 from lab_validation.validators.vendor_validator import ValidationError
 
 
@@ -144,3 +146,31 @@ def test_case_wrong_action_is_a_failure(
     assert e.value.failures == [
         "r1 P2_OUT out 10.1.0.0/24: device PERMIT, Batfish DENY"
     ]
+
+
+def test_case_batfish_error_is_a_validation_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A policy Batfish fails to evaluate fails the test as a sickbay can expect."""
+    case = {
+        "node": "r1",
+        "policy": "P",
+        "direction": "in",
+        "route": {"network": "10.1.0.0/24", "asPath": [65001]},
+        "action": "PERMIT",
+    }
+    validation = tmp_path / "mylab" / "validation"
+    validation.mkdir(parents=True)
+    (validation / "routing_policy_matches.json").write_text(
+        json.dumps({"cases": [case]})
+    )
+    monkeypatch.setattr(lab_getters, "SNAPSHOT_PATH", tmp_path)
+    pytestconfig = MagicMock()
+    pytestconfig.getoption.return_value = "mylab"
+    bf = MagicMock()
+    bf.q.testRoutePolicies.return_value.answer.side_effect = BatfishException(
+        "java.util.regex.PatternSyntaxException: Illegal repetition"
+    )
+
+    with pytest.raises(BatfishAnswerError, match="Illegal repetition"):
+        test_labs.test_routing_policy_matches(bf, "snapshot", pytestconfig)

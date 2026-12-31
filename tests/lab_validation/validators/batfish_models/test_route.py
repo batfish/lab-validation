@@ -85,6 +85,8 @@ def test_convert_as_path() -> None:
     assert convert_as_path("1 (2 3)") == (1, (2, 3))
     assert convert_as_path("1 (2) 3") == (1, (2,), 3)
     assert convert_as_path("(1 2) (3)") == ((1, 2), (3,))
+    # Batfish prints an AS_SET of more than one AS in braces.
+    assert convert_as_path("1 {2,3}") == (1, (2, 3))
     assert convert_as_path((1, 2)) == (1, 2)
     assert convert_as_path(((1, 2),)) == ((1, 2),)
     # Probably wouldn't show up in real data, but testing because we're not certain
