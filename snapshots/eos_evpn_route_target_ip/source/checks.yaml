@@ -1,0 +1,54 @@
+# Preconditions for the EVPN route-target lab (batfish/batfish#10918):
+# the underlay session is up, each leaf reaches the other's VTEP, and each
+# VRF installs the other leaf's Type-5 route, which it imports only by the
+# route target with an IPv4-address administrator. The routes show that the
+# EVPN session over Loopback0 is up too.
+
+checks:
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.0.0.1
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.0.0.0
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.255.0.2
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.255.0.1
+  - type: route_exists
+    node: leaf1
+    table: default
+    prefix: 10.254.0.2/32
+  - type: route_exists
+    node: leaf2
+    table: default
+    prefix: 10.254.0.1/32
+  - type: route_exists
+    node: leaf2
+    table: V5
+    prefix: 10.1.1.5/32
+  - type: route_exists
+    node: leaf1
+    table: V5
+    prefix: 10.1.2.5/32
+  - type: route_exists
+    node: leaf2
+    table: V6
+    prefix: 10.1.1.6/32
+  - type: route_exists
+    node: leaf1
+    table: V6
+    prefix: 10.1.2.6/32
+  # The route target as the device carries it: IPv4-address type.
+  - type: command_output
+    node: leaf2
+    command: show bgp evpn route-type ip-prefix 10.1.1.5/32 detail
+    matches:
+      - 'Route-Target-IP:10\.255\.0\.1:9'
+  - type: command_output
+    node: leaf2
+    command: show bgp evpn route-type ip-prefix 10.1.1.6/32 detail
+    matches:
+      - 'Route-Target-IP:0\.0\.1\.6:6'
