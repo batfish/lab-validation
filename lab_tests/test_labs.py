@@ -743,6 +743,12 @@ def test_vi_model(bf: Session, snapshot: str) -> None:
 def test_routing_policy_matches(
     bf: Session, snapshot: str, pytestconfig: Config
 ) -> None:
+    """Compare Batfish's routing policy decisions with the device's.
+
+    validation/routing_policy_matches.json names a node, a list of prefixes,
+    and, for each of the node's policies, the prefixes the device accepted
+    through it. Batfish's testRoutePolicies must permit those and deny the rest.
+    """
     path = (
         snapshot_path(pytestconfig.getoption(LAB_NAME_CONFIG_OPTION))
         / "validation"
@@ -771,14 +777,16 @@ def test_routing_policy_matches(
         .frame()
     )
     assert len(rows) == len(routes) * len(spec["policies"])
+    mismatches = []
     for row in rows.itertuples():
         prefix = row.Input_Route.network
-        accepted = prefix in spec["policies"][row.Policy_Name]
-        assert row.Action == ("PERMIT" if accepted else "DENY"), (
-            row.Policy_Name,
-            prefix,
-            row.Action,
-        )
+        expected = "PERMIT" if prefix in spec["policies"][row.Policy_Name] else "DENY"
+        if row.Action != expected:
+            mismatches.append(
+                f"{row.Policy_Name} {prefix}: device {expected}, Batfish {row.Action}"
+            )
+    if mismatches:
+        raise ValidationError("\n".join(mismatches), mismatches)
 
 
 def test_filter_matches(
