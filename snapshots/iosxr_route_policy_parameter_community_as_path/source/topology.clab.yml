@@ -1,0 +1,39 @@
+# IOS XR route-policies whose parameters name a community-set, an
+# as-path-set, or the two halves of a community:
+#   SET_COMM(65000, 7) in from frr-a   set community ($AS:$V)
+#   MATCH_AP(AP) in from frr-b         if as-path in $S then pass
+#   SET_COMM_SET(CS) out to frr-b      set community $S
+# frr-c is xrv's iBGP peer, to which xrv sends what it accepted.
+#   xrv eth1 -- frr-a eth1  172.16.1.0/31  (xrv .0, frr-a .1)  AS 65001
+#   xrv eth2 -- frr-b eth1  172.16.2.0/31  (xrv .0, frr-b .1)  AS 65002
+#   xrv eth3 -- frr-c eth1  172.16.3.0/31  (xrv .0, frr-c .1)  AS 65000
+name: iosxr-route-policy-parameter-community-as-path
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+  nodes:
+    xrv:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xrv.cfg
+      env:
+        QEMU_CPU: qemu64
+    frr-a:
+      kind: frr
+      startup-config: configs/frr-a.conf
+    frr-b:
+      kind: frr
+      startup-config: configs/frr-b.conf
+    frr-c:
+      kind: frr
+      startup-config: configs/frr-c.conf
+  links:
+    - endpoints: ["xrv:eth1", "frr-a:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv:eth2", "frr-b:eth1"]
+      mtu: 1500
+    - endpoints: ["xrv:eth3", "frr-c:eth1"]
+      mtu: 1500

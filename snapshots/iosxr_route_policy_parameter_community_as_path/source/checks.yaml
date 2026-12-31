@@ -1,0 +1,62 @@
+# Each of xrv's parameterized policies is checked where its result lands.
+checks:
+  - type: bgp_peer_established
+    node: frr-a
+    neighbor: 172.16.1.0
+  - type: bgp_peer_established
+    node: frr-b
+    neighbor: 172.16.2.0
+  - type: bgp_peer_established
+    node: frr-c
+    neighbor: 172.16.3.0
+  - type: bgp_peer_established
+    node: xrv
+    neighbor: 172.16.1.1
+  - type: bgp_peer_established
+    node: xrv
+    neighbor: 172.16.2.1
+  - type: bgp_peer_established
+    node: xrv
+    neighbor: 172.16.3.1
+  - type: bgp_route_attributes
+    description: SET_COMM(65000, 7) in from frr-a sets 65000:7
+    node: frr-c
+    table: default
+    prefix: 10.0.0.0/8
+    as_path: "65001"
+    local_preference: 200
+    communities: ["65000:7"]
+  - type: bgp_route_attributes
+    description: MATCH_AP(AP) in from frr-b accepts the path with 65099
+    node: frr-c
+    table: default
+    prefix: 203.0.113.0/24
+    as_path: "65002 65099"
+    local_preference: 100
+  - type: route_absent
+    description: MATCH_AP(AP) in from frr-b drops the path without 65099
+    node: xrv
+    table: default
+    prefix: 198.51.100.0/24
+  - type: bgp_route_attributes
+    description: SET_COMM_SET(CS) out to frr-b replaces 65000:7 with 65000:1
+    node: frr-b
+    table: default
+    prefix: 10.0.0.0/8
+    as_path: "65000 65001"
+    communities: ["65000:1"]
+# The profiles' BGP tables do not print communities, so each prefix's
+# detail is collected where the policy's result lands.
+collect:
+  - node: xrv
+    command: show bgp 10.0.0.0/8
+  - node: xrv
+    command: show bgp 203.0.113.0/24
+  - node: xrv
+    command: show bgp neighbor 172.16.2.1 advertised-routes
+  - node: frr-b
+    command: vtysh -c 'show bgp ipv4 unicast 10.0.0.0/8 json'
+  - node: frr-c
+    command: vtysh -c 'show bgp ipv4 unicast 10.0.0.0/8 json'
+  - node: frr-c
+    command: vtysh -c 'show bgp ipv4 unicast 203.0.113.0/24 json'

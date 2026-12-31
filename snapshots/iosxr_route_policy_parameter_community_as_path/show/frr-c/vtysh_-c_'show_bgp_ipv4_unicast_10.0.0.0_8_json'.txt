@@ -1,0 +1,64 @@
+
+{
+  "prefix":"10.0.0.0/8",
+  "version":2,
+  "pathCount":1,
+  "paths":[
+    {
+      "aspath":{
+        "string":"65001",
+        "segments":[
+          {
+            "type":"as-sequence",
+            "list":[
+              65001
+            ]
+          }
+        ],
+        "length":1
+      },
+      "origin":"IGP",
+      "metric":0,
+      "locPrf":200,
+      "valid":true,
+      "version":2,
+      "bestpath":{
+        "overall":true,
+        "selectionReason":"First path received"
+      },
+      "community":{
+        "string":"65000:7",
+        "list":[
+          "65000:7"
+        ]
+      },
+      "lastUpdate":{
+        "epoch":1798679405,
+        "string":"Thu Dec 31 01:10:05 2026"
+      },
+      "lastUpdateStr":"0:00:00:51",
+      "nexthops":[
+        {
+          "ip":"172.16.3.0",
+          "afi":"ipv4",
+          "metric":0,
+          "accessible":true,
+          "used":true
+        }
+      ],
+      "peer":{
+        "peerId":"172.16.3.0",
+        "routerId":"10.255.0.1",
+        "type":"internal"
+      }
+    }
+  ],
+  "multiPathCount":1,
+  "flags":{
+    "bestPathExists":true,
+    "fibInstalled":false,
+    "fibWaitForInstall":false,
+    "fibSuppress":false,
+    "fibInstallFailed":false
+  }
+}
