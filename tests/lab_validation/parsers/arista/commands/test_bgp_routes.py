@@ -588,6 +588,12 @@ def test_parse_show_bgp_ipv4_unicast_detail_vrf_all_json_communities() -> None:
         ],
         # Two local paths (network and redistribute) with different communities.
         "10.2.0.1/32": [_detail_path("", ["2:2"]), _detail_path("", ["3:3"])],
+        # A route target and a route origin, from `set extcommunity rt ... soo ...`.
+        "10.3.0.1/32": [
+            _detail_path(
+                "", ["1:1"], ["Route-Target-AS:65000:1", "Route-Origin-AS:65000:2"]
+            )
+        ],
     }
     # Imported from EVPN under two RDs: one peer, the same communities.
     red = {
@@ -623,6 +629,7 @@ def test_parse_show_bgp_ipv4_unicast_detail_vrf_all_json_communities() -> None:
             "large:65001:1:1",
         },
         ("default", "10.2.0.1/32", ""): None,
+        ("default", "10.3.0.1/32", ""): {"1:1", "2:65000:1", "3:65000:2"},
         ("RED", "10.1.0.1/32", "10.255.0.12"): {"2:50001:50001"},
         ("RED", "10.1.0.1/32", "10.255.0.11"): {"2:50001:50001"},
     }

@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 
 from lab_validation.parsers.arista.commands.communities import (
-    _route_target,
+    _extended_community,
     _standard_community,
 )
 from lab_validation.parsers.arista.commands.evpn_routes import (
@@ -304,18 +304,19 @@ def test_standard_community(printed: str, expected: str) -> None:
         ("Route-Target-IP:10.255.0.1:9", "258:184483841L:9"),
         ("Route-Target-AS4:4200000000:7", "514:4200000000L:7"),
         ("Route-Target-AS4:64086.59904:7", "514:4200000000L:7"),
+        ("Route-Origin-AS:65000:2", "3:65000:2"),
+        ("Route-Origin-IP:10.255.0.1:9", "259:184483841L:9"),
+        ("Route-Origin-AS4:4200000000:7", "515:4200000000L:7"),
     ],
 )
-def test_route_target(printed: str, expected: str) -> None:
-    assert _route_target(printed) == expected
+def test_extended_community(printed: str, expected: str) -> None:
+    assert _extended_community(printed) == expected
 
 
-@pytest.mark.parametrize(
-    "community", ["Route-Origin-AS:65000:5", "EvpnMacMobility:sticky"]
-)
-def test_route_target_unrecognized(community: str) -> None:
+@pytest.mark.parametrize("community", ["EvpnMacMobility:sticky"])
+def test_extended_community_unrecognized(community: str) -> None:
     with pytest.raises(ValueError, match="Unrecognized extended community"):
-        _route_target(community)
+        _extended_community(community)
 
 
 def test_standard_community_unrecognized() -> None:
