@@ -675,6 +675,26 @@ question and stops. `--vdom <name>` runs the commands in a FortiOS VDOM.
 FRR and SONiC nodes give a Linux shell, so a routing
 command there is `vtysh -c '...'` (with `sudo` on SONiC).
 
+To restart one node and leave the others running, use containerlab. `<lab>`
+is the topology's `name:`, and `-t ~/lab/mylab/topology.clab.yml` works in
+place of `--name <lab>`:
+
+```bash
+ssh lab 'sudo containerlab restart --name <lab> --node r1'
+```
+
+`stop` and `start` take the same arguments, and stopping a node to start it
+later tests which device comes up first. Afterwards, run `validate --timeout`
+before `collect`. On cEOS, CSR1000v, and FRR, config pushed after the deploy
+survives only if you save it first (`write memory`, in `vtysh` on FRR).
+
+A FortiGate (tried on 8.0.3) does not come back: its container exits with
+`Credential rejected`, so redeploy the lab. Stopping its peer and starting it
+later still tests one of the two orders. A CSR1000v (17.03.08a) comes back,
+but its container stays `unhealthy` and `validate --timeout` fails, so run
+`validate` without `--timeout` until the checks pass. containerlab lists
+[which nodes it cannot stop or start](https://containerlab.dev/cmd/start/#limitations).
+
 To take a link down on a vrnetlab VM, shut the port in the device's own
 CLI (`set status down` on FortiOS). `ip link set ethN down` in the
 container leaves the VM's port up, because the VM's NIC is a separate tap
