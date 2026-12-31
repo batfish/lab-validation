@@ -7,6 +7,7 @@ from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
 
 from lab_validation.parsers.sros.models.interfaces import SrosInterface
 from lab_validation.parsers.sros.models.routes import SrosBgpRoute, SrosIpRoute
+from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -745,3 +746,48 @@ def test_validate_bgp_rib_routes_skips_uncollected_vprn_ribs() -> None:
     assert SrosValidator._validate_bgp_rib_routes([], [vprn]) == {}
     # A Base route the device does not have is still reported.
     assert SrosValidator._validate_bgp_rib_routes([], [vprn, _bgp_route()]) != {}
+
+
+# --- BGP sessions ----------------------------------------------------------------
+
+_BASE_NEIGHBORS = SrosValidator.BGP_NEIGHBOR_FILENAME
+_RED_NEIGHBORS = "info_json_state_service_vprn_RED_bgp_neighbor.txt"
+
+
+def _neighbor_json(state: str) -> str:
+    return (
+        '{"nokia-state:neighbor": [{"ip-address": "10.0.0.1", '
+        f'"statistics": {{"session-state": "{state}"}}}}]}}'
+    )
+
+
+def _session(vrf: str, established: bool) -> BgpSessionState:
+    return BgpSessionState(vrf=vrf, remote_ip="10.0.0.1", established=established)
+
+
+@pytest.mark.parametrize(
+    "filename,vrf", [(_BASE_NEIGHBORS, "default"), (_RED_NEIGHBORS, "RED")]
+)
+@pytest.mark.parametrize("state", ["Established", "Active"])
+def test_validate_bgp_sessions(tmp_path, filename: str, vrf: str, state: str) -> None:
+    (tmp_path / filename).write_text(_neighbor_json(state))
+    validator = SrosValidator(tmp_path)
+    up = state == "Established"
+
+    assert validator.validate_bgp_sessions([_session(vrf, up)]) == {}
+    assert list(validator.validate_bgp_sessions([_session(vrf, not up)]) or {}) == [
+        f"BGP session in VRF {vrf} to 10.0.0.1"
+    ]
+
+
+def test_validate_bgp_sessions_uncollected_vprn(tmp_path) -> None:
+    (tmp_path / _BASE_NEIGHBORS).write_text("{\n}\n")
+    validator = SrosValidator(tmp_path)
+
+    assert validator.validate_bgp_sessions([_session("RED", True)]) == {}
+    # The Base file was collected, so a session only Batfish has there fails.
+    assert validator.validate_bgp_sessions([_session("default", True)])
+
+
+def test_validate_bgp_sessions_no_neighbor_file(tmp_path) -> None:
+    assert SrosValidator(tmp_path).validate_bgp_sessions([]) is None

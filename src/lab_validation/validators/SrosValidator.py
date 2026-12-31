@@ -8,7 +8,7 @@ keyed by the ``nokia-state`` YANG modules, which is the SR OS analog of Junos
 rather than CLI-text parsing.
 
 It covers what Batfish models after parse/extract/convert — interfaces, the
-main RIB, and the BGP RIB. SR OS ``router "Base"`` is the main routing
+main RIB, the BGP RIB, and BGP sessions. SR OS ``router "Base"`` is the main routing
 instance, which maps to Batfish's default VRF.
 """
 
@@ -26,6 +26,9 @@ from pybatfish.datamodel import (
     NextHopIp,
 )
 
+from lab_validation.parsers.sros.commands.bgp_neighbors import (
+    parse_bgp_neighbors_json,
+)
 from lab_validation.parsers.sros.commands.bgp_routes import parse_bgp_rib_json
 from lab_validation.parsers.sros.commands.interfaces import (
     parse_ies_interfaces_show,
@@ -36,9 +39,11 @@ from lab_validation.parsers.sros.commands.routes import parse_route_table_json
 from lab_validation.parsers.sros.models.interfaces import SrosInterface
 from lab_validation.parsers.sros.models.routes import SrosBgpRoute, SrosIpRoute
 
+from .batfish_models.bgp_session import BgpSessionState
 from .batfish_models.interface_properties import InterfaceProperties
 from .batfish_models.routes import BgpRibRoute, MainRibRoute
 from .batfish_models.runtime_data import InterfaceRuntimeData, NodeRuntimeData
+from .utils.bgp_sessions import compare_bgp_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -64,6 +69,7 @@ class SrosValidator(VendorValidator):
     INTERFACE_FILENAME = "info_json_state_router_Base_interface.txt"
     ROUTE_TABLE_FILENAME = "info_json_state_router_Base_route-table.txt"
     BGP_RIB_FILENAME = "info_json_state_router_Base_bgp_rib.txt"
+    BGP_NEIGHBOR_FILENAME = "info_json_state_router_Base_bgp_neighbor.txt"
     SHOW_INTERFACE_FILENAME = "show_router_interface.txt"
 
     def __init__(self, device_path: str | Path) -> None:
@@ -378,6 +384,34 @@ class SrosValidator(VendorValidator):
         if sros_next_hop_ip is None:
             return []
         return [("asymmetric next hop", 5.0)]
+
+    # --- BGP sessions -----------------------------------------------------------
+
+    def validate_bgp_sessions(
+        self, sessions: Sequence[BgpSessionState]
+    ) -> dict[Any, Any] | None:
+        """Compares the sessions of each VRF whose neighbor state was collected."""
+        files: dict[str, Path] = {
+            self._vprn_name_from_filename(p.name, suffix="_bgp_neighbor.txt"): p
+            for p in self.device_path.glob(
+                "info_json_state_service_vprn_*_bgp_neighbor.txt"
+            )
+        }
+        base_path = self.device_path / self.BGP_NEIGHBOR_FILENAME
+        if base_path.is_file():
+            files[_BASE_VRF] = base_path
+        if not files:
+            return None
+        device = [
+            BgpSessionState(
+                vrf=vrf,
+                remote_ip=n.peer,
+                established=n.session_state == "Established",
+            )
+            for vrf, path in files.items()
+            for n in parse_bgp_neighbors_json(path.read_text())
+        ]
+        return compare_bgp_sessions(device, [s for s in sessions if s.vrf in files])
 
     # --- parsing helpers --------------------------------------------------------
 
