@@ -2,7 +2,13 @@ from collections.abc import Sequence
 from os import path
 from typing import AbstractSet, Any
 
-from lab_validation.parsers.frr.commands.bgp_routes import BGPD_NOT_RUNNING
+import attr
+
+from lab_validation.parsers.frr.commands.bgp_routes import (
+    BGPD_NOT_RUNNING,
+    parse_show_bgp_vrf_all_ipv4_unicast_detail_communities,
+    parse_show_ip_bgp_vrf_all_json,
+)
 from lab_validation.parsers.frr.commands.bgp_summary import (
     parse_show_bgp_vrf_all_summary_json,
 )
@@ -14,9 +20,12 @@ from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
+from lab_validation.validators.batfish_models.routes import BgpRibRoute
 
-from .CumulusFrrValidator import CumulusFrrValidator
+from .CumulusFrrValidator import CumulusFrrValidator, _diff_bgp_routes_cost
 from .utils.bgp_sessions import compare_bgp_sessions
+from .utils.validation_utils import match_pairs, matched_pairs_to_failures
+from .vendor_validator import ValidationError
 
 # Linux interfaces outside the device config: the management port, the docker
 # bridge, and pimd's register interfaces. Batfish does not model them.
@@ -33,6 +42,45 @@ class FrrValidator(CumulusFrrValidator):
 
     SHOW_BGP_FILENAME_TXT = "vtysh_-c_'show_bgp_vrf_all_ipv4_unicast_json'.txt"
     SHOW_BGP_SUMMARY_FILENAME_TXT = "vtysh_-c_'show_bgp_vrf_all_summary_json'.txt"
+    # Collected since the BGP RIB comparison began to compare communities;
+    # older labs do not have it, and their communities are not compared.
+    SHOW_BGP_DETAIL_FILENAME_TXT = (
+        "vtysh_-c_'show_bgp_vrf_all_ipv4_unicast_detail_json'.txt"
+    )
+
+    def validate_bgp_rib_routes(
+        self, bgp_routes: Sequence[BgpRibRoute]
+    ) -> dict[Any, Any]:
+        """Compares the best and multipath IPv4 unicast paths in all VRFs.
+
+        A path's communities are compared too when the lab collected
+        'show bgp vrf all ipv4 unicast detail json', the only form that
+        prints them.
+        """
+        show_bgp_path = path.join(self.device_path, self.SHOW_BGP_FILENAME_TXT)
+        if not path.isfile(show_bgp_path):
+            raise ValidationError(f"{self.SHOW_BGP_FILENAME_TXT} was not collected")
+        with open(show_bgp_path) as fp:
+            show_routes = parse_show_ip_bgp_vrf_all_json(fp.read())
+        detail_path = path.join(self.device_path, self.SHOW_BGP_DETAIL_FILENAME_TXT)
+        if path.isfile(detail_path):
+            with open(detail_path) as fp:
+                communities = parse_show_bgp_vrf_all_ipv4_unicast_detail_communities(
+                    fp.read()
+                )
+            show_routes = [
+                attr.evolve(
+                    r, communities=communities.get((r.vrf, r.network, r.peer_id))
+                )
+                for r in show_routes
+            ]
+        # Batfish's BGP RIB answer has only the paths it selected.
+        selected = [
+            r for r in show_routes if r.is_valid and (r.is_bestpath or r.is_multipath)
+        ]
+        return matched_pairs_to_failures(
+            match_pairs(selected, bgp_routes, _diff_bgp_routes_cost)
+        )
 
     def validate_bgp_sessions(
         self, sessions: Sequence[BgpSessionState]

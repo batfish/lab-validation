@@ -326,6 +326,10 @@ def _diff_bgp_routes_cost(
         cost.append(("local_preference", 1.0))
     if show_route.weight != batfish_route.weight:
         cost.append(("weight", 1.0))
+    if show_route.communities is not None and show_route.communities != frozenset(
+        batfish_route.communities
+    ):
+        cost.append(("communities", 1.0))
     cost += _bgp_next_hop_cost(show_route, batfish_route.next_hop)
     return cost
 
