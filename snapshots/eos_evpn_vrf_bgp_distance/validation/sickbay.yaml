@@ -1,15 +1,6 @@
 # Each entry is one gap in Batfish. See "Differences in Batfish" in
 # source/README.md.
 entries:
-  # Batfish gives the BGP routes of VRF RED distance 200, EVPN routes and the
-  # route from ce alike. EOS uses the 20 of `distance bgp 20 200 200` under
-  # `router bgp` on all three leafs, whichever style they are configured in.
-  - hostname: leaf[123]
-    test_name: test_main_rib_routes
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10905
-    failures:
-      - "differs: admin"
   # The next hop of received type 3 routes is the BGP peering address
   # (Loopback0), not the VTEP address (Loopback1).
   - hostname: leaf[123]|spine

@@ -67,7 +67,6 @@ leaf3's running configuration was changed after collecting, to see which
 
 | Test                   | Difference                                                    | Issue                      |
 | ---------------------- | ------------------------------------------------------------- | -------------------------- |
-| `test_main_rib_routes` | distance 200 in the VRFs                                      | batfish/batfish#10905      |
 | `test_bgp_rib_routes`  | leaf3 has the INCOMPLETE path for 10.1.0.1/32 and 10.2.0.1/32 | batfish/batfish#10903      |
 | `test_bgp_rib_routes`  | one path on leaf3 instead of ECMP                             | batfish/batfish#10906      |
 | `test_evpn_rib_routes` | no type 3 routes for VLAN 20                                  | batfish/batfish#10904      |

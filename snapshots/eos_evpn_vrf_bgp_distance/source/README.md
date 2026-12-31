@@ -64,11 +64,10 @@ all three leafs too. That run is not collected here.
 
 ## Differences in Batfish
 
-| Test                        | Difference                                                        | Issue                      |
-| --------------------------- | ----------------------------------------------------------------- | -------------------------- |
-| `test_main_rib_routes`      | distance 200 for the BGP routes of VRF RED on leaf1, leaf2, leaf3 | batfish/batfish#10905      |
-| `test_evpn_rib_routes`      | next hop of type 3 routes is the peering address, not the VTEP    | batfish/lab-validation#328 |
-| `test_vxlan_vni_properties` | flood list of each leaf's L2 VNI has the other leafs' VTEPs       | batfish/batfish#10846      |
+| Test                        | Difference                                                     | Issue                      |
+| --------------------------- | -------------------------------------------------------------- | -------------------------- |
+| `test_evpn_rib_routes`      | next hop of type 3 routes is the peering address, not the VTEP | batfish/lab-validation#328 |
+| `test_vxlan_vni_properties` | flood list of each leaf's L2 VNI has the other leafs' VTEPs    | batfish/batfish#10846      |
 
 Each leaf's L2 VNI (10011, 10012, 10013) is on that leaf only, so EOS floods
 it to no remote VTEP. Batfish adds the VTEP of every type 3 route it receives
