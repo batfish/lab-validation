@@ -1,7 +1,9 @@
 """Tests for the bgp_route_attributes check.
 
-The Junos and IOS-XE outputs are trimmed from the collected show data of
-junos_bgp_export_active_route, junos_community_regex, and
+The Junos outputs are trimmed from the collected show data of
+junos_bgp_export_active_route and junos_community_regex. IOSXE_OUTPUT is the
+output of "show ip bgp <prefix>" on IOS-XE 17.03.08a. The other IOS-XE outputs
+are trimmed from the "show ip bgp all detail" data of
 iosxe_vrf_route_leaking_bgp_peering. The FRR outputs are trimmed `show bgp
 vrf default ipv4 unicast <prefix> json` output from FRR 10.7.1. The EOS
 output has the shape of the `show ip bgp ... | json` samples with
@@ -286,8 +288,23 @@ def test_arista_no_best_path(monkeypatch: pytest.MonkeyPatch, output: str) -> No
 
 
 IOSXE_OUTPUT = """\
+BGP routing table entry for 192.0.2.0/24, version 2
+Paths: (1 available, best #1, table default)
+  Not advertised to any peer
+  Refresh Epoch 1
+  64512
+    10.0.1.1 from 10.0.1.1 (10.0.1.1)
+      Origin IGP, metric 0, localpref 200, valid, external, best
+      rx pathid: 0, tx pathid: 0x0
+      Updated on Dec 31 2026 22:26:40 UTC
+"""
+
+# From "show ip bgp all detail", edited: the indent of the Paths line is removed,
+# as "show ip bgp <prefix>" prints it. Kept for its communities and its
+# received-only path.
+IOSXE_TWO_PATHS_OUTPUT = """\
 BGP routing table entry for 192.168.123.1/32, version 27
-  Paths: (2 available, best #2, table default)
+Paths: (2 available, best #2, table default)
   Not advertised to any peer
   Refresh Epoch 1
   65004 65001, (received-only)
@@ -312,6 +329,23 @@ def test_iosxe(monkeypatch: pytest.MonkeyPatch) -> None:
         CISCO_CSR1000V,
         IOSXE_OUTPUT,
         "default",
+        "192.0.2.0/24",
+        as_path=64512,
+        local_preference=200,
+        med=0,
+        communities=[],
+        origin="igp",
+    )
+    assert result.passed, result.detail
+    assert commands == ["show ip bgp 192.0.2.0/24"]
+
+
+def test_iosxe_best_of_two_paths(monkeypatch: pytest.MonkeyPatch) -> None:
+    result, _ = _run(
+        monkeypatch,
+        CISCO_CSR1000V,
+        IOSXE_TWO_PATHS_OUTPUT,
+        "default",
         "192.168.123.1/32",
         as_path="65004 65001",
         local_preference=110,
@@ -320,7 +354,6 @@ def test_iosxe(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     assert result.passed, result.detail
     assert "med None" in result.detail
-    assert commands == ["show ip bgp 192.168.123.1/32"]
 
 
 def test_iosxe_local_path_in_vrf(monkeypatch: pytest.MonkeyPatch) -> None:
