@@ -1,4 +1,5 @@
-"""Parser for FRR "show bgp l2vpn evpn route type prefix".
+"""Parsers for FRR "show bgp l2vpn evpn route type prefix" and "... type
+multicast", which print type-5 and type-3 routes in the same layout.
 
 Each path is three lines: the route, then its next hop, metric, local
 preference, weight, and AS path in the header's fixed-width columns, then its
@@ -7,12 +8,22 @@ extended communities.
 
 import re
 
-from lab_validation.parsers.frr.models.routes import FrrEvpnType5Route
-
-_ROUTE = re.compile(
-    r"^ (?P<valid>[*sdhSRu ])(?P<selected>[>= ])(?P<internal>[i ]) "
-    r"\[5\]:\[\d+\]:\[(?P<length>\d+)\]:\[(?P<address>[^]]+)\]"
+from lab_validation.parsers.frr.models.routes import (
+    FrrEvpnType3Route,
+    FrrEvpnType5Route,
 )
+
+
+def _route_pattern(route_type: int) -> re.Pattern[str]:
+    # [5]:[EthTag]:[IPlen]:[IP] and [3]:[EthTag]:[IPlen]:[OrigIP]
+    return re.compile(
+        r"^ (?P<valid>[*sdhSRu ])(?P<selected>[>= ])(?P<internal>[i ]) "
+        rf"\[{route_type}\]:\[\d+\]:\[(?P<length>\d+)\]:\[(?P<address>[^]]+)\]"
+    )
+
+
+_TYPE5_ROUTE = _route_pattern(5)
+_TYPE3_ROUTE = _route_pattern(3)
 _ORIGINS = {"i": "igp", "e": "egp", "?": "incomplete"}
 
 
@@ -20,7 +31,20 @@ def parse_show_bgp_l2vpn_evpn_route_type_prefix(
     text: str,
 ) -> list[FrrEvpnType5Route]:
     """Returns every EVPN type-5 path."""
-    routes: list[FrrEvpnType5Route] = []
+    return _parse_evpn_routes(text, _TYPE5_ROUTE, FrrEvpnType5Route)
+
+
+def parse_show_bgp_l2vpn_evpn_route_type_multicast(
+    text: str,
+) -> list[FrrEvpnType3Route]:
+    """Returns every EVPN type-3 (inclusive multicast) path."""
+    return _parse_evpn_routes(text, _TYPE3_ROUTE, FrrEvpnType3Route)
+
+
+def _parse_evpn_routes[R: FrrEvpnType5Route](
+    text: str, pattern: re.Pattern[str], route_class: type[R]
+) -> list[R]:
+    routes: list[R] = []
     lines = iter(text.splitlines())
     rd: str | None = None
     displayed: int | None = None
@@ -31,7 +55,7 @@ def parse_show_bgp_l2vpn_evpn_route_type_prefix(
         if m := re.match(r"Displayed \d+ prefixes \((\d+) paths\)", line):
             displayed = int(m.group(1))
             continue
-        m = _ROUTE.match(line)
+        m = pattern.match(line)
         if not m:
             continue
         assert rd is not None, f"Route before any route distinguisher: {line}"
@@ -42,7 +66,7 @@ def parse_show_bgp_l2vpn_evpn_route_type_prefix(
         local_pref = attributes[46:53].strip()
         *as_path, origin = attributes[61:].split()
         routes.append(
-            FrrEvpnType5Route(
+            route_class(
                 route_distinguisher=rd,
                 network=f"{m['address']}/{m['length']}",
                 is_valid=m["valid"] == "*",

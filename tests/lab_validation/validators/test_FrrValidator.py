@@ -3,7 +3,7 @@ from pathlib import Path
 
 import attr
 import pytest
-from pybatfish.datamodel.route import NextHop, NextHopDiscard, NextHopVtep
+from pybatfish.datamodel.route import NextHop, NextHopDiscard, NextHopIp, NextHopVtep
 
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.routes import EvpnRibRoute
@@ -164,3 +164,78 @@ def test_evpn_routes_not_compared_without_device_data(tmp_path: Path) -> None:
     routes = _batfish_evpn_routes()
 
     assert FrrValidator(tmp_path).validate_evpn_rib_routes(routes) is None
+
+
+_EVPN_TYPE3_TABLE = """\
+BGP table version is 1, local router ID is 10.255.0.2
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+                    Extended Community
+Route Distinguisher: 10.255.0.1:3
+ *>  [3]:[0]:[32]:[10.255.0.1] RD 10.255.0.1:3
+                    10.255.0.1                             0 65101 i
+                    RT:65101:10100 ET:8
+Route Distinguisher: 10.255.0.2:3
+ *>  [3]:[0]:[32]:[10.255.0.2] RD 10.255.0.2:3
+                    10.255.0.2                         32768 i
+                    ET:8 RT:65102:10100
+
+Displayed 2 prefixes (2 paths) (of requested type)
+"""
+
+
+def _batfish_evpn_type3_routes(received_next_hop: NextHop) -> list[EvpnRibRoute]:
+    return [
+        attr.evolve(
+            _evpn_route(
+                "10.255.0.1/32",
+                "10.255.0.1:0",
+                received_next_hop,
+                "65101",
+                0,
+                ["2:65101:10100"],
+            ),
+            origin_type="igp",
+        ),
+        attr.evolve(
+            _evpn_route(
+                "10.255.0.2/32",
+                "10.255.0.2:0",
+                NextHopDiscard(),
+                "",
+                0,
+                ["2:65102:10100"],
+            ),
+            origin_type="igp",
+        ),
+    ]
+
+
+def test_evpn_type3_routes_compared_with_type5(tmp_path: Path) -> None:
+    """Type-3 routes are compared with Batfish's, beside the type-5 routes, by
+    originator. Batfish may give a received one an IP next hop."""
+    validator = _evpn_validator(tmp_path)
+    (tmp_path / FrrValidator.SHOW_EVPN_TYPE3_FILENAME_TXT).write_text(_EVPN_TYPE3_TABLE)
+    routes = _batfish_evpn_routes() + _batfish_evpn_type3_routes(
+        NextHopIp("10.255.0.1")
+    )
+
+    assert validator.validate_evpn_rib_routes(routes) == {}
+
+
+def test_evpn_type3_route_differences(tmp_path: Path) -> None:
+    (tmp_path / FrrValidator.SHOW_EVPN_TYPE3_FILENAME_TXT).write_text(_EVPN_TYPE3_TABLE)
+    received, local = _batfish_evpn_type3_routes(NextHopIp("10.0.12.0"))
+
+    failures = FrrValidator(tmp_path).validate_evpn_rib_routes([received])
+
+    assert failures is not None
+    assert [v.splitlines()[-1] for v in failures.values() if v] == ["differs: next_hop"]
+    assert [k for k, v in failures.items() if not v] == [
+        "Device only: FrrEvpnType3Route(route_distinguisher='10.255.0.2:3', "
+        "network='10.255.0.2/32', is_valid=True, is_bestpath=True, "
+        "is_multipath=False, is_internal=False, next_hop_ip='10.255.0.2', "
+        "metric=0, local_preference=None, weight=32768, as_path=(), "
+        "origin_type='igp', route_targets=frozenset({'65102:10100'}))"
+    ]

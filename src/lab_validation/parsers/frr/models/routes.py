@@ -73,3 +73,12 @@ class FrrEvpnType5Route:
     as_path: Sequence[int]
     origin_type: str
     route_targets: frozenset[str]
+
+
+@attr.s(frozen=True, auto_attribs=True, kw_only=True)
+class FrrEvpnType3Route(FrrEvpnType5Route):
+    """One path in 'show bgp l2vpn evpn route type multicast'.
+
+    Its network is the originating VTEP's address, as a /32, as Batfish
+    writes the network of a type-3 route.
+    """
