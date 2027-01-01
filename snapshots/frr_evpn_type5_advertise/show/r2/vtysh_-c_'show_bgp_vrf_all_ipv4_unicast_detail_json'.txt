@@ -1,0 +1,37 @@
+{
+"default":{
+ "vrfId": 0,
+ "vrfName": "default",
+ "tableVersion": 2,
+ "routerId": "10.255.0.2",
+ "defaultLocPrf": 100,
+ "localAS": 65102,
+ "routes": { "10.255.0.1/32": [{"aspath":{"string":"65101","segments":[{"type":"as-sequence","list":[65101]}],"length":1},"origin":"IGP","metric":0,"valid":true,"version":2,"bestpath":{"overall":true,"selectionReason":"First path received"},"lastUpdate":{"epoch":1798793978,"string":"Fri Jan  1 08:59:38 2027"},"lastUpdateStr":"0:00:00:30","earlyProcessing":true,"nexthops":[{"ip":"10.0.12.0","hostname":"r1","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"10.0.12.0","routerId":"10.255.0.1","hostname":"r1","type":"external"}}]
+,"10.255.0.2/32": [{"aspath":{"string":"Local","segments":[],"length":0},"origin":"IGP","metric":0,"weight":32768,"valid":true,"version":1,"sourced":true,"local":true,"bestpath":{"overall":true,"selectionReason":"First path received"},"lastUpdate":{"epoch":1798793973,"string":"Fri Jan  1 08:59:33 2027"},"lastUpdateStr":"0:00:00:35","bgpId":"10.255.0.2","nexthops":[{"ip":"0.0.0.0","hostname":"r2","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"0.0.0.0","routerId":"10.255.0.2"}}]
+ } , "totalRoutes": 2, "totalPaths": 2,"numRoutes":2
+ } 
+,
+"BLUE":{
+ "vrfId": 3,
+ "vrfName": "BLUE",
+ "tableVersion": 3,
+ "routerId": "10.255.0.2",
+ "defaultLocPrf": 100,
+ "localAS": 65102,
+ "routes": { "192.0.2.0/26": [{"importedFrom":"10.255.0.1:4","vni":"104001","l3nhg":false,"l3nhgActive":false,"aspath":{"string":"65101 65101 65101","segments":[{"type":"as-sequence","list":[65101,65101,65101]}],"length":3},"announceNexthopSelf":true,"origin":"incomplete","metric":50,"valid":true,"version":3,"bestpath":{"overall":true,"selectionReason":"First path received"},"community":{"string":"65101:10","list":["65101:10"]},"lastUpdate":{"epoch":1798793978,"string":"Fri Jan  1 08:59:38 2027"},"lastUpdateStr":"0:00:00:30","nexthops":[{"ip":"10.255.0.1","hostname":"r1","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"10.0.12.0","routerId":"10.255.0.1","hostname":"r1","type":"external"}}]
+,"192.0.2.128/26": [{"importedFrom":"10.255.0.1:4","vni":"104001","l3nhg":false,"l3nhgActive":false,"aspath":{"string":"65101","segments":[{"type":"as-sequence","list":[65101]}],"length":1},"announceNexthopSelf":true,"origin":"incomplete","metric":0,"valid":true,"version":2,"bestpath":{"overall":true,"selectionReason":"First path received"},"lastUpdate":{"epoch":1798793978,"string":"Fri Jan  1 08:59:38 2027"},"lastUpdateStr":"0:00:00:30","nexthops":[{"ip":"10.255.0.1","hostname":"r1","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"10.0.12.0","routerId":"10.255.0.1","hostname":"r1","type":"external"}}]
+,"198.51.100.0/26": [{"aspath":{"string":"Local","segments":[],"length":0},"origin":"incomplete","metric":0,"weight":32768,"valid":true,"version":1,"sourced":true,"bestpath":{"overall":true,"selectionReason":"First path received"},"lastUpdate":{"epoch":1798793973,"string":"Fri Jan  1 08:59:33 2027"},"lastUpdateStr":"0:00:00:35","fibInstalled":true,"nexthops":[{"ip":"0.0.0.0","hostname":"r2","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"0.0.0.0","routerId":"10.255.0.2"}}]
+ } , "totalRoutes": 3, "totalPaths": 3,"numRoutes":3
+ } 
+,
+"RED":{
+ "vrfId": 4,
+ "vrfName": "RED",
+ "tableVersion": 1,
+ "routerId": "10.255.0.2",
+ "defaultLocPrf": 100,
+ "localAS": 65102,
+ "routes": { "203.0.113.0/26": [{"importedFrom":"10.255.0.1:5","vni":"104002","l3nhg":false,"l3nhgActive":false,"aspath":{"string":"65101","segments":[{"type":"as-sequence","list":[65101]}],"length":1},"announceNexthopSelf":true,"origin":"incomplete","metric":0,"valid":true,"version":1,"bestpath":{"overall":true,"selectionReason":"First path received"},"lastUpdate":{"epoch":1798793978,"string":"Fri Jan  1 08:59:38 2027"},"lastUpdateStr":"0:00:00:30","nexthops":[{"ip":"10.255.0.1","hostname":"r1","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"10.0.12.0","routerId":"10.255.0.1","hostname":"r1","type":"external"}}]
+ } , "totalRoutes": 1, "totalPaths": 1,"numRoutes":1
+ } 
+}

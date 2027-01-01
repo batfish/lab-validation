@@ -1,0 +1,94 @@
+checks:
+  # The one eBGP session carries IPv4 unicast (the VTEP loopbacks) and
+  # L2VPN EVPN.
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.0
+  - type: route_next_hops
+    description: r1 learns r2's VTEP loopback
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    next_hops: [10.0.12.1]
+  - type: route_next_hops
+    description: r2 learns r1's VTEP loopback
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    next_hops: [10.0.12.0]
+  # Type-5 routes imported into the VRFs, via the other leaf's VTEP.
+  - type: route_next_hops
+    description: r1 imports r2's bare "advertise ipv4 unicast" route into BLUE
+    node: r1
+    table: BLUE
+    prefix: 198.51.100.0/26
+    next_hops: [10.255.0.2]
+  - type: route_next_hops
+    description: r2 imports 192.0.2.0/26, which RM-EXPORT permit 10 lets out, into BLUE
+    node: r2
+    table: BLUE
+    prefix: 192.0.2.0/26
+    next_hops: [10.255.0.1]
+  - type: bgp_route_attributes
+    description: RM-EXPORT permit 10's set metric, set community and set as-path prepend apply
+    node: r2
+    table: BLUE
+    prefix: 192.0.2.0/26
+    as_path: "65101 65101 65101"
+    med: 50
+    communities: ["65101:10"]
+  - type: route_next_hops
+    description: r2 imports 192.0.2.128/26, which RM-EXPORT permit 30 tags with an extra route target, into BLUE
+    node: r2
+    table: BLUE
+    prefix: 192.0.2.128/26
+    next_hops: [10.255.0.1]
+  - type: route_next_hops
+    description: r2 imports 203.0.113.0/26, advertised from RED through the undefined RM-UNDEFINED, into RED
+    node: r2
+    table: RED
+    prefix: 203.0.113.0/26
+    next_hops: [10.255.0.1]
+  # The type-5 route for 192.0.2.128/26 that r2 received carries both the
+  # route target that RM-EXPORT permit 30 sets and r1's VRF route target:
+  # `set extcommunity rt` adds to the VRF's route target. Each pattern ties
+  # the route target to that route: the prefix line, the next-hop line, then
+  # the extended-community line.
+  - type: command_output
+    description: r2's type-5 route for 192.0.2.128/26 carries RT:65101:999 and RT:65101:104001
+    node: r2
+    command: vtysh -c 'show bgp l2vpn evpn route type prefix'
+    matches:
+      - '^ \*>  \[5\]:\[0\]:\[26\]:\[192\.0\.2\.128\] RD \S+\n.*\n.* RT:65101:999( |$)'
+      - '^ \*>  \[5\]:\[0\]:\[26\]:\[192\.0\.2\.128\] RD \S+\n.*\n.* RT:65101:104001( |$)'
+  # What RM-EXPORT keeps from being advertised.
+  - type: route_absent
+    description: RM-EXPORT deny 20 stops 192.0.2.64/26
+    node: r2
+    table: BLUE
+    prefix: 192.0.2.64/26
+  - type: route_absent
+    description: 192.0.2.192/26 matches no RM-EXPORT entry and is not advertised
+    node: r2
+    table: BLUE
+    prefix: 192.0.2.192/26
+
+collect:
+  # r2's EVPN type-5 routes with their route targets, which no other
+  # collected file prints.
+  - node: r2
+    command: vtysh -c 'show bgp l2vpn evpn route type prefix'
+  # The kernel's VRFs, bridge, VXLAN and VLAN devices, which FRR's running
+  # config does not print. build-snapshot writes them into the interfaces
+  # section of each node's config, where Batfish reads them.
+  - node: r1
+    command: ip -d -j link show
+  - node: r1
+    command: bridge -j vlan show
+  - node: r2
+    command: ip -d -j link show
+  - node: r2
+    command: bridge -j vlan show
