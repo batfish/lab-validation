@@ -1,0 +1,43 @@
+# Checks for the EVPN type 5 vrf-import chain lab (batfish/batfish#10978).
+# Run after the nodes are healthy, before collection:
+#   lab_builder validate topology.clab.yml --checks checks.yaml --timeout 900
+#
+# Each check waits for a route that pe2 imports. 10.9.1.0/24, which neither
+# of pe2's policies accepts, is not checked: an absent route does not tell
+# that the lab has converged. It is read from the collected route tables.
+
+checks:
+  - type: bgp_peer_established
+    node: pe1
+    neighbor: 10.255.0.2
+    description: "pe1 <-> pe2 EVPN session"
+  - type: bgp_peer_established
+    node: pe2
+    neighbor: 10.255.0.1
+    description: "pe2 <-> pe1 EVPN session"
+
+  - type: route_exists
+    node: pe2
+    table: R.inet.0
+    prefix: 10.2.1.0/24
+    description: "target:65000:22 route in R, accepted by IMPORT-22, the first of R's policies"
+  - type: route_exists
+    node: pe2
+    table: R.inet.0
+    prefix: 10.4.1.0/24
+    description: "target:65000:4 route in R, accepted by IMPORT-4, the second of R's policies"
+  - type: route_exists
+    node: pe2
+    table: S.inet.0
+    prefix: 10.4.1.0/24
+    description: "target:65000:4 route in S, accepted by IMPORT-4, the first of S's policies"
+  - type: route_exists
+    node: pe2
+    table: S.inet.0
+    prefix: 10.2.1.0/24
+    description: "target:65000:22 route in S, accepted by IMPORT-22, the second of S's policies"
+
+# The route targets of each type 5 route pe2 receives.
+collect:
+  - node: pe2
+    command: show route table bgp.evpn.0 extensive | display json
