@@ -3,10 +3,29 @@
 # three the other PE sends. Batfish records the `esi` lines but does not
 # model the ESI and has no EVPN type 1 or type 4 routes, so its EVPN RIB for
 # pe1 and pe2 is empty (batfish/batfish#6303).
+#
+# They also each have the EVPN type 3 (inclusive multicast) route that each
+# PE originates for the EVPN-MPLS instance EVPN100 (`instance-type evpn`):
+#   3:10.255.0.1:100::100::10.255.0.1   (originated by pe1)
+#   3:10.255.0.2:100::100::10.255.0.2   (originated by pe2)
+# Batfish originates no type 3 route for the instance, so neither is in its
+# EVPN RIB (batfish/batfish#10956).
 entries:
   - hostname: "pe1|pe2"
     test_name: test_evpn_rib_routes
+    failures:
+      - "Batfish is missing EVPN type 1 route for ESI 00112233445566778899"
+      - "Batfish is missing EVPN type 4 route for ESI 00112233445566778899"
     skip:
       reason: >-
         Batfish has no EVPN type 1 or type 4 ESI routes:
         https://github.com/batfish/batfish/issues/6303
+  - hostname: "pe1|pe2"
+    test_name: test_evpn_rib_routes
+    failures:
+      - "Batfish is missing EVPN type 3 route 3:10.255.0.1:100::100::10.255.0.1"
+      - "Batfish is missing EVPN type 3 route 3:10.255.0.2:100::100::10.255.0.2"
+    skip:
+      reason: >-
+        Batfish originates no EVPN type 3 route for a Junos EVPN-MPLS
+        instance: https://github.com/batfish/batfish/issues/10956
