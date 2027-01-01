@@ -1,30 +1,19 @@
 # r1 has `neighbor <ip> send-community standard extended large` for r2 and
-# r3. r2 receives 10.1.0.1/32 with community 1:1 and route target 65001:1,
-# and r3 receives it with those and large community 65001:1:1, which r1's
-# outbound route-map RM-R3 sets. Batfish reports both send-community lines
-# as unrecognized syntax and sends neither neighbor any community, as if
-# r1 had no send-community line (batfish/batfish#10932).
+# r3. r3 receives 10.1.0.1/32 with community 1:1, route target 65001:1, and
+# large community 65001:1:1, which r1's outbound route-map RM-R3 sets.
 #
-# Batfish also reports `set large-community 65001:1:1` as unrecognized
-# syntax (batfish/batfish#10943). Once the send-community line is read,
-# r3's route would still lack large:65001:1:1 for that reason; the failure
-# text below then no longer matches, and test_bgp_rib_routes[r3] fails.
+# Batfish reports `set large-community 65001:1:1` as unrecognized syntax
+# (batfish/batfish#10943), so r3's route lacks large:65001:1:1.
 entries:
-  - hostname: r2
-    test_name: test_bgp_rib_routes
-    failures:
-      - "BgpRibRoute(vrf='default', network='10.1.0.1/32', next_hop=NextHopIp(ip='10.0.0.0', type='ip'), protocol='bgp', as_path=(65001,), metric=0, local_preference=100, communities=(),"
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10932
   - hostname: r3
     test_name: test_bgp_rib_routes
     failures:
-      - "BgpRibRoute(vrf='default', network='10.1.0.1/32', next_hop=NextHopIp(ip='10.0.0.2', type='ip'), protocol='bgp', as_path=(65001,), metric=0, local_preference=100, communities=(),"
+      - "BgpRibRoute(vrf='default', network='10.1.0.1/32', next_hop=NextHopIp(ip='10.0.0.2', type='ip'), protocol='bgp', as_path=(65001,), metric=0, local_preference=100, communities=('1:1', '2:65001:1'),"
     skip:
-      reason: https://github.com/batfish/batfish/issues/10932
+      reason: Batfish does not read `set large-community`, https://github.com/batfish/batfish/issues/10943
   - hostname: r1
     test_name: test_recognized_lines
     failures:
-      - "['neighbor 10.0.0.1 send-community standard extended large']"
+      - "'set large-community 65001:1:1'"
     skip:
-      reason: https://github.com/batfish/batfish/issues/10932
+      reason: Batfish does not read `set large-community`, https://github.com/batfish/batfish/issues/10943
