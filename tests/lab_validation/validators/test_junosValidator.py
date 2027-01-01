@@ -961,6 +961,42 @@ def test_validate_bgp_rib_routes_vrf_evpn_route_filtered(
     assert failures == {}
 
 
+def test_validate_bgp_rib_routes_vrf_local_static_route_filtered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A VRF static route Batfish originates into BGP is not shown by the device.
+
+    Batfish redistributes a routing instance's static routes into its BGP RIB
+    to originate EVPN type 5 routes; Junos shows them only as Static.
+    """
+    validator = JunosValidator("")
+    monkeypatch.setattr(validator, "_parse_bgp_routes", lambda: [])
+    local_static = attr.evolve(
+        _vrf_ibgp_route(NextHopDiscard()),
+        protocol="bgp",
+        origin_protocol="static",
+        origin_type="igp",
+    )
+    assert validator.validate_bgp_rib_routes([local_static]) == {}
+
+
+def test_validate_bgp_rib_routes_default_vrf_local_static_route_not_filtered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """In the default VRF a locally originated static route is still compared."""
+    validator = JunosValidator("")
+    monkeypatch.setattr(validator, "_parse_bgp_routes", lambda: [])
+    local_static = attr.evolve(
+        _vrf_ibgp_route(NextHopDiscard()),
+        vrf="default",
+        protocol="bgp",
+        origin_protocol="static",
+        origin_type="igp",
+    )
+    failures = validator.validate_bgp_rib_routes([local_static])
+    assert len(failures) == 1
+
+
 def test_compare_all_bgp_routes_missing() -> None:
     expected_routes = [
         JunosBgpRoute(
