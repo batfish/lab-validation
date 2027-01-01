@@ -725,8 +725,14 @@ def test_validate_bgp_rib_routes_repeated_path_other_communities(
         (frozenset(), ["2:1:1"], [("communities", 1.0)]),
         (frozenset({"large:65001:1:1"}), ["large:65001:1:1"], []),
         (frozenset(), ["large:65001:1:1"], [("communities", 1.0)]),
-        # Site of origin is not compared.
-        (frozenset(), ["3:65000:2"], []),
+        # Sites of origin.
+        (frozenset({"3:65000:2"}), ["3:65000:2"], []),
+        (frozenset({"259:167837953L:2"}), ["259:167837953L:2"], []),
+        (frozenset({"515:4200000000L:7"}), ["515:4200000000L:7"], []),
+        (frozenset(), ["3:65000:2"], [("communities", 1.0)]),
+        (frozenset({"3:65000:2"}), ["2:65000:2"], [("communities", 1.0)]),
+        # Other extended communities are not compared.
+        (frozenset(), ["780:0:8"], []),
     ],
 )
 def test_diff_bgp_routes_cost_communities(
@@ -1135,7 +1141,7 @@ def test_diff_evpn_routes_cost_communities() -> None:
         origin="Igp",
         origin_protocol=None,
         route_distinguisher="rd",
-        communities=frozenset({"100:1", "2:20:20", "514:4200000000L:7"}),
+        communities=frozenset({"100:1", "2:20:20", "514:4200000000L:7", "3:65000:5"}),
     )
     batfish_route = EvpnRibRoute(
         vrf="vrf",
@@ -1162,9 +1168,10 @@ def test_diff_evpn_routes_cost_communities() -> None:
     assert AristaValidator._diff_evpn_routes_cost(arista_route, batfish_route) == []
 
     for communities in (
-        ("100:1", "2:1:1", "514:4200000000L:7"),
-        ("2:20:20", "514:4200000000L:7"),
-        ("100:1", "2:20:20", "514:4200000000L:7", "100:2"),
+        ("100:1", "2:1:1", "514:4200000000L:7", "3:65000:5"),
+        ("2:20:20", "514:4200000000L:7", "3:65000:5"),
+        ("100:1", "2:20:20", "514:4200000000L:7", "3:65000:5", "100:2"),
+        ("100:1", "2:20:20", "514:4200000000L:7"),
     ):
         assert AristaValidator._diff_evpn_routes_cost(
             arista_route, attr.evolve(batfish_route, communities=communities)

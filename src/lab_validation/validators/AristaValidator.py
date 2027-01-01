@@ -81,9 +81,10 @@ _EOS_OSPF_ROUTE_TYPES = {
 }
 
 
-# A standard community, or a route target (extended community type 0x0002,
-# 0x0102, or 0x0202), as Batfish writes them.
-_COMPARED_COMMUNITY = re.compile(r"\d+:\d+|(2|258|514):\d+L?:\d+L?")
+# A standard community, a route target (extended community type 0x0002, 0x0102,
+# or 0x0202), or a site of origin (0x0003, 0x0103, or 0x0203), as Batfish writes
+# them.
+_COMPARED_COMMUNITY = re.compile(r"\d+:\d+|(2|3|258|259|514|515):\d+L?:\d+L?")
 # 'show bgp ipv4 unicast detail' also has large communities in a field.
 _COMPARED_BGP_COMMUNITY = re.compile(
     rf"{_COMPARED_COMMUNITY.pattern}|large:\d+:\d+:\d+"
