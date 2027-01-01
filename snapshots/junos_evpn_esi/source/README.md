@@ -63,9 +63,7 @@ deployments, a BGP session clear, and flaps of each PE's ae0 member link.
 - `test_evpn_rib_routes`: each type 1 and type 4 route in the device's
   `bgp.evpn.0` must be in Batfish's EVPN RIB for the node. Batfish models no
   EVPN route of either type, so this test fails on pe1 and pe2 and is an
-  expected failure for batfish/batfish#6303. Batfish also does not recognize
-  the `instance-type evpn` routing instance the routes belong to
-  (batfish/batfish#10778).
+  expected failure for batfish/batfish#6303.
 
 The type 2 (MAC/IP) and type 3 (inclusive multicast) routes the PEs also
 exchange are not compared: the Junos EVPN route parser reads only types 1,
