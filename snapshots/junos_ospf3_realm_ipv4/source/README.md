@@ -42,10 +42,7 @@ The next hop is the neighbor's IPv4 address on the link, not its
 link-local address. `checks.yaml` checks that the three routes are present
 and that r1's ge-0/0/1.30 is up.
 
-Batfish does not parse `realm` under `protocols ospf3`
-(batfish/batfish#8321). It drops the realm lines, so it runs no OSPF on
-either router and has none of these routes. `test_main_rib_routes` is
-sickbayed on r1 and r2 for that.
+Batfish models the realm as an OSPF process (batfish/batfish#8321).
 
 ## Build
 
