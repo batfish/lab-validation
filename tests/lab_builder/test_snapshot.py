@@ -571,6 +571,109 @@ class TestFrrConcatenatedConfig:
         )
         assert [p.name for p in (snapshot / "show" / "r0").iterdir()] == [running]
 
+    def test_kernel_links_declare_vrfs_and_l3_vni(self) -> None:
+        links = json.dumps(
+            [
+                {"ifname": "lo"},
+                {"ifname": "eth0", "linkinfo": {"info_kind": "veth"}},
+                {"ifname": "BLUE", "linkinfo": {"info_kind": "vrf"}},
+                {
+                    "ifname": "bridge",
+                    "linkinfo": {
+                        "info_kind": "bridge",
+                        "info_data": {"vlan_filtering": 1},
+                    },
+                },
+                {
+                    "ifname": "vxlan104001",
+                    "master": "bridge",
+                    "linkinfo": {
+                        "info_kind": "vxlan",
+                        "info_data": {"id": 104001, "local": "10.255.0.1"},
+                    },
+                },
+                {"ifname": "eth1", "linkinfo": {"info_kind": "veth"}},
+                {"ifname": "eth2", "master": "BLUE", "linkinfo": {"info_kind": "veth"}},
+                {
+                    "ifname": "vlan4001",
+                    "link": "bridge",
+                    "master": "BLUE",
+                    "linkinfo": {"info_kind": "vlan", "info_data": {"id": 4001}},
+                },
+            ]
+        )
+        vlans = json.dumps(
+            [
+                {
+                    "ifname": "bridge",
+                    "vlans": [
+                        {"vlan": 1, "flags": ["PVID", "Egress Untagged"]},
+                        {"vlan": 4001},
+                    ],
+                },
+                {
+                    "ifname": "vxlan104001",
+                    "vlans": [{"vlan": 4001, "flags": ["PVID", "Egress Untagged"]}],
+                },
+            ]
+        )
+        config = "frr version 10.7.1\ninterface eth1\n ip address 10.0.12.0/31\nexit\n"
+        assert frr_concatenated_config("r0", config, links, vlans) == (
+            "r0\n"
+            "# This file describes the network interfaces\n"
+            "auto lo\n"
+            "iface lo inet loopback\n"
+            "\n"
+            "auto eth1\n"
+            "iface eth1\n"
+            "\n"
+            "auto BLUE\n"
+            "iface BLUE\n"
+            "    vrf-table auto\n"
+            "\n"
+            "auto bridge\n"
+            "iface bridge\n"
+            "    bridge-ports vxlan104001\n"
+            "    bridge-vids 4001\n"
+            "    bridge-vlan-aware yes\n"
+            "\n"
+            "auto vxlan104001\n"
+            "iface vxlan104001\n"
+            "    vxlan-id 104001\n"
+            "    vxlan-local-tunnelip 10.255.0.1\n"
+            "    bridge-access 4001\n"
+            "\n"
+            "auto eth2\n"
+            "iface eth2\n"
+            "    vrf BLUE\n"
+            "\n"
+            "auto vlan4001\n"
+            "iface vlan4001\n"
+            "    vlan-id 4001\n"
+            "    vlan-raw-device bridge\n"
+            "    vrf BLUE\n"
+            "\n"
+            "# ports.conf --\n" + config
+        )
+
+    def test_build_snapshot_reads_collected_kernel_links(self, tmp_path: Path) -> None:
+        node = NodeInfo(name="r0", kind="frr", profile=FRR, management_ip="1.2.3.8")
+        node_dir = tmp_path / "collected" / "r0"
+        node_dir.mkdir(parents=True)
+        (node_dir / command_to_filename(FRR.config_command)).write_text(
+            FRR_RUNNING_CONFIG
+        )
+        links = json.dumps([{"ifname": "BLUE", "linkinfo": {"info_kind": "vrf"}}])
+        (node_dir / command_to_filename("ip -d -j link show")).write_text(links)
+
+        snapshot = build_snapshot(
+            "lab", [node], tmp_path / "collected", tmp_path / "snapshots"
+        )
+
+        cfg = (snapshot / "configs" / "r0" / "r0.cfg").read_text()
+        assert cfg == frr_concatenated_config("r0", FRR_RUNNING_CONFIG, links, None)
+        assert "iface BLUE\n    vrf-table auto\n" in cfg
+
     def test_eth_maps_to_itself(self) -> None:
         node = NodeInfo(name="r0", kind="frr", profile=FRR, management_ip="1.2.3.8")
         assert _eth_to_vendor_interface("eth2", node) == "eth2"
