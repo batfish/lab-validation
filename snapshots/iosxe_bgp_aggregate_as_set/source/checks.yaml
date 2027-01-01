@@ -1,0 +1,78 @@
+# Preconditions for iosxe_bgp_aggregate_as_set (batfish/batfish#10941).
+#
+# r1 aggregates 198.51.100.0/25 (from r3, AS 65003) and 198.51.100.128/25
+# (from r4, AS 65004) with `aggregate-address 198.51.100.0 255.255.255.0
+# as-set summary-only`. The aggregate carries the AS_SET {65003,65004}.
+# r3 and r4 drop it, because their own AS is in it.
+#
+# 192.0.2.0/24, which r0 originates, reaches r3 and r4 through r1: it
+# shows that r1's routes to them have been sent by the time the absence
+# of the aggregate there is checked.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.13.3
+    description: r1 eBGP to r3
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.14.4
+    description: r1 eBGP to r4
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.10.10
+    description: r1 eBGP to r0
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.0.13.1
+    description: r3 eBGP to r1
+  - type: bgp_peer_established
+    node: r4
+    neighbor: 10.0.14.1
+    description: r4 eBGP to r1
+  - type: bgp_peer_established
+    node: r0
+    neighbor: 10.0.10.1
+    description: r0 eBGP to r1
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 198.51.100.0/25
+    description: r1 learned r3's contributor
+  - type: route_exists
+    node: r1
+    table: default
+    prefix: 198.51.100.128/25
+    description: r1 learned r4's contributor
+  - type: bgp_route_attributes
+    node: r1
+    table: default
+    prefix: 198.51.100.0/24
+    as_path: "{65003,65004}"
+    description: r1's aggregate has the AS_SET of its contributors
+  - type: bgp_route_attributes
+    node: r0
+    table: default
+    prefix: 198.51.100.0/24
+    as_path: "64512 {65003,65004}"
+    description: r0 received the aggregate with r1's AS and the AS_SET
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 192.0.2.0/24
+    description: r3 learned r0's prefix through r1
+  - type: route_exists
+    node: r4
+    table: default
+    prefix: 192.0.2.0/24
+    description: r4 learned r0's prefix through r1
+  - type: route_absent
+    node: r3
+    table: default
+    prefix: 198.51.100.0/24
+    description: r3 dropped the aggregate, whose AS_SET holds AS 65003
+  - type: route_absent
+    node: r4
+    table: default
+    prefix: 198.51.100.0/24
+    description: r4 dropped the aggregate, whose AS_SET holds AS 65004
