@@ -1,0 +1,61 @@
+# dut's startup config has `ip community-list expanded CL permit 65000:**`.
+# IOS-XE rejects the line ("% nested *?+"), so CL is not defined and dut's
+# route-map FROM-N1 gives every route from n1 local-preference 150 from its
+# entry 20 (show/dut/show_ip_bgp_192.0.2.0_24.txt lines 5-8, and the same
+# lines for 198.51.100.0/24 and 203.0.113.0/24).
+#
+# Batfish accepts the line and passes the regex to java.util.regex, which
+# cannot compile it, and evaluating FROM-N1 throws PatternSyntaxException
+# (https://github.com/batfish/batfish/issues/10944). testRoutePolicies fails
+# with it, and so does the data-plane computation, during BGP, for the whole
+# snapshot: every test that needs the data plane fails. Those failures carry
+# only the status of Batfish's work, not the exception, so they list the
+# text that they share.
+entries:
+  - test_name: test_routing_policy_matches
+    skip:
+      reason: "PatternSyntaxException on community-list regex 65000:**: https://github.com/batfish/batfish/issues/10944"
+    failures:
+      - "Dangling meta character '*' near index 7"
+  - test_name: test_interface_properties
+    hostname: dut|n1
+    skip:
+      reason: "data plane fails on community-list regex 65000:**: https://github.com/batfish/batfish/issues/10944"
+    failures:
+      - "Batfish failed to answer"
+  - test_name: test_main_rib_routes
+    hostname: dut|n1
+    skip:
+      reason: "data plane fails on community-list regex 65000:**: https://github.com/batfish/batfish/issues/10944"
+    failures:
+      - "Batfish failed to answer"
+  - test_name: test_bgp_rib_routes
+    hostname: dut|n1
+    skip:
+      reason: "data plane fails on community-list regex 65000:**: https://github.com/batfish/batfish/issues/10944"
+    failures:
+      - "Batfish failed to answer"
+  - test_name: test_bgp_sessions
+    hostname: dut|n1
+    skip:
+      reason: "data plane fails on community-list regex 65000:**: https://github.com/batfish/batfish/issues/10944"
+    failures:
+      - "Batfish failed to answer"
+  - test_name: test_evpn_rib_routes
+    hostname: dut|n1
+    skip:
+      reason: "data plane fails on community-list regex 65000:**: https://github.com/batfish/batfish/issues/10944"
+    failures:
+      - "Batfish failed to answer"
+  - test_name: test_vxlan_vni_properties
+    hostname: dut|n1
+    skip:
+      reason: "data plane fails on community-list regex 65000:**: https://github.com/batfish/batfish/issues/10944"
+    failures:
+      - "Batfish failed to answer"
+  - test_name: test_igp_adjacencies
+    hostname: dut|n1
+    skip:
+      reason: "data plane fails on community-list regex 65000:**: https://github.com/batfish/batfish/issues/10944"
+    failures:
+      - "Batfish failed to answer"

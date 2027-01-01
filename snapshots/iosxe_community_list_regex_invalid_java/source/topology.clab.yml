@@ -1,0 +1,27 @@
+# Two-router Cisco IOS-XE (CSR1000v) lab for an expanded community-list whose
+# regex is `65000:**` (batfish/batfish#10944), which IOS-XE rejects
+# and Java's regex engine cannot compile.
+#
+# Topology:
+#   n1 ---[Gi2]-------------[Gi2]--- dut
+#   10.0.1.1/24               10.0.1.2/24
+#   AS 64512                  AS 65000
+#
+# n1 sends dut three routes, each with one community; dut's inbound
+# route-map sets local-preference by whether community-list CL matches.
+
+name: iosxe-community-list-regex-invalid-java
+
+topology:
+  nodes:
+    dut:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dut.cfg
+    n1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/n1.cfg
+
+  links:
+    - endpoints: ["n1:eth1", "dut:eth1"]

@@ -1,0 +1,91 @@
+{
+  "cases": [
+    {
+      "node": "dut",
+      "policy": "FROM-N1",
+      "direction": "in",
+      "route": {
+        "network": "192.0.2.0/24",
+        "asPath": [
+          64512
+        ],
+        "communities": [
+          "65000:1"
+        ],
+        "originType": "igp",
+        "originatorIp": "10.0.1.1",
+        "nextHopIp": "10.0.1.1",
+        "metric": 0
+      },
+      "session": {
+        "localAs": 65000,
+        "remoteAs": 64512,
+        "localIp": "10.0.1.2",
+        "remoteIp": "10.0.1.1"
+      },
+      "action": "PERMIT",
+      "output": {
+        "localPreference": 150
+      },
+      "device": "show/dut/show_ip_bgp_192.0.2.0_24.txt lines 5-8: community 65000:1, localpref 150; IOS-XE rejected `ip community-list expanded CL permit 65000:**` (show/dut/show_running-config_|_include_community.txt has no community-list line), so FROM-N1 entry 10 matched nothing and entry 20 matched"
+    },
+    {
+      "node": "dut",
+      "policy": "FROM-N1",
+      "direction": "in",
+      "route": {
+        "network": "198.51.100.0/24",
+        "asPath": [
+          64512
+        ],
+        "communities": [
+          "64999:1"
+        ],
+        "originType": "igp",
+        "originatorIp": "10.0.1.1",
+        "nextHopIp": "10.0.1.1",
+        "metric": 0
+      },
+      "session": {
+        "localAs": 65000,
+        "remoteAs": 64512,
+        "localIp": "10.0.1.2",
+        "remoteIp": "10.0.1.1"
+      },
+      "action": "PERMIT",
+      "output": {
+        "localPreference": 150
+      },
+      "device": "show/dut/show_ip_bgp_198.51.100.0_24.txt lines 5-8: community 64999:1, localpref 150; IOS-XE rejected `ip community-list expanded CL permit 65000:**` (show/dut/show_running-config_|_include_community.txt has no community-list line), so FROM-N1 entry 10 matched nothing and entry 20 matched"
+    },
+    {
+      "node": "dut",
+      "policy": "FROM-N1",
+      "direction": "in",
+      "route": {
+        "network": "203.0.113.0/24",
+        "asPath": [
+          64512
+        ],
+        "communities": [
+          "1:65000"
+        ],
+        "originType": "igp",
+        "originatorIp": "10.0.1.1",
+        "nextHopIp": "10.0.1.1",
+        "metric": 0
+      },
+      "session": {
+        "localAs": 65000,
+        "remoteAs": 64512,
+        "localIp": "10.0.1.2",
+        "remoteIp": "10.0.1.1"
+      },
+      "action": "PERMIT",
+      "output": {
+        "localPreference": 150
+      },
+      "device": "show/dut/show_ip_bgp_203.0.113.0_24.txt lines 5-8: community 1:65000, localpref 150; IOS-XE rejected `ip community-list expanded CL permit 65000:**` (show/dut/show_running-config_|_include_community.txt has no community-list line), so FROM-N1 entry 10 matched nothing and entry 20 matched"
+    }
+  ]
+}
