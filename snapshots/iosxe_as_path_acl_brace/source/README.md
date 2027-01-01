@@ -60,9 +60,9 @@ n2 and n3 do not install the aggregate that n1 sends back to them, because
 their own AS is in its AS_SET.
 
 Batfish does not apply `as-set` to this aggregate
-(batfish/batfish#10941): its AS path there is empty. Once
-batfish/batfish#10617 is fixed, the data-plane tests compare the routes,
-and that difference is expected to fail some of them.
+(batfish/batfish#10941): its AS path there is empty, and the data-plane
+tests that compare the routes fail on that difference
+(`validation/sickbay.yaml`).
 
 ## Validation
 

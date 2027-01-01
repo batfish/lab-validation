@@ -4,62 +4,32 @@
 # local-preference 150 (show/dut/show_ip_bgp_198.51.100.0_24.txt); it permits
 # 192.0.2.0/24 (AS path 64512), which gets 200.
 #
-# Batfish compiles the regex with java.util.regex, which reads `{` as the start
-# of a repetition and throws PatternSyntaxException when a route first reaches
-# the line (batfish/batfish#10617).
-#
-# test_routing_policy_matches compares what the lab is for: dut's FROM-N1 on
-# both routes. Batfish's testRoutePolicies fails with that exception.
-#
-# The same exception stops the data-plane computation for the whole snapshot,
-# so every test that needs the data plane fails on every node, n1, n2 and n3
-# included. The error that reaches those tests carries only the work's status
-# (REQUEUEFAILURE for the first question, DATAPLANING_FAIL for the rest, in an
-# order that depends on which tests run), so the failure text listed for them
-# is the part common to both.
-#
-# Behind that crash is a second gap: Batfish does not apply `as-set` to n1's
-# aggregate (https://github.com/batfish/batfish/issues/10941). Once #10617 is
-# fixed, the data-plane entries below no longer match, and what then fails for
-# the empty AS path cites #10941.
+# Batfish does not apply `as-set` to n1's aggregate
+# (https://github.com/batfish/batfish/issues/10941), so the aggregate's AS path
+# is empty in Batfish: dut receives it as 64512 and gives it local-preference
+# 200, and n2 and n3, whose AS is in the device's AS_SET, install it.
 entries:
-  - test_name: test_routing_policy_matches
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10617
-    failures:
-      - "PatternSyntaxException: Illegal repetition near index 1"
-  - test_name: test_interface_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10617
-    failures:
-      - "Batfish failed to answer"
   - test_name: test_main_rib_routes
+    hostname: n2|n3
     skip:
-      reason: https://github.com/batfish/batfish/issues/10617
+      reason: "n2 and n3 install the aggregate: https://github.com/batfish/batfish/issues/10941"
     failures:
-      - "Batfish failed to answer"
+      - "Batfish only: MainRibRoute(vrf='default', network='198.51.100.0/24'"
   - test_name: test_bgp_rib_routes
+    hostname: dut
     skip:
-      reason: https://github.com/batfish/batfish/issues/10617
+      reason: "aggregate's AS path lacks the AS_SET: https://github.com/batfish/batfish/issues/10941"
     failures:
-      - "Batfish failed to answer"
-  - test_name: test_bgp_sessions
+      - "differs: local_preference, as_path"
+  - test_name: test_bgp_rib_routes
+    hostname: n1
     skip:
-      reason: https://github.com/batfish/batfish/issues/10617
+      reason: "aggregate's AS path is empty: https://github.com/batfish/batfish/issues/10941"
     failures:
-      - "Batfish failed to answer"
-  - test_name: test_evpn_rib_routes
+      - "differs: as_path"
+  - test_name: test_bgp_rib_routes
+    hostname: n2|n3
     skip:
-      reason: https://github.com/batfish/batfish/issues/10617
+      reason: "n2 and n3 install the aggregate: https://github.com/batfish/batfish/issues/10941"
     failures:
-      - "Batfish failed to answer"
-  - test_name: test_vxlan_vni_properties
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10617
-    failures:
-      - "Batfish failed to answer"
-  - test_name: test_igp_adjacencies
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10617
-    failures:
-      - "Batfish failed to answer"
+      - "Batfish only: BgpRibRoute(vrf='default', network='198.51.100.0/24'"
