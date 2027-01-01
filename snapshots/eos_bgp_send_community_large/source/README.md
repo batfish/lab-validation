@@ -65,8 +65,6 @@ for both neighbors.
   `send-community standard extended large` line
   (`validation/parse_warnings.yaml`).
 
-All three fail for batfish/batfish#10932: Batfish reports the line as
-unrecognized and sends r2 and r3 no communities. They are in
-`validation/sickbay.yaml`. Batfish also does not recognize
-`set large-community` (batfish/batfish#10943), so r3's route would still
-lack its large community once the `send-community` line is read.
+r3's `test_bgp_rib_routes` and r1's `test_recognized_lines` fail because
+Batfish does not recognize `set large-community` (batfish/batfish#10943).
+They are in `validation/sickbay.yaml`.
