@@ -1,6 +1,7 @@
 import json
 import math
 from pathlib import Path
+from typing import Any
 
 import attr
 import pytest
@@ -3053,3 +3054,126 @@ def test_validate_evpn_rib_routes_type3(tmp_path: Path) -> None:
         ("type3", "10.255.0.2:100", "10.255.0.2/32")
     ]
     assert len(validator.validate_evpn_rib_routes([])) == 2
+
+
+def _write_type5(
+    tmp_path: Path, communities: list[str] | None, protocol: str = "BGP"
+) -> JunosValidator:
+    """A device with one type 5 route and, unless communities is None, that
+    route's communities in the BGP detail output."""
+
+    def output(entry: dict[str, Any]) -> str:
+        route = {
+            "rt-destination": [{"data": "5:10.255.0.1:2::0::10.2.1.0::24"}],
+            "rt-entry": [entry],
+        }
+        table = {"table-name": [{"data": "bgp.evpn.0"}], "rt": [route]}
+        return json.dumps({"route-information": [{"route-table": [table]}]})
+
+    (tmp_path / JunosValidator.SHOW_ROUTE_FILENAME).write_text(
+        output(
+            {
+                "active-tag": [{"data": "*"}],
+                "protocol-name": [{"data": protocol}],
+                "preference": [{"data": "170"}],
+                "as-path": [{"data": "65000 I"}],
+            }
+        )
+    )
+    if communities is not None:
+        (tmp_path / JunosValidator.SHOW_BGP_ROUTE_DETAIL_FILENAME).write_text(
+            output(
+                {
+                    "active-tag": [{"data": "*"}],
+                    "communities": [
+                        {"extended-community": [{"data": c} for c in communities]}
+                    ],
+                }
+            )
+        )
+    return JunosValidator(tmp_path)
+
+
+def _bf_type5(communities: list[str]) -> EvpnRibRoute:
+    return attr.evolve(
+        _make_bf_evpn_route(network="10.2.1.0/24", route_distinguisher="10.255.0.1:2"),
+        as_path=(65000,),
+        communities=communities,
+    )
+
+
+def test_validate_evpn_rib_routes_type5_communities_differ(tmp_path: Path) -> None:
+    validator = _write_type5(
+        tmp_path, ["65000:100", "target:65000:22", "encapsulation:vxlan(0x8)"]
+    )
+    assert validator.validate_evpn_rib_routes([_bf_type5(["2:65000:2"])]) == {
+        ("10.255.0.1:2", "10.2.1.0/24"): {
+            "communities": ("Batfish: ['2:65000:2'], real: ['2:65000:22', '65000:100']")
+        }
+    }
+
+
+def test_validate_evpn_rib_routes_type5_communities_equal(tmp_path: Path) -> None:
+    validator = _write_type5(
+        tmp_path,
+        [
+            "target:65000:22",
+            "encapsulation:vxlan(0x8)",
+            "router-mac:00:00:5e:00:53:01",
+            "no-export",
+            "target:10.0.0.1:5",
+            "target:100000:1",
+            "65000:100",
+        ],
+    )
+    bf = _bf_type5(
+        [
+            "65000:100",
+            "514:100000:1",
+            "258:167772161L:5",
+            "65535:65281",
+            "2:65000:22",
+        ]
+    )
+    assert validator.validate_evpn_rib_routes([bf]) == {}
+
+
+@pytest.mark.parametrize(
+    "communities,protocol",
+    [
+        # No detail file.
+        (None, "BGP"),
+        # A route the device originates is not compared.
+        (["target:65000:22"], "EVPN"),
+    ],
+)
+def test_validate_evpn_rib_routes_type5_communities_unknown(
+    tmp_path: Path, communities: list[str] | None, protocol: str
+) -> None:
+    validator = _write_type5(tmp_path, communities, protocol)
+    assert validator.validate_evpn_rib_routes([_bf_type5(["2:65000:2"])]) == {}
+
+
+def test_validate_evpn_rib_routes_type5_not_in_detail(tmp_path: Path) -> None:
+    validator = _write_type5(tmp_path, ["target:65000:22"])
+    (tmp_path / JunosValidator.SHOW_BGP_ROUTE_DETAIL_FILENAME).write_text(
+        json.dumps({"route-information": [{"route-table": []}]})
+    )
+    assert validator.validate_evpn_rib_routes([_bf_type5(["2:65000:2"])]) == {}
+
+
+@pytest.mark.parametrize(
+    "community",
+    [
+        "origin:65000:1",
+        "large:65000:1:1",
+        "mac-mobility:0x1 (sequence 1)",
+        "unknown",
+    ],
+)
+def test_validate_evpn_rib_routes_type5_unsupported_community(
+    tmp_path: Path, community: str
+) -> None:
+    validator = _write_type5(tmp_path, [community])
+    with pytest.raises(ValueError, match="community"):
+        validator.validate_evpn_rib_routes([_bf_type5([])])

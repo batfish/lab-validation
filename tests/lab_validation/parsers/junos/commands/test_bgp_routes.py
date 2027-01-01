@@ -7,6 +7,7 @@ from lab_validation.parsers.junos.commands.bgp_routes import (
     _get_as_path,
     convert_active,
     parse_show_route_protocol_bgp_display_json,
+    parse_show_route_protocol_bgp_evpn_communities,
 )
 from lab_validation.parsers.junos.models.routes import JunosBgpRoute
 
@@ -762,3 +763,40 @@ def test_parse_detail_multipath_next_hops(
         [r.next_hop_ip for r in routes if r.is_active is active]
         for active in (True, False)
     ] == expected
+
+
+def test_parse_evpn_type5_communities() -> None:
+    """Communities of the active entry of each type 5 route in bgp.evpn.0."""
+    # Junos repeats the "community" key around "extended-community".
+    text = """
+{"route-information": [{"route-table": [
+  {"table-name": [{"data": "bgp.evpn.0"}], "rt": [
+    {"rt-destination": [{"data": "5:10.255.0.1:2::0::10.2.1.0::24"}],
+     "rt-entry": [
+       {"active-tag": [{"data": "*"}],
+        "communities": [{
+          "community": [{"data": "65000:100"}],
+          "extended-community": [{"data": "target:65000:22"}],
+          "community": [{"data": "large:65000:1:1"}]}]},
+       {"active-tag": [{}],
+        "communities": [{"community": [{"data": "65000:999"}]}]}]},
+    {"rt-destination": [{"data": "5:10.255.0.1:2::0::10.2.2.0::24"}],
+     "rt-entry": [{"active-tag": [{"data": "*"}]}]},
+    {"rt-destination": [{"data": "5:10.255.0.1:2::0::10.2.3.0::24"}],
+     "rt-entry": [{"active-tag": [{}]}]},
+    {"rt-destination": [{"data": "3:10.255.0.1:2::100::10.255.0.1"}],
+     "rt-entry": [{"active-tag": [{"data": "*"}]}]}]},
+  {"table-name": [{"data": "TENANT.evpn.0"}], "rt": [
+    {"rt-destination": [{"data": "5:10.255.0.9:2::0::10.9.0.0::24"}],
+     "rt-entry": [{"active-tag": [{"data": "*"}]}]}]}
+]}]}
+{master:0}
+"""
+    assert parse_show_route_protocol_bgp_evpn_communities(text) == {
+        ("10.255.0.1:2", "10.2.1.0/24"): (
+            "65000:100",
+            "large:65000:1:1",
+            "target:65000:22",
+        ),
+        ("10.255.0.1:2", "10.2.2.0/24"): (),
+    }
