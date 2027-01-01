@@ -93,8 +93,10 @@ def test_collect_node_discovers_and_expands_vprns(tmp_path, monkeypatch) -> None
         "info json /state service vprn * oper-service-id": _VPRN_DISCOVERY_JSON,
         'info json /state service vprn "RED" route-table': '{"red-rt": true}',
         'info json /state service vprn "RED" interface *': '{"red-if": true}',
+        'info json /state service vprn "RED" bgp neighbor *': '{"red-bgp": true}',
         'info json /state service vprn "BLUE" route-table': '{"blue-rt": true}',
         'info json /state service vprn "BLUE" interface *': '{"blue-if": true}',
+        'info json /state service vprn "BLUE" bgp neighbor *': '{"blue-bgp": true}',
     }
     _canned(monkeypatch, responses)
 
@@ -109,6 +111,9 @@ def test_collect_node_discovers_and_expands_vprns(tmp_path, monkeypatch) -> None
         intf = node_dir / f"info_json_state_service_vprn_{name}_interface.txt"
         assert rt.read_text() == f'{{"{tag}-rt": true}}'
         assert intf.read_text() == f'{{"{tag}-if": true}}'
+        bgp = node_dir / f"info_json_state_service_vprn_{name}_bgp_neighbor.txt"
+        assert bgp.read_text() == f'{{"{tag}-bgp": true}}'
+        assert bgp.name in result.files
         assert rt.name in result.files
         assert intf.name in result.files
     assert not result.errors
@@ -280,12 +285,14 @@ def test_collect_node_session_command_failure_is_recorded(
 def test_expanded_filenames_match_validator_glob() -> None:
     # The per-VPRN filenames the collector writes must match the pattern the
     # SrosValidator globs (info_json_state_service_vprn_<name>_route-table.txt
-    # and _interface.txt) so discovery flows straight through to validation.
+    # _interface.txt, and _bgp_neighbor.txt) so discovery flows straight through to validation.
     group = NOKIA_SRSIM.dynamic_command_groups[0]
     for template in group.command_templates:
         filename = command_to_filename(template.format(name="RED"))
         assert filename.startswith("info_json_state_service_vprn_RED_")
-        assert filename.endswith(("_route-table.txt", "_interface.txt"))
+        assert filename.endswith(
+            ("_route-table.txt", "_interface.txt", "_bgp_neighbor.txt")
+        )
 
 
 class _FortiosConnection:
