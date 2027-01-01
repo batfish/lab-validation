@@ -1,0 +1,73 @@
+{
+    "vrfs": {
+        "default": {
+            "vrf": "default",
+            "routerId": "10.0.0.3",
+            "asn": "65003",
+            "bgpRouteEntries": {
+                "10.1.0.1/32": {
+                    "address": "10.1.0.1",
+                    "maskLength": 32,
+                    "bgpRoutePaths": [
+                        {
+                            "nextHop": "10.0.0.2",
+                            "reasonNotBestpath": "noReason",
+                            "localPreference": 100,
+                            "weight": 0,
+                            "tag": 0,
+                            "med": 0,
+                            "routeType": {
+                                "stale": false,
+                                "valid": true,
+                                "suppressed": false,
+                                "active": true,
+                                "backup": false,
+                                "ecmpHead": false,
+                                "ecmp": false,
+                                "ecmpContributor": false,
+                                "atomicAggregator": false,
+                                "queued": false,
+                                "luRoute": false,
+                                "sixPeRoute": false,
+                                "ucmp": false,
+                                "implicitEcmpFast": false,
+                                "origin": "Igp"
+                            },
+                            "peerEntry": {
+                                "peerAddr": "10.0.0.2",
+                                "peerRouterId": "10.0.0.0"
+                            },
+                            "asPathEntry": {
+                                "asPathType": "External",
+                                "asPath": "65001"
+                            },
+                            "routeDetail": {
+                                "nextHopVrfName": "",
+                                "communityList": [
+                                    "1:1"
+                                ],
+                                "extCommunityList": [
+                                    "Route-Target-AS:65001:1"
+                                ],
+                                "extCommunityListRaw": [
+                                    842127122628609
+                                ],
+                                "largeCommunityList": [
+                                    "65001:1:1"
+                                ],
+                                "rxSafi": "Unicast",
+                                "origin": "Igp",
+                                "recvdFromRRClient": false,
+                                "recmpEligible": false,
+                                "tunnelRibEligible": false,
+                                "igpMetric": 0
+                            },
+                            "timestamp": 1798761953
+                        }
+                    ],
+                    "totalPaths": 1
+                }
+            }
+        }
+    }
+}

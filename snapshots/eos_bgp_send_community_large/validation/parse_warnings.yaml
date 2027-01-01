@@ -1,0 +1,10 @@
+# Config lines r1 accepted that Batfish must recognize (batfish/batfish#10932).
+#
+# r1 accepts `neighbor 10.0.0.1 send-community standard extended large` and
+# prints it back unchanged in its running config; with it, r2 receives the
+# standard community and the route target r1 sets. test_recognized_lines
+# fails if Batfish reports the line as unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "neighbor 10.0.0.1 send-community standard extended large"
