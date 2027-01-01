@@ -39,14 +39,6 @@ entries:
       - "Device only: FrrEvpnType5Route(route_distinguisher='10.255.0.1:4', network='192.0.2.128/26'"
       - "Device only: FrrEvpnType5Route(route_distinguisher='10.255.0.1:5', network='203.0.113.0/26'"
       - "Device only: FrrEvpnType5Route(route_distinguisher='10.255.0.2:2', network='198.51.100.0/26'"
-  # RM-EXPORT permit 30's `set extcommunity rt 65101:999`, which FRR applies
-  # by adding the route target to the type-5 route.
-  - hostname: r1
-    test_name: test_recognized_lines
-    skip:
-      reason: "FRR route-map `set extcommunity rt` is not parsed: https://github.com/batfish/batfish/issues/10964"
-    failures:
-      - "'set extcommunity rt 65101:999'"
   # The kernel devices of the L3 VNIs. Batfish makes no interface of the
   # VLAN-aware bridge or of a VXLAN device, gives a VRF device MTU 1500 where
   # the kernel has 65575, and has each L3-VNI SVI, whose VLAN has only the
