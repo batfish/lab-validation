@@ -1,10 +1,10 @@
 # xrv9k drops frr-c's BGP packets (DSCP cs6), which its class-map NOT-CS2
 # (match not dscp ipv4 cs2) matches, so the frr-b to frr-c session never
 # comes up on the device. Batfish does not implement match not in IOS XR
-# class-maps, nor apply the input policy, and predicts that session up:
-# 198.51.100.0/24 on frr-a and frr-b, and 192.0.2.0/24 on frr-c.
-# Parsing match not is not enough for these to pass: the drop also needs
-# https://github.com/batfish/batfish/issues/10711
+# class-maps, and predicts that session up: 198.51.100.0/24 on frr-a and
+# frr-b, and 192.0.2.0/24 on frr-c.
+# Implementing match not is not enough for these to pass: Batfish also checks
+# BGP sessions with DSCP 0: https://github.com/batfish/batfish/issues/10786
 entries:
   - hostname: frr-a
     test_name: test_main_rib_routes
@@ -50,14 +50,3 @@ entries:
       reason: >-
         FRR `bgp session-dscp` is not parsed, and the DSCP of a BGP session is not modeled:
         https://github.com/batfish/batfish/issues/10786
-  - hostname: xrv9k
-    test_name: test_recognized_lines
-    failures:
-      - "'conform-action drop'"
-      - "'class class-default'"
-      - "'police rate 64 kbps'"
-      - "'end-policy-map'"
-    skip:
-      reason: >-
-        IOS XR input QoS policies are not modeled:
-        https://github.com/batfish/batfish/issues/10711

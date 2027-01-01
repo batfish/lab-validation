@@ -4,7 +4,7 @@ Tests what IOS XR does with a negated match in a class-map,
 `match not dscp ipv4 cs2`, used by an input QoS policy that drops what
 the class matches. batfish/batfish#1835 reports that Batfish does not
 implement `match not` in IOS XR class-maps (its parser files the line
-as unsupported). Batfish does not model IOS XR QoS policies at all. The
+as unsupported). The
 lab makes the result of the classification visible as BGP state and
 routes: the class decides which of two BGP sessions crossing the router
 can come up.
@@ -92,12 +92,10 @@ after the sessions were cleared, after xrv9k's two policed interfaces
 were shut and then restored, the one to frr-c first, and after frr-a's
 session was held down while frr-c's retried.
 
-Batfish files `match not dscp ipv4 cs2` as unsupported and the QoS
-policy-map as not supported. It does not apply the input policy, and
-predicts all four session ends Established. So it predicts
+Batfish files `match not dscp ipv4 cs2` as unsupported, drops nothing for
+that class, and predicts all four session ends Established. So it predicts
 198.51.100.0/24 on frr-a and frr-b, and 192.0.2.0/24 on frr-c.
 `test_main_rib_routes` and `test_bgp_rib_routes` on frr-a, frr-b and
 frr-c are sickbayed for batfish/batfish#1835. A fix needs both halves:
 Batfish must evaluate the negated match (batfish/batfish#1835), and it
-must apply the IOS XR input QoS policy's drop to forwarded traffic
-(batfish/batfish#10711).
+must check the BGP sessions with their DSCP (batfish/batfish#10786).
