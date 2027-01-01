@@ -13,12 +13,17 @@ entries:
       reason: https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/lab-validation/issues/671
   # Routes that auto-export leaks between TENANT-A and TENANT-B are not
   # originated as type 5 routes (lab-validation#117). Batfish has no type 1
-  # routes for the ESIs Junos derives (no ESI modeling, batfish#6303). The AS
-  # path of 192.168.99.0/24 differs (lab-validation#657).
-  - hostname: "node1-1|node1-2|node2-1|node2-2|router1"
+  # routes for the ESIs Junos derives (no ESI modeling, batfish#6303).
+  - hostname: "node1-1|node1-2|node2-1|node2-2"
     test_name: test_evpn_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/lab-validation/issues/657
+      reason: https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303
+  # router1 also shows no AS path for the route it originates for
+  # 192.168.99.0/24 (lab-validation#900).
+  - hostname: router1
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/lab-validation/issues/900
   - hostname: node1-1|node1-2|router1
     test_name: test_recognized_lines
     failures:
