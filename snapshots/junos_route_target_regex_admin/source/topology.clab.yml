@@ -1,0 +1,29 @@
+# Junos route-target regex lab: does `target:<n>:*` match a route target
+# whose global administrator has the value n but is printed with an `L`
+# suffix (4-byte AS type) or as an IPv4 address?
+#
+# Topology:
+#   sender (AS 65001) --[ge-0/0/0]--[ge-0/0/0]-- dut (AS 65002)
+#     lo0: 1.1.1.1/32                              lo0: 2.2.2.2/32
+#     link: 10.0.12.0/31                           link: 10.0.12.1/31
+#
+# sender advertises 10.1.1.0/24 .. 10.1.4.0/24, each carrying the same
+# four route targets. dut's import policy deletes community RE-k from
+# route 10.1.k.0/24 (k = 1..3); 10.1.4.0/24 is accepted unchanged.
+
+name: junos-route-target-regex-admin
+
+topology:
+  nodes:
+    sender:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/sender.cfg
+    dut:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/dut.cfg
+
+  links:
+    # sender ge-0/0/0 (eth1) <-> dut ge-0/0/0 (eth1)
+    - endpoints: ["sender:eth1", "dut:eth1"]

@@ -1,0 +1,37 @@
+# Preconditions for junos_route_target_regex_admin: the eBGP session is
+# up and every test route has reached dut, where its import policy
+# deleted the route targets that the route's regex matches.
+
+checks:
+  - type: bgp_peer_established
+    node: sender
+    neighbor: 10.0.12.1
+    description: "sender -> dut eBGP"
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.12.0
+    description: "dut -> sender eBGP"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.1.0/24
+    description: "test route 10.1.1.0/24 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.2.0/24
+    description: "test route 10.1.2.0/24 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.3.0/24
+    description: "test route 10.1.3.0/24 imported on dut"
+
+  - type: route_exists
+    node: dut
+    table: inet.0
+    prefix: 10.1.4.0/24
+    description: "test route 10.1.4.0/24 imported on dut"
