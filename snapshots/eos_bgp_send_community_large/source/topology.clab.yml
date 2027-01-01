@@ -1,0 +1,30 @@
+# Arista cEOS lab: `neighbor ... send-community standard extended large`.
+# r1 redistributes its loopback with community 1:1 and route target
+# 65001:1 and sends it to r2 and r3 with that line; toward r3 only, an
+# outbound route-map also sets large community 65001:1:1. See README.md.
+#
+#   r2 (AS 65002)          r1 (AS 65001)            r3 (AS 65003)
+#   Et1 10.0.0.1/31 ---- Et1 10.0.0.0/31
+#                         Et2 10.0.0.2/31 ------- Et1 10.0.0.3/31
+#                         Lo1 10.1.0.1/32
+
+name: eos-bgp-send-community-large
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r1.cfg
+    r2:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r2.cfg
+    r3:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+    - endpoints: ["r1:eth2", "r3:eth1"]
