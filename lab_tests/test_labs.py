@@ -595,6 +595,9 @@ def test_evpn_rib_routes(
     batfish_routes = get_batfish_evpn_routes(evpn_rib_routes, hostname.lower())
 
     result = validator.validate_evpn_rib_routes(batfish_routes)
+    if result is None:
+        pytest.skip(f"No EVPN route data for {hostname}")
+        return
     check_failures(result)
 
 

@@ -53,3 +53,23 @@ class FrrBgpRoute:
     # writes them. None when they were not collected: only
     # 'show bgp ... detail json' prints them.
     communities: frozenset[str] | None = None
+
+
+@attr.s(frozen=True, auto_attribs=True, kw_only=True)
+class FrrEvpnType5Route:
+    """One path in 'show bgp l2vpn evpn route type prefix'."""
+
+    route_distinguisher: str
+    network: str = attr.ib(converter=normalized_network)
+    is_valid: bool
+    is_bestpath: bool
+    is_multipath: bool
+    is_internal: bool
+    next_hop_ip: str
+    metric: int
+    # Printed only when the path carries LOCAL_PREF.
+    local_preference: int | None
+    weight: int
+    as_path: Sequence[int]
+    origin_type: str
+    route_targets: frozenset[str]
