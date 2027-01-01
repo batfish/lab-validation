@@ -1,0 +1,71 @@
+set version 25.4R1.12
+set system host-name pe2
+set system root-authentication encrypted-password "$6$4FQj2ojE$Z9sg97NMRaK4odQT1.8W5cE8wVU3nZ7yRVrvGWlyV8OQQsS0MYJhLzpq8vO1QirZP74onnKZ4/vtOZZGpWEiR."
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$RXhy6bjf$GXsf3ABOnvXa4eSFlom4Qao0KYYkuMIsMunPE7.erslhJSlYICURCr8PiZ1a49xhj.YZqVvSRuPcIdSwxiapm."
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 56
+set interfaces ge-0/0/0 description "to pe1"
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.1/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet address 10.255.0.2/32
+set policy-options policy-statement C100-import term std100 from community RT22-STD100
+set policy-options policy-statement C100-import term std100 then accept
+set policy-options policy-statement C100-import term rest then reject
+set policy-options community RT22-STD100 members target:65000:22
+set policy-options community RT22-STD100 members 65000:100
+set routing-instances C100 instance-type vrf
+set routing-instances C100 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances C100 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances C100 protocols evpn ip-prefix-routes vni 5100
+set routing-instances C100 route-distinguisher 10.255.0.2:9
+set routing-instances C100 vrf-import C100-import
+set routing-instances C100 vrf-target target:65000:99
+set routing-instances R1 instance-type vrf
+set routing-instances R1 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances R1 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances R1 protocols evpn ip-prefix-routes vni 5001
+set routing-instances R1 route-distinguisher 10.255.0.2:1
+set routing-instances R1 vrf-target target:65000:1
+set routing-instances R2 instance-type vrf
+set routing-instances R2 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances R2 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances R2 protocols evpn ip-prefix-routes vni 5002
+set routing-instances R2 route-distinguisher 10.255.0.2:2
+set routing-instances R2 vrf-target target:65000:2
+set routing-instances R22 instance-type vrf
+set routing-instances R22 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances R22 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances R22 protocols evpn ip-prefix-routes vni 5022
+set routing-instances R22 route-distinguisher 10.255.0.2:22
+set routing-instances R22 vrf-target target:65000:22
+set routing-instances R3 instance-type vrf
+set routing-instances R3 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances R3 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances R3 protocols evpn ip-prefix-routes vni 5003
+set routing-instances R3 route-distinguisher 10.255.0.2:3
+set routing-instances R3 vrf-target target:65000:3
+set routing-instances R4 instance-type vrf
+set routing-instances R4 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances R4 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances R4 protocols evpn ip-prefix-routes vni 5004
+set routing-instances R4 route-distinguisher 10.255.0.2:4
+set routing-instances R4 vrf-target target:65000:4
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 10.255.0.2
+set routing-options autonomous-system 65000
+set routing-options static route 10.255.0.1/32 next-hop 10.0.12.0
+set protocols bgp group overlay type internal
+set protocols bgp group overlay local-address 10.255.0.2
+set protocols bgp group overlay family evpn signaling
+set protocols bgp group overlay neighbor 10.255.0.1
+set protocols evpn encapsulation vxlan
+set protocols evpn extended-vni-list all
+set switch-options vtep-source-interface lo0.0
+set switch-options route-distinguisher 10.255.0.2:100
+set switch-options vrf-target target:65000:100

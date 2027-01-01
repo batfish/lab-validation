@@ -1,0 +1,50 @@
+# Checks for the EVPN type 5 vrf-export lab (batfish/batfish#10959).
+# Run after the nodes are healthy, before collection:
+#   lab_builder validate topology.clab.yml --checks checks.yaml --timeout 900
+#
+# Each check is of a route pe1 exports. What pe1's vrf-export policies do
+# to the others (10.1.2.0/24 rejected, target:65000:2 and target:65000:3
+# not attached) is read from the collected route tables; the checks only
+# wait for the routes that show the lab converged.
+
+checks:
+  - type: bgp_peer_established
+    node: pe1
+    neighbor: 10.255.0.2
+    description: "pe1 <-> pe2 EVPN session"
+  - type: bgp_peer_established
+    node: pe2
+    neighbor: 10.255.0.1
+    description: "pe2 <-> pe1 EVPN session"
+
+  - type: route_exists
+    node: pe2
+    table: R1.inet.0
+    prefix: 10.1.1.0/24
+    description: "T1's accepted route, with target:65000:1, in R1"
+  - type: route_exists
+    node: pe2
+    table: R22.inet.0
+    prefix: 10.2.1.0/24
+    description: "T2's route, with the target:65000:22 the policy adds, in R22"
+  - type: route_exists
+    node: pe2
+    table: C100.inet.0
+    prefix: 10.2.1.0/24
+    description: "T2's route, with target:65000:22 and the 65000:100 the policy adds, in C100"
+  - type: route_exists
+    node: pe2
+    table: R4.inet.0
+    prefix: 10.4.1.0/24
+    description: "T4's route (no vrf-target), with target:65000:4, in R4"
+
+# The communities of each type 5 route, as pe1 sends it and pe2 receives it.
+collect:
+  - node: pe1
+    command: show route table bgp.evpn.0 extensive | display json
+  - node: pe2
+    command: show route table bgp.evpn.0 extensive | display json
+  - node: pe1
+    command: show route advertising-protocol bgp 10.255.0.2 table bgp.evpn.0 extensive | display json
+  - node: pe2
+    command: show route receive-protocol bgp 10.255.0.1 table bgp.evpn.0 extensive | display json
