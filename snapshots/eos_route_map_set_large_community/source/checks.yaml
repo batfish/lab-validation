@@ -1,0 +1,33 @@
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.0.1
+  - type: bgp_peer_established
+    node: r3
+    neighbor: 10.0.0.0
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.0.1/32
+  - type: route_exists
+    node: r3
+    table: default
+    prefix: 10.1.0.2/32
+  # The control route arrives with the standard community r1 set.
+  - type: bgp_route_attributes
+    node: r3
+    table: default
+    prefix: 10.1.0.2/32
+    communities: ["2:2"]
+  # The route arrives with the large community r1 set.
+  - type: command_output
+    node: r3
+    command: show ip bgp 10.1.0.1/32 detail
+    matches:
+      - "Large Community: 65001:1:1"
+
+collect:
+  - node: r1
+    command: show ip bgp detail
+  - node: r3
+    command: show ip bgp detail

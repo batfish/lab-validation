@@ -1,0 +1,24 @@
+# Arista cEOS lab: `set large-community` in an outbound route-map.
+# r1 advertises 10.1.0.1/32 and 10.1.0.2/32 to r3 through RM-R3, which
+# sets the large community 65001:1:1 on the first and the standard
+# community 2:2 on the second. See README.md.
+#
+#   r1 (AS 65001)                          r3 (AS 65003)
+#   Lo1 10.1.0.1/32, Lo2 10.1.0.2/32       Lo0 10.3.0.3/32
+#   Et1 10.0.0.0/31  -------------------   Et1 10.0.0.1/31
+
+name: eos-route-map-set-large-community
+
+topology:
+  nodes:
+    r1:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r1.cfg
+    r3:
+      kind: arista_ceos
+      image: ceos:4.37.1F
+      startup-config: configs/r3.cfg
+
+  links:
+    - endpoints: ["r1:eth1", "r3:eth1"]
