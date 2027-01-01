@@ -838,25 +838,33 @@ def _check_commit_accepts(node: NodeInfo, config_lines: list[str]) -> CheckResul
 
 
 def _sros_check_interface_up(node: NodeInfo, interface: str) -> CheckResult:
-    """Check that an SR OS router interface is operationally up.
+    """Check that an SR OS router interface is up for IPv4 or IPv6.
 
-    'show router interface "<name>"' lists Adm and Opr columns per interface.
+    ``show router interface`` lists each interface's name, Adm, and Opr(v4/v6),
+    so an interface that is up with IPv4 only reads ``Up/Down``.
     """
+    check = "interface_up"
     try:
         output = run_command(node, f'show router interface "{interface}"')
     except Exception as e:
-        return CheckResult("interface_up", node.name, False, f"command failed: {e}")
+        return CheckResult(check, node.name, False, f"command failed: {e}")
 
-    for line in output.splitlines():
-        if interface in line:
-            lowered = line.lower()
-            if "up" in lowered and "down" not in lowered:
-                return CheckResult("interface_up", node.name, True, f"{interface}: up")
-            return CheckResult(
-                "interface_up", node.name, False, f"{interface}: {line.strip()}"
-            )
+    # \s+ also spans the line break after a name on a line of its own.
+    row = re.search(
+        rf"^{re.escape(interface)}\s+(?P<admin>Up|Down)\s+"
+        r"(?P<oper>(?:Up|Down)(?:/(?:Up|Down))?)\s",
+        output,
+        re.MULTILINE,
+    )
+    if row is None:
+        return CheckResult(check, node.name, False, f"{interface}: not found")
+    if row["admin"] == "Up" and "Up" in row["oper"].split("/"):
+        return CheckResult(check, node.name, True, f"{interface}: up")
     return CheckResult(
-        "interface_up", node.name, False, f"{interface}: not found in output"
+        check,
+        node.name,
+        False,
+        f"{interface}: admin {row['admin']}, oper {row['oper']}",
     )
 
 
