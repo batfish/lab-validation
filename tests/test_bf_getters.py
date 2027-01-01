@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pandas as pd
@@ -86,28 +88,152 @@ class TestGetBatfishEvpnL3Vnis(unittest.TestCase):
         )
 
 
+_REQUEUE = BatfishException(
+    "Work finished with status WorkStatusCode.REQUEUEFAILURE\nwork_item: {}"
+)
+_DATAPLANING_FAIL = requests.exceptions.HTTPError(
+    "500 Server Error: ... Failed to queue work: Cannot queue dataplane dependent "
+    "work for 5312: Status is DATAPLANING_FAIL but no incomplete dataplaning work exists"
+)
+# The end of a work log, in Java's format for a stack trace.
+_LOG = (
+    "Loading configurations for NetworkSnapshot{network=780e, snapshot=5312}\n"
+    "Exception in container:780e, testrig:5312; exception:"
+    "org.batfish.common.BatfishException: Failed to compute the data plane\n"
+    "\tat org.batfish.main.Batfish.computeDataPlane(Batfish.java:724)\n"
+    "\tSuppressed: java.lang.IllegalStateException: suppressed\n"
+    "\t\tat org.batfish.Other.run(Other.java:1)\n"
+    "\tCaused by: java.lang.IllegalStateException: cause of the suppressed\n"
+    "Caused by: java.util.regex.PatternSyntaxException: Illegal repetition near index 1\n"
+    "{\n"
+    "\tat java.base/java.util.regex.Pattern.error(Pattern.java:2205)\n"
+    "\t... 2 more\n"
+    '{"answerElements":[{"answer":["Caused by: in the JSON"]}],"status":"FAILURE"}'
+)
+_EXCEPTION = (
+    "The data plane failed with: "
+    "org.batfish.common.BatfishException: Failed to compute the data plane\n"
+    "Caused by: java.util.regex.PatternSyntaxException: Illegal repetition near index 1\n"
+    "{"
+)
+
+
+def _terminated_abnormally(log: str, msg: str = "") -> BatfishException:
+    """The error pybatfish raises for work that crashed."""
+    return BatfishException(
+        f"Work terminated abnormally\nwork_item: {{}}\n\n{msg}log: {log}"
+    )
+
+
+def _failed_question(error: Exception) -> MagicMock:
+    question = MagicMock()
+    question.get_name.return_value = "routes"
+    question.answer.side_effect = error
+    return question
+
+
+def _answer_error(bf: MagicMock, error: Exception, snapshot: str = "snap") -> str:
+    """The message of the BatfishAnswerError for a question failing with error."""
+    try:
+        answer_or_validation_error(_failed_question(error), snapshot, bf)
+    except BatfishAnswerError as e:
+        return str(e)
+    raise AssertionError("no BatfishAnswerError")
+
+
 class TestAnswerOrValidationError(unittest.TestCase):
     def test_returns_the_answer(self) -> None:
         question = MagicMock()
         self.assertIs(
-            answer_or_validation_error(question, "snap"), question.answer.return_value
+            answer_or_validation_error(question, "snap", MagicMock()),
+            question.answer.return_value,
         )
         question.answer.assert_called_once_with(snapshot="snap")
 
     def test_batfish_failures_are_validation_errors(self) -> None:
+        bf = MagicMock()
         for error in (BatfishException("failed"), requests.exceptions.HTTPError("500")):
-            question = MagicMock()
-            question.answer.side_effect = error
             with self.assertRaises(BatfishAnswerError) as context:
-                answer_or_validation_error(question, "snap")
+                answer_or_validation_error(_failed_question(error), "snap", bf)
             self.assertIsInstance(context.exception, ValidationError)
             self.assertIs(context.exception.__cause__, error)
+            self.assertEqual(
+                str(context.exception),
+                f"Batfish failed to answer routes on snapshot snap: {error}",
+            )
+        bf.generate_dataplane.assert_not_called()
 
     def test_other_errors_propagate(self) -> None:
-        question = MagicMock()
-        question.answer.side_effect = ValueError("unrelated")
         with self.assertRaises(ValueError):
-            answer_or_validation_error(question, "snap")
+            answer_or_validation_error(
+                _failed_question(ValueError("unrelated")), "snap", MagicMock()
+            )
+
+    def test_dataplane_failures_have_the_exception(self) -> None:
+        bf = MagicMock()
+        bf.generate_dataplane.side_effect = _terminated_abnormally(_LOG)
+        for error in (_REQUEUE, _DATAPLANING_FAIL):
+            self.assertEqual(
+                _answer_error(bf, error),
+                f"Batfish failed to answer routes on snapshot snap: {error}\n"
+                f"{_EXCEPTION}",
+            )
+        bf.generate_dataplane.assert_called_once_with("snap")
+
+    def test_each_snapshot_and_session_has_its_own_run(self) -> None:
+        bf, other_bf = MagicMock(), MagicMock()
+        _answer_error(bf, _REQUEUE)
+        _answer_error(bf, _REQUEUE, "other")
+        _answer_error(other_bf, _REQUEUE)
+        self.assertEqual(bf.generate_dataplane.call_count, 2)
+        other_bf.generate_dataplane.assert_called_once_with("snap")
+
+    def test_truncated_log_is_read_from_its_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            log_file = Path(tmp) / "log"
+            log_file.write_text(_LOG)
+            bf = MagicMock()
+            bf.generate_dataplane.side_effect = _terminated_abnormally(
+                "...\tat the.end.of.Trace(Trace.java:1)",
+                f"Full log written to {log_file}\n",
+            )
+            self.assertTrue(_answer_error(bf, _REQUEUE).endswith(_EXCEPTION))
+
+    def test_exception_without_a_stack_trace(self) -> None:
+        bf = MagicMock()
+        bf.generate_dataplane.side_effect = _terminated_abnormally(
+            "Exception in container:780e, testrig:5312; exception:FATAL ERROR: no"
+            '{"answerElements":[]}'
+        )
+        self.assertTrue(
+            _answer_error(bf, _REQUEUE).endswith(
+                "\nThe data plane failed with: FATAL ERROR: no"
+            )
+        )
+
+    def test_second_run_that_succeeds(self) -> None:
+        bf = MagicMock()
+        self.assertEqual(
+            _answer_error(bf, _REQUEUE),
+            f"Batfish failed to answer routes on snapshot snap: {_REQUEUE}\n"
+            "Computing the data plane again to find the exception succeeded.",
+        )
+
+    def test_second_run_without_an_exception_in_its_log(self) -> None:
+        for error, first_line in (
+            (_terminated_abnormally("Loading\n"), "Work terminated abnormally"),
+            (_REQUEUE, "Work finished with status WorkStatusCode.REQUEUEFAILURE"),
+            (requests.exceptions.ConnectionError("refused"), "refused"),
+        ):
+            bf = MagicMock()
+            bf.generate_dataplane.side_effect = error
+            self.assertEqual(
+                _answer_error(bf, _DATAPLANING_FAIL),
+                "Batfish failed to answer routes on snapshot snap: "
+                f"{_DATAPLANING_FAIL}\n"
+                "Computing the data plane again to find the exception failed "
+                f"without one in its log: {first_line}",
+            )
 
 
 def test_get_batfish_isis_interface_timers() -> None:
