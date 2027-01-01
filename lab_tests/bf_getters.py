@@ -1,8 +1,14 @@
+import re
 from collections import defaultdict
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
+from weakref import WeakKeyDictionary
 
 import pandas as pd
 import requests
+from pybatfish.client.session import Session
 from pybatfish.datamodel.answer import TableAnswer
 from pybatfish.exception import BatfishException
 
@@ -29,6 +35,23 @@ from lab_validation.validators.vendor_validator import ValidationError
 
 _VLAN_IFACE_PREFIXES = ("irb.", "vlan")
 
+# In the errors of a question that needs a data plane that crashed: the first
+# such question gets the former, and each later one the latter.
+_DATAPLANE_FAILURES = ("REQUEUEFAILURE", "DATAPLANING_FAIL")
+
+# pybatfish puts only the end of a long work log in its error.
+_FULL_LOG = re.compile(r"^Full log written to (.+)$", re.MULTILINE)
+
+# What Batfish's work log has before the stack trace of the exception.
+_LOG_EXCEPTION = re.compile(
+    r"Exception in container:[^,\n]*, testrig:[^;\n]*; exception:"
+)
+
+_STACK_LINE = re.compile(r"\t+(at |\.\.\. \d+ more|Suppressed: )")
+
+# The text on each snapshot's data plane failure, by session.
+_dataplane_errors: WeakKeyDictionary[Session, dict[str, str]] = WeakKeyDictionary()
+
 
 class BatfishAnswerError(ValidationError):
     """Batfish could not answer a question about the snapshot.
@@ -40,15 +63,72 @@ class BatfishAnswerError(ValidationError):
     """
 
 
-def answer_or_validation_error(question: Any, snapshot: str) -> Any:
+def answer_or_validation_error(question: Any, snapshot: str, bf: Session) -> Any:
     """Answers ``question`` on ``snapshot``, raising BatfishAnswerError if Batfish fails."""
-    try:
+    name = getattr(question, "get_name", lambda: type(question).__name__)()
+    with batfish_answer_errors(name, snapshot, bf):
         return question.answer(snapshot=snapshot)
+
+
+@contextmanager
+def batfish_answer_errors(name: str, snapshot: str, bf: Session) -> Iterator[None]:
+    """Raises BatfishAnswerError if Batfish fails to answer within the context.
+
+    If the data plane crashed, the error has the exception Batfish threw.
+    """
+    try:
+        yield
     except (BatfishException, requests.exceptions.HTTPError) as e:
-        name = getattr(question, "get_name", lambda: type(question).__name__)()
-        raise BatfishAnswerError(
-            f"Batfish failed to answer {name} on snapshot {snapshot}: {e}"
-        ) from e
+        message = f"Batfish failed to answer {name} on snapshot {snapshot}: {e}"
+        if any(failure in str(e) for failure in _DATAPLANE_FAILURES):
+            errors = _dataplane_errors.setdefault(bf, {})
+            if snapshot not in errors:
+                errors[snapshot] = _find_dataplane_error(bf, snapshot)
+            message = f"{message}\n{errors[snapshot]}"
+        raise BatfishAnswerError(message) from e
+
+
+def _find_dataplane_error(bf: Session, snapshot: str) -> str:
+    """Computes the crashed data plane again, and describes how that went.
+
+    The errors of the questions do not say why it crashed.
+    """
+    rerun = "Computing the data plane again to find the exception"
+    try:
+        bf.generate_dataplane(snapshot)
+    except (BatfishException, requests.exceptions.RequestException) as e:
+        exception = _exception_in_log(str(e))
+        if exception is not None:
+            return f"The data plane failed with: {exception}"
+        first_line = str(e).partition("\n")[0]
+        return f"{rerun} failed without one in its log: {first_line}"
+    return f"{rerun} succeeded."
+
+
+def _exception_in_log(error: str) -> str | None:
+    """The exception in the work log of a pybatfish error, if it has one.
+
+    Returns the class and message of the exception and of each of its causes,
+    without the stack frames.
+    """
+    full_log = _FULL_LOG.search(error)
+    log = error if full_log is None else Path(full_log[1]).read_text()
+    match = _LOG_EXCEPTION.search(log)
+    if match is None:
+        return None
+    # The JSON answer follows the stack trace.
+    trace = log[match.end() :].split('{"answerElements"', 1)[0]
+    kept = []
+    in_message = True
+    # A message can have several lines.
+    for line in trace.rstrip("\n").split("\n"):
+        if _STACK_LINE.match(line):
+            in_message = False
+        elif line.startswith("Caused by: "):
+            in_message = True
+        if in_message:
+            kept.append(line)
+    return "\n".join(kept)
 
 
 def get_vni_backed_ifaces(

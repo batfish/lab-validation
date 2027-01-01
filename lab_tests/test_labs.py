@@ -18,6 +18,7 @@ from pybatfish.util import escape_name
 
 from lab_tests.bf_getters import (
     answer_or_validation_error,
+    batfish_answer_errors,
     get_batfish_bgp_routes,
     get_batfish_bgp_sessions,
     get_batfish_evpn_l3_vnis,
@@ -271,6 +272,7 @@ def interface_properties(bf, snapshot) -> TableAnswer:
     return answer_or_validation_error(
         bf.q.interfaceProperties(properties=",".join(props), question_name="intp"),
         snapshot,
+        bf,
     )
 
 
@@ -278,7 +280,7 @@ def interface_properties(bf, snapshot) -> TableAnswer:
 def vni_ifaces(bf, snapshot, interface_properties) -> dict[str, set[str]]:
     """VLAN/IRB interface names with VNI backing per node (L2 and L3 VNIs)."""
     l2_vni_props = answer_or_validation_error(
-        bf.q.vxlanVniProperties(question_name="vxlan"), snapshot
+        bf.q.vxlanVniProperties(question_name="vxlan"), snapshot, bf
     ).frame()
     return get_vni_backed_ifaces(interface_properties, l2_vni_props)
 
@@ -290,7 +292,7 @@ def ip_owners(bf, snapshot) -> pd.DataFrame:
     :returns the IP owners answer frame.
     """
     return answer_or_validation_error(
-        bf.q.ipOwners(question_name="ipo"), snapshot
+        bf.q.ipOwners(question_name="ipo"), snapshot, bf
     ).frame()
 
 
@@ -301,7 +303,7 @@ def main_rib_routes(bf, snapshot) -> pd.DataFrame:
     :returns the routes answer.
     """
     return answer_or_validation_error(
-        bf.q.routes(question_name="routes"), snapshot
+        bf.q.routes(question_name="routes"), snapshot, bf
     ).frame()
 
 
@@ -312,7 +314,7 @@ def bgp_rib_routes(bf, snapshot) -> pd.DataFrame:
     :returns the BGP routes answer.
     """
     return answer_or_validation_error(
-        bf.q.routes(rib="bgp", question_name="bgp_routes"), snapshot
+        bf.q.routes(rib="bgp", question_name="bgp_routes"), snapshot, bf
     ).frame()
 
 
@@ -320,7 +322,7 @@ def bgp_rib_routes(bf, snapshot) -> pd.DataFrame:
 def bgp_session_status(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's BGP sessions and whether each is established."""
     frame: pd.DataFrame = answer_or_validation_error(
-        bf.q.bgpSessionStatus(question_name="bgp_sessions"), snapshot
+        bf.q.bgpSessionStatus(question_name="bgp_sessions"), snapshot, bf
     ).frame()
     return frame
 
@@ -329,7 +331,7 @@ def bgp_session_status(bf: Session, snapshot: str) -> pd.DataFrame:
 def ipsec_session_status(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's IPsec sessions and the status of each."""
     frame: pd.DataFrame = answer_or_validation_error(
-        bf.q.ipsecSessionStatus(question_name="ipsec_sessions"), snapshot
+        bf.q.ipsecSessionStatus(question_name="ipsec_sessions"), snapshot, bf
     ).frame()
     return frame
 
@@ -338,7 +340,7 @@ def ipsec_session_status(bf: Session, snapshot: str) -> pd.DataFrame:
 def ospf_edges(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's OSPF adjacencies."""
     frame: pd.DataFrame = answer_or_validation_error(
-        bf.q.ospfEdges(question_name="ospf_edges"), snapshot
+        bf.q.ospfEdges(question_name="ospf_edges"), snapshot, bf
     ).frame()
     return frame
 
@@ -347,7 +349,7 @@ def ospf_edges(bf: Session, snapshot: str) -> pd.DataFrame:
 def eigrp_edges(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's EIGRP adjacencies."""
     frame: pd.DataFrame = answer_or_validation_error(
-        bf.q.eigrpEdges(question_name="eigrp_edges"), snapshot
+        bf.q.eigrpEdges(question_name="eigrp_edges"), snapshot, bf
     ).frame()
     return frame
 
@@ -356,7 +358,7 @@ def eigrp_edges(bf: Session, snapshot: str) -> pd.DataFrame:
 def vxlan_vni_properties(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's L2 VNIs, with the flood list each is left with after the data plane."""
     frame: pd.DataFrame = answer_or_validation_error(
-        bf.q.vxlanVniProperties(question_name="vxlan_vnis"), snapshot
+        bf.q.vxlanVniProperties(question_name="vxlan_vnis"), snapshot, bf
     ).frame()
     return frame
 
@@ -365,7 +367,7 @@ def vxlan_vni_properties(bf: Session, snapshot: str) -> pd.DataFrame:
 def evpn_l3_vni_properties(bf: Session, snapshot: str) -> pd.DataFrame:
     """Batfish's EVPN L3 VNIs, which vxlanVniProperties does not list."""
     frame: pd.DataFrame = answer_or_validation_error(
-        bf.q.evpnL3VniProperties(question_name="evpn_l3_vnis"), snapshot
+        bf.q.evpnL3VniProperties(question_name="evpn_l3_vnis"), snapshot, bf
     ).frame()
     return frame
 
@@ -377,7 +379,7 @@ def evpn_rib_routes(bf, snapshot) -> pd.DataFrame:
     :returns the EVPN routes answer.
     """
     return answer_or_validation_error(
-        bf.q.routes(rib="evpn", question_name="evpn_routes"), snapshot
+        bf.q.routes(rib="evpn", question_name="evpn_routes"), snapshot, bf
     ).frame()
 
 
@@ -697,7 +699,9 @@ def test_unused_structures(
 @pytest.fixture(scope="module")
 def vi_model(bf: Session, snapshot: str) -> Any:
     """Batfish's vendor-independent model of each node, as JSON."""
-    return answer_or_validation_error(bf.q.viModel(question_name="vimodel"), snapshot)
+    return answer_or_validation_error(
+        bf.q.viModel(question_name="vimodel"), snapshot, bf
+    )
 
 
 def test_isis_interface_timers(
@@ -733,7 +737,9 @@ def test_connectivity_matrix(bf: Session, pytestconfig: Config, request) -> None
     if matrix is None:
         pytest.skip("No connectivity matrix")
     snapshot = request.getfixturevalue("snapshot")
-    mismatches = validate_connectivity_matrix(bf, snapshot, matrix)
+    # The validator answers its own questions.
+    with batfish_answer_errors("traceroute", snapshot, bf):
+        mismatches = validate_connectivity_matrix(bf, snapshot, matrix)
     if mismatches:
         raise ValidationError("\n".join(mismatches), mismatches)
 
@@ -797,6 +803,7 @@ def test_routing_policy_matches(
                 direction="in",
             ),
             snapshot,
+            bf,
         ).frame()
         assert len(rows) == len(routes) * len(spec["policies"])
         for row in rows.itertuples():
@@ -840,6 +847,7 @@ def _routing_policy_case_mismatches(
             **kwargs,
         ),
         snapshot,
+        bf,
     ).frame()
     label = f"{case['node']} {case['policy']} {case['direction']} {route.network}"
     if len(rows) != 1:
