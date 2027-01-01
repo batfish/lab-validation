@@ -1,0 +1,51 @@
+# From the pings in show/<node>/ping_*.txt: each gets 5 replies of 5.
+entries:
+  - src_hostname: leaf1
+    src_location: leaf1[Loopback0]
+    disposition: accepted
+    flow:
+      src_ip: 10.0.1.1
+      dst_ip: 10.0.0.1
+      application: icmp
+  - src_hostname: leaf1
+    src_location: leaf1[Loopback0]
+    disposition: accepted
+    flow:
+      src_ip: 10.0.1.1
+      dst_ip: 10.0.2.1
+      application: icmp
+  - src_hostname: leaf1
+    src_location: leaf1[Loopback0]
+    disposition: accepted
+    flow:
+      src_ip: 10.0.1.1
+      dst_ip: 10.1.0.1
+      application: icmp
+  - src_hostname: leaf2
+    src_location: leaf2[Loopback0]
+    disposition: accepted
+    flow:
+      src_ip: 10.0.2.1
+      dst_ip: 10.1.0.1
+      application: icmp
+  - src_hostname: leaf2
+    src_location: leaf2[Loopback0]
+    disposition: accepted
+    flow:
+      src_ip: 10.0.2.1
+      dst_ip: 10.0.1.1
+      application: icmp
+  - src_hostname: spine
+    src_location: spine[Loopback0]
+    disposition: accepted
+    flow:
+      src_ip: 10.0.0.1
+      dst_ip: 10.0.1.1
+      application: icmp
+  - src_hostname: spine
+    src_location: spine[Loopback0]
+    disposition: accepted
+    flow:
+      src_ip: 10.0.0.1
+      dst_ip: 10.0.2.1
+      application: icmp

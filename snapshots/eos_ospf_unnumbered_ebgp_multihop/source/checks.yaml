@@ -1,0 +1,92 @@
+# Preconditions: every pair of Loopback0 addresses has a multihop EBGP session
+# over the unnumbered links, and the loopbacks reach each other.
+checks:
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.0.0.1
+    description: "leaf1 -> spine multihop EBGP"
+  - type: bgp_peer_established
+    node: leaf1
+    neighbor: 10.0.2.1
+    description: "leaf1 -> leaf2 multihop EBGP"
+  - type: bgp_peer_established
+    node: spine
+    neighbor: 10.0.1.1
+    description: "spine -> leaf1 multihop EBGP"
+  - type: bgp_peer_established
+    node: spine
+    neighbor: 10.0.2.1
+    description: "spine -> leaf2 multihop EBGP"
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.0.1.1
+    description: "leaf2 -> leaf1 multihop EBGP"
+  - type: bgp_peer_established
+    node: leaf2
+    neighbor: 10.0.0.1
+    description: "leaf2 -> spine multihop EBGP"
+  - type: command_output
+    node: leaf1
+    command: ping 10.0.0.1 source Loopback0 repeat 5
+    matches:
+      - "5 packets transmitted, 5 received"
+    description: "leaf1 Loopback0 reaches 10.0.0.1"
+  - type: command_output
+    node: leaf1
+    command: ping 10.0.2.1 source Loopback0 repeat 5
+    matches:
+      - "5 packets transmitted, 5 received"
+    description: "leaf1 Loopback0 reaches 10.0.2.1"
+  - type: command_output
+    node: leaf1
+    command: ping 10.1.0.1 source Loopback0 repeat 5
+    matches:
+      - "5 packets transmitted, 5 received"
+    description: "leaf1 Loopback0 reaches 10.1.0.1"
+  - type: command_output
+    node: leaf2
+    command: ping 10.1.0.1 source Loopback0 repeat 5
+    matches:
+      - "5 packets transmitted, 5 received"
+    description: "leaf2 Loopback0 reaches 10.1.0.1"
+  - type: command_output
+    node: leaf2
+    command: ping 10.0.1.1 source Loopback0 repeat 5
+    matches:
+      - "5 packets transmitted, 5 received"
+    description: "leaf2 Loopback0 reaches 10.0.1.1"
+  - type: command_output
+    node: spine
+    command: ping 10.0.1.1 source Loopback0 repeat 5
+    matches:
+      - "5 packets transmitted, 5 received"
+    description: "spine Loopback0 reaches 10.0.1.1"
+  - type: command_output
+    node: spine
+    command: ping 10.0.2.1 source Loopback0 repeat 5
+    matches:
+      - "5 packets transmitted, 5 received"
+    description: "spine Loopback0 reaches 10.0.2.1"
+
+# Kept on record for show/connectivity.yaml.
+collect:
+  - node: leaf1
+    command: ping 10.0.0.1 source Loopback0 repeat 5
+  - node: leaf1
+    command: ping 10.0.2.1 source Loopback0 repeat 5
+  - node: leaf1
+    command: ping 10.1.0.1 source Loopback0 repeat 5
+  - node: leaf2
+    command: ping 10.1.0.1 source Loopback0 repeat 5
+  - node: leaf2
+    command: ping 10.0.1.1 source Loopback0 repeat 5
+  - node: spine
+    command: ping 10.0.1.1 source Loopback0 repeat 5
+  - node: spine
+    command: ping 10.0.2.1 source Loopback0 repeat 5
+  - node: leaf1
+    command: traceroute 10.0.2.1 source Loopback0
+  - node: leaf1
+    command: show ip arp
+  - node: spine
+    command: show ip arp
