@@ -1,0 +1,79 @@
+set version 25.4R1.12
+set system host-name pe1
+set system root-authentication encrypted-password "$6$VM5VZtHx$b9o/GoVsilwQ1o5C8XlCjB3OCua4nCl7b8E6LSSUBqWECk26xeEF/LQmXdCdQV5FfBx5pFVIH2DwB.zGKwpG51"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$Q.TQYLhn$J3lrApWxDQt8x0FNXu.I00OHh01sFDLp1lfH39zSD.67Qa2aDDk8yp1FNiKjzR6YiPfBFrF/sBh4.nRqjMyAB0"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 56
+set interfaces ge-0/0/0 description "to pe2"
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.0/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet address 10.255.0.1/32
+set policy-options policy-statement T1-export term reject-10-1-2 from route-filter 10.1.2.0/24 exact
+set policy-options policy-statement T1-export term reject-10-1-2 then reject
+set policy-options policy-statement T1-export term rest then community add RT1
+set policy-options policy-statement T1-export term rest then accept
+set policy-options policy-statement T2-export term all then community add RT22
+set policy-options policy-statement T2-export term all then community add STD100
+set policy-options policy-statement T2-export term all then accept
+set policy-options policy-statement T3-export term all then accept
+set policy-options policy-statement T4-export term all then community add RT4
+set policy-options policy-statement T4-export term all then accept
+set policy-options policy-statement T4-import term rt4 from community RT4
+set policy-options policy-statement T4-import term rt4 then accept
+set policy-options policy-statement T4-import term rest then reject
+set policy-options community RT1 members target:65000:1
+set policy-options community RT22 members target:65000:22
+set policy-options community RT4 members target:65000:4
+set policy-options community STD100 members 65000:100
+set routing-instances T1 instance-type vrf
+set routing-instances T1 routing-options static route 10.1.1.0/24 discard
+set routing-instances T1 routing-options static route 10.1.2.0/24 discard
+set routing-instances T1 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances T1 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances T1 protocols evpn ip-prefix-routes vni 5001
+set routing-instances T1 route-distinguisher 10.255.0.1:1
+set routing-instances T1 vrf-export T1-export
+set routing-instances T1 vrf-target target:65000:1
+set routing-instances T2 instance-type vrf
+set routing-instances T2 routing-options static route 10.2.1.0/24 discard
+set routing-instances T2 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances T2 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances T2 protocols evpn ip-prefix-routes vni 5002
+set routing-instances T2 route-distinguisher 10.255.0.1:2
+set routing-instances T2 vrf-export T2-export
+set routing-instances T2 vrf-target target:65000:2
+set routing-instances T3 instance-type vrf
+set routing-instances T3 routing-options static route 10.3.1.0/24 discard
+set routing-instances T3 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances T3 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances T3 protocols evpn ip-prefix-routes vni 5003
+set routing-instances T3 route-distinguisher 10.255.0.1:3
+set routing-instances T3 vrf-export T3-export
+set routing-instances T3 vrf-target target:65000:3
+set routing-instances T4 instance-type vrf
+set routing-instances T4 routing-options static route 10.4.1.0/24 discard
+set routing-instances T4 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances T4 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances T4 protocols evpn ip-prefix-routes vni 5004
+set routing-instances T4 route-distinguisher 10.255.0.1:4
+set routing-instances T4 vrf-import T4-import
+set routing-instances T4 vrf-export T4-export
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 10.255.0.1
+set routing-options autonomous-system 65000
+set routing-options static route 10.255.0.2/32 next-hop 10.0.12.1
+set protocols bgp group overlay type internal
+set protocols bgp group overlay local-address 10.255.0.1
+set protocols bgp group overlay family evpn signaling
+set protocols bgp group overlay neighbor 10.255.0.2
+set protocols evpn encapsulation vxlan
+set protocols evpn extended-vni-list all
+set switch-options vtep-source-interface lo0.0
+set switch-options route-distinguisher 10.255.0.1:100
+set switch-options vrf-target target:65000:100
