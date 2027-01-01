@@ -9,6 +9,7 @@ from lab_validation.parsers.junos.commands.routes import (
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
     parse_show_route_evpn_ethernet_segment_display_json,
+    parse_show_route_evpn_extensive_originated_as_paths,
     parse_show_route_evpn_inclusive_multicast_display_json,
 )
 from lab_validation.parsers.junos.models.routes import (
@@ -1580,3 +1581,60 @@ def test_parse_show_route_evpn_inclusive_multicast_display_json() -> None:
             protocol="BGP",
         ),
     ]
+
+
+def test_parse_show_route_evpn_extensive_originated_as_paths() -> None:
+    """The extensive form prints the AS path the device holds for a type 5
+    route it originates; received (BGP) entries and other route types are
+    left out.
+    """
+    text = """{
+    "route-information" : [
+    {
+        "route-table" : [
+        {
+            "table-name" : [{ "data" : "bgp.evpn.0" }],
+            "rt" : [
+            {
+                "rt-destination" : [{ "data" : "5:10.255.0.1:10::0::192.168.99.0::24" }],
+                "rt-entry" : [{
+                    "active-tag" : [{ "data" : "*" }],
+                    "protocol-name" : [{ "data" : "EVPN" }],
+                    "as-path" : [{ "data" : "AS path: 65200 I" }]
+                }]
+            },
+            {
+                "rt-destination" : [{ "data" : "5:10.255.0.1:10::0::10.99.0.0::31" }],
+                "rt-entry" : [{
+                    "active-tag" : [{ "data" : "*" }],
+                    "protocol-name" : [{ "data" : "EVPN" }],
+                    "as-path" : [{ "data" : "AS path: I" }]
+                }]
+            },
+            {
+                "rt-destination" : [{ "data" : "5:10.255.0.2:10::0::10.0.0.0::24" }],
+                "rt-entry" : [{
+                    "active-tag" : [{ "data" : "*" }],
+                    "protocol-name" : [{ "data" : "BGP" }],
+                    "as-path" : [{ "data" : "AS path: I" }]
+                }]
+            },
+            {
+                "rt-destination" : [{ "data" : "3:10.255.0.1:100::0::10.255.0.1" }],
+                "rt-entry" : [{
+                    "active-tag" : [{ "data" : "*" }],
+                    "protocol-name" : [{ "data" : "EVPN" }],
+                    "as-path" : [{ "data" : "AS path: I" }]
+                }]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}
+    """
+    assert parse_show_route_evpn_extensive_originated_as_paths(text) == {
+        ("10.255.0.1:10", "192.168.99.0/24"): ((65200,), "I"),
+        ("10.255.0.1:10", "10.99.0.0/31"): ((), "I"),
+    }

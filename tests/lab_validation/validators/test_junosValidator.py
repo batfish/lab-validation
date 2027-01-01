@@ -3195,3 +3195,69 @@ def test_validate_evpn_rib_routes_type5_unsupported_community(
     validator = _write_type5(tmp_path, [community])
     with pytest.raises(ValueError, match="community"):
         validator.validate_evpn_rib_routes([_bf_type5([])])
+
+
+def test_add_evpn_originated_as_paths(tmp_path: Path) -> None:
+    """An originated route's AS path comes from the extensive output when
+    the lab collected it, and is then compared with Batfish's.
+    """
+    (tmp_path / JunosValidator.SHOW_EVPN_ROUTE_EXTENSIVE_FILENAME).write_text(
+        json.dumps(
+            {
+                "route-information": [
+                    {
+                        "route-table": [
+                            {
+                                "table-name": [{"data": "bgp.evpn.0"}],
+                                "rt": [
+                                    {
+                                        "rt-destination": [
+                                            {
+                                                "data": "5:172.16.0.100:10000::0::192.168.99.0::24"
+                                            }
+                                        ],
+                                        "rt-entry": [
+                                            {
+                                                "active-tag": [{"data": "*"}],
+                                                "protocol-name": [{"data": "EVPN"}],
+                                                "as-path": [
+                                                    {"data": "AS path: 65200 I"}
+                                                ],
+                                            }
+                                        ],
+                                    }
+                                ],
+                            }
+                        ]
+                    }
+                ]
+            }
+        )
+    )
+    originated = _make_real_evpn_route(
+        protocol="EVPN",
+        next_hop_ip=None,
+        next_hop_int=None,
+        local_preference=None,
+        as_path=None,
+        origin_type=None,
+    )
+    received = _make_real_evpn_route(route_distinguisher="172.16.0.1:1")
+    routes = JunosValidator(tmp_path)._add_evpn_originated_as_paths(
+        [originated, received]
+    )
+    assert routes == [
+        attr.evolve(originated, as_path=(65200,), origin_type="I"),
+        received,
+    ]
+    bf = [_make_bf_evpn_route(as_path="65100 65200", origin_type="igp")]
+    failures = JunosValidator._compare_evpn_routes(routes[:1], bf)
+    assert "as_path" in failures[("172.16.0.100:10000", "192.168.99.0/24")]
+
+
+def test_add_evpn_originated_as_paths_not_collected(tmp_path: Path) -> None:
+    """Without the extensive output an originated route keeps no AS path."""
+    originated = _make_real_evpn_route(protocol="EVPN", as_path=None, origin_type=None)
+    assert JunosValidator(tmp_path)._add_evpn_originated_as_paths([originated]) == [
+        originated
+    ]

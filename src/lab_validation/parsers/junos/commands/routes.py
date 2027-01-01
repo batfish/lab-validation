@@ -140,6 +140,45 @@ def parse_show_route_evpn_display_json(text: str) -> Sequence[JunosEvpnRoute]:
     return evpn_routes
 
 
+def parse_show_route_evpn_extensive_originated_as_paths(
+    text: str,
+) -> dict[tuple[str, str], tuple[tuple[int, ...], str]]:
+    """AS path and origin of each EVPN type 5 route the device originates.
+
+    Reads `show route table bgp.evpn.0 extensive | display json`. The
+    brief `show route | display json` prints no AS path for a route the
+    device originates; the extensive form prints the path the device holds
+    (e.g. `AS path: 65200 I` for a route it learned over eBGP in a VRF),
+    apart from the path it advertises, which is only in the free-text
+    `tsi` field.
+
+    Returns {(RD, network): (AS path, origin)} for active entries of
+    protocol EVPN in bgp.evpn.0.
+    """
+    json_obj = json.loads(remove_unused_lines(text))
+    result: dict[tuple[str, str], tuple[tuple[int, ...], str]] = {}
+    for rib in json_obj.get(ROUTE_INFORMATION, []):
+        for table in rib.get(ROUTE_TABLE, []):
+            _, rib_name = _parse_table_header(table[TABLE_NAME][0][DATA])
+            if rib_name != "bgp.evpn.0":
+                continue
+            for route in table.get(RT, []):
+                parsed = _parse_evpn_type5_destination(route[RT_DESTINATION][0][DATA])
+                if parsed is None:
+                    continue
+                for entry in route.get(RT_ENTRY, []):
+                    if not convert_active(entry.get(ACTIVE_TAG, [{}])[0].get(DATA)):
+                        continue
+                    if entry[PROTOCOL_NAME][0][DATA] != "EVPN":
+                        continue
+                    if "as-path" not in entry:
+                        continue
+                    as_path_str = entry["as-path"][0][DATA].strip()
+                    as_path_str = as_path_str.removeprefix("AS path:")
+                    result[parsed] = _parse_as_path_with_origin(as_path_str)
+    return result
+
+
 def parse_show_route_evpn_ethernet_segment_display_json(
     text: str,
 ) -> Sequence[JunosEvpnEthernetSegmentRoute]:

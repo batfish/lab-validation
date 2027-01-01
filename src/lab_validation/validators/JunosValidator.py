@@ -41,6 +41,7 @@ from lab_validation.parsers.junos.commands.routes import (
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
     parse_show_route_evpn_ethernet_segment_display_json,
+    parse_show_route_evpn_extensive_originated_as_paths,
     parse_show_route_evpn_inclusive_multicast_display_json,
 )
 from lab_validation.parsers.junos.commands.spanning_tree import (
@@ -121,6 +122,10 @@ class JunosValidator(VendorValidator):
     SHOW_ROUTE_FILENAME = "show_route_|_display_json.txt"
     SHOW_BGP_ROUTE_DETAIL_FILENAME = "show_route_protocol_bgp_detail_|_display_json.txt"
     SHOW_BGP_ROUTE_FILENAME = "show_route_protocol_bgp_|_display_json.txt"
+    # Collected only by labs that ask for it in checks.yaml's `collect:`.
+    SHOW_EVPN_ROUTE_EXTENSIVE_FILENAME = (
+        "show_route_table_bgp.evpn.0_extensive_|_display_json.txt"
+    )
     SHOW_INTERFACE_FILENAME = "show_interfaces_|_display_json.txt"
     SHOW_STP_INTERFACE_FILENAME = (
         "show_spanning-tree_interface_detail_|_display_json.txt"
@@ -832,9 +837,34 @@ class JunosValidator(VendorValidator):
 
         with open(show_route_path) as fp:
             routes_text = fp.read()
-        return self._add_evpn_communities(
-            parse_show_route_evpn_display_json(routes_text)
+        return self._add_evpn_originated_as_paths(
+            self._add_evpn_communities(parse_show_route_evpn_display_json(routes_text))
         )
+
+    def _add_evpn_originated_as_paths(
+        self, routes: Sequence[JunosEvpnRoute]
+    ) -> Sequence[JunosEvpnRoute]:
+        """Sets the AS path and origin of routes the device originates.
+
+        `show route | display json` prints none for them, so they stay None
+        (not compared) unless the lab collected
+        `show route table bgp.evpn.0 extensive | display json`, which does.
+        """
+        extensive_path = path.join(
+            self.device_path, JunosValidator.SHOW_EVPN_ROUTE_EXTENSIVE_FILENAME
+        )
+        if not path.isfile(extensive_path):
+            return routes
+        with open(extensive_path) as fp:
+            as_paths = parse_show_route_evpn_extensive_originated_as_paths(fp.read())
+        result = []
+        for r in routes:
+            key = (r.route_distinguisher, r.network)
+            if r.as_path is None and key in as_paths:
+                as_path, origin_type = as_paths[key]
+                r = attr.evolve(r, as_path=as_path, origin_type=origin_type)
+            result.append(r)
+        return result
 
     def _add_evpn_communities(
         self, routes: Sequence[JunosEvpnRoute]
