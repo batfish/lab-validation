@@ -969,7 +969,7 @@ class JunosValidator(VendorValidator):
             bf = bf_by_key[key]
             diff: dict[str, str] = {}
 
-            if bf.as_path != tuple(real.as_path):
+            if real.as_path is not None and bf.as_path != tuple(real.as_path):
                 diff["as_path"] = (
                     f"Batfish: {list(bf.as_path)}, real: {list(real.as_path)}"
                 )
@@ -981,7 +981,10 @@ class JunosValidator(VendorValidator):
                     )
 
             valid_origin_pairs = {("I", "igp"), ("E", "egp"), ("?", "incomplete")}
-            if (real.origin_type, bf.origin_type) not in valid_origin_pairs:
+            if (
+                real.origin_type is not None
+                and (real.origin_type, bf.origin_type) not in valid_origin_pairs
+            ):
                 diff["origin_type"] = (
                     f"Batfish: {bf.origin_type}, real: {real.origin_type}"
                 )

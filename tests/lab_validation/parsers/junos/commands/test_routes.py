@@ -1377,7 +1377,8 @@ def test_parse_show_route_evpn_no_evpn_table() -> None:
 
 def test_parse_show_route_evpn_locally_originated() -> None:
     """Locally originated EVPN routes (protocol=EVPN, nh-type=Fictitious)
-    have no next-hop or AS path. These appear in bgp.evpn.0 on the
+    have no next-hop, and Junos prints no AS path for them, so their AS
+    path and origin are not known. These appear in bgp.evpn.0 on the
     originating PE (e.g., router1 in junos_evpn_type5 lab).
     """
     text = """{
@@ -1415,8 +1416,8 @@ def test_parse_show_route_evpn_locally_originated() -> None:
             active=True,
             admin=170,
             local_preference=None,
-            as_path=(),
-            origin_type="I",
+            as_path=None,
+            origin_type=None,
         ),
     ]
 

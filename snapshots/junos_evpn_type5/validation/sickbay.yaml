@@ -18,12 +18,10 @@ entries:
     test_name: test_evpn_rib_routes
     skip:
       reason: https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303
-  # router1 also shows no AS path for the route it originates for
-  # 192.168.99.0/24 (lab-validation#900).
   - hostname: router1
     test_name: test_evpn_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/lab-validation/issues/900
+      reason: https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303
   - hostname: node1-1|node1-2|router1
     test_name: test_recognized_lines
     failures:
