@@ -1,43 +1,43 @@
 # xrv9k drops frr-c's BGP packets (DSCP cs6): its input policy DROP-CS6 polices
 # class CS6 (match dscp ipv4 cs6) with conform-action drop. The frr-b to frr-c
-# session never comes up on the device. Batfish does not apply IOS XR input
-# QoS policies and predicts that session up: 198.51.100.0/24 on frr-a and
-# frr-b, and 192.0.2.0/24 on frr-c.
+# session never comes up on the device. Batfish applies the drop, but checks BGP
+# sessions with DSCP 0 and predicts that session up: 198.51.100.0/24 on frr-a
+# and frr-b, and 192.0.2.0/24 on frr-c.
 entries:
   - hostname: frr-a
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10711
+      reason: "Batfish checks BGP sessions with DSCP 0, not frr-c's cs6: https://github.com/batfish/batfish/issues/10786"
   - hostname: frr-a
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10711
+      reason: "Batfish checks BGP sessions with DSCP 0, not frr-c's cs6: https://github.com/batfish/batfish/issues/10786"
   - hostname: frr-b
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10711
+      reason: "Batfish checks BGP sessions with DSCP 0, not frr-c's cs6: https://github.com/batfish/batfish/issues/10786"
   - hostname: frr-b
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10711
+      reason: "Batfish checks BGP sessions with DSCP 0, not frr-c's cs6: https://github.com/batfish/batfish/issues/10786"
   - hostname: frr-c
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10711
+      reason: "Batfish checks BGP sessions with DSCP 0, not frr-c's cs6: https://github.com/batfish/batfish/issues/10786"
   - hostname: frr-c
     test_name: test_bgp_rib_routes
     skip:
-      reason: https://github.com/batfish/batfish/issues/10711
+      reason: "Batfish checks BGP sessions with DSCP 0, not frr-c's cs6: https://github.com/batfish/batfish/issues/10786"
   - hostname: frr-b
     test_name: test_bgp_sessions
     skip:
-      reason: "Batfish does not apply IOS XR input QoS policies: https://github.com/batfish/batfish/issues/10711"
+      reason: "Batfish checks BGP sessions with DSCP 0, not frr-c's cs6: https://github.com/batfish/batfish/issues/10786"
     failures:
       - "BGP session in VRF default to 10.0.3.1"
   - hostname: frr-c
     test_name: test_bgp_sessions
     skip:
-      reason: "Batfish does not apply IOS XR input QoS policies: https://github.com/batfish/batfish/issues/10711"
+      reason: "Batfish checks BGP sessions with DSCP 0, not frr-c's cs6: https://github.com/batfish/batfish/issues/10786"
     failures:
       - "BGP session in VRF default to 10.0.2.1"
   - hostname: frr-a
@@ -48,14 +48,3 @@ entries:
       reason: >-
         FRR `bgp session-dscp` is not parsed, and the DSCP of a BGP session is not modeled:
         https://github.com/batfish/batfish/issues/10786
-  - hostname: xrv9k
-    test_name: test_recognized_lines
-    failures:
-      - "'conform-action drop'"
-      - "'class class-default'"
-      - "'police rate 64 kbps'"
-      - "'end-policy-map'"
-    skip:
-      reason: >-
-        IOS XR input QoS policies are not modeled:
-        https://github.com/batfish/batfish/issues/10711

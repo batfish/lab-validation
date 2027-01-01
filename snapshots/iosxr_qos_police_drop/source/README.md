@@ -7,8 +7,9 @@ as "Policy map of type qos is not supported") and so forwards traffic the
 device drops. The lab makes the drop visible as BGP state and routes: the
 policy decides which of two BGP sessions crossing the router can come up.
 
-The class-map uses a plain, positive match (`match dscp ipv4 cs6`), so the
-only thing Batfish has to model to match the device is the policy's drop.
+The class-map uses a plain, positive match (`match dscp ipv4 cs6`). To match
+the device, Batfish has to model the policy's drop and the DSCP of the BGP
+sessions (batfish/batfish#10786).
 The lab `iosxr_class_map_match_not` has the same topology with a negated
 match (`match not dscp ipv4 cs2`), which also needs batfish/batfish#1835.
 
@@ -96,10 +97,9 @@ after xrv9k's two policed interfaces were shut and then restored, the
 one to frr-c first, after frr-a's session was held down while frr-c's
 retried, and after both were held down and frr-c's was released first.
 
-Batfish files the policy-map as "Policy map of type qos is not
-supported", and `police rate 64 kbps` and `conform-action drop` as
-unrecognized. It parses the class-map. It does not apply the input
-policy, and predicts all four session ends Established. So it predicts
-198.51.100.0/24 on frr-a and frr-b, and 192.0.2.0/24 on frr-c.
-`test_main_rib_routes` and `test_bgp_rib_routes` on frr-a, frr-b and
-frr-c are sickbayed for batfish/batfish#10711.
+Batfish applies the input policy's drop to forwarded traffic. It checks BGP
+sessions with DSCP 0, which the policy permits, and predicts all four
+session ends Established. So it predicts 198.51.100.0/24 on frr-a and
+frr-b, and 192.0.2.0/24 on frr-c. `test_main_rib_routes` and
+`test_bgp_rib_routes` on frr-a, frr-b and frr-c, and `test_bgp_sessions` on
+frr-b and frr-c, are sickbayed for batfish/batfish#10786.
