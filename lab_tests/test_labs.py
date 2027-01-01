@@ -560,6 +560,7 @@ def test_igp_adjacencies(
         Vendor.CISCO_IOS,
         Vendor.CISCO_IOS_XE,
         Vendor.CISCO_NX,
+        Vendor.JUNOS,
     ):
         pytest.skip(f"OSPF and EIGRP neighbors are not compared for {vendor}")
         return

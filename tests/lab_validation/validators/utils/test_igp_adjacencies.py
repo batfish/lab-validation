@@ -1,7 +1,9 @@
+import json
 from pathlib import Path
 
 from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.IosValidator import IosValidator
+from lab_validation.validators.JunosValidator import JunosValidator
 from lab_validation.validators.NxosValidator import NxosValidator
 
 _OSPF_TITLES = (
@@ -67,6 +69,163 @@ def test_ios_ospf_states(tmp_path: Path) -> None:
         ),
         "OSPF neighbor 10.0.0.8 on gigabitethernet2": (
             "in Batfish only (the device does not list it)"
+        ),
+    }
+
+
+def test_ios_ospf_two_way_without_a_full_neighbor(tmp_path: Path) -> None:
+    """A segment with a Full neighbor has a DR; one without has none."""
+    (tmp_path / "show_ip_ospf_neighbor.txt").write_text(
+        _OSPF_TITLES
+        + _ospf("2WAY/DROTHER", "10.0.0.2")
+        + _ospf("FULL/BDR", "10.0.1.2", "GigabitEthernet3")
+        + _ospf("2WAY/DROTHER", "10.0.1.3", "GigabitEthernet3")
+    )
+
+    failures = IosValidator(tmp_path).validate_igp_adjacencies(
+        [
+            _edge("10.0.0.2"),
+            _edge("10.0.1.2", "GigabitEthernet3"),
+            _edge("10.0.1.3", "GigabitEthernet3"),
+        ]
+    )
+
+    assert failures == {
+        "OSPF neighbor 10.0.0.2 on gigabitethernet2": (
+            "in Batfish only (the device has it in state 2WAY/DROTHER)"
+        ),
+    }
+
+
+def _write_junos_ospf(tmp_path: Path, *neighbors: tuple[str, str, str]) -> None:
+    listed = [
+        {
+            "neighbor-address": [{"data": address}],
+            "interface-name": [{"data": interface}],
+            "ospf-neighbor-state": [{"data": state}],
+        }
+        for address, interface, state in neighbors
+    ]
+    (tmp_path / "show_ospf_neighbor_|_display_json.txt").write_text(
+        json.dumps({"ospf-neighbor-information": [{"ospf-neighbor": listed}]})
+    )
+
+
+def test_junos_without_neighbor_data(tmp_path: Path) -> None:
+    validator = JunosValidator(tmp_path)
+
+    assert validator.validate_igp_adjacencies([_edge("10.0.0.2")]) is None
+
+
+def test_junos_ospf_states(tmp_path: Path) -> None:
+    _write_junos_ospf(
+        tmp_path,
+        ("10.0.0.2", "ge-0/0/0.0", "2Way"),
+        ("10.0.1.2", "ge-0/0/1.0", "Full"),
+        ("10.0.1.3", "ge-0/0/1.0", "2Way"),
+        ("10.0.2.2", "ge-0/0/2.0", "Full"),
+        ("10.0.3.2", "ge-0/0/3.0", "ExStart"),
+    )
+
+    failures = JunosValidator(tmp_path).validate_igp_adjacencies(
+        [
+            _edge("10.0.0.2", "ge-0/0/0.0"),
+            _edge("10.0.1.2", "ge-0/0/1.0"),
+            _edge("10.0.1.3", "ge-0/0/1.0"),
+            _edge("10.0.3.2", "ge-0/0/3.0"),
+            # "show ospf neighbor" lists the master instance only.
+            _edge("10.0.4.2", "ge-0/0/4.0", vrf="VR"),
+            _edge("10.0.5.2", "ge-0/0/5.0", "EIGRP"),
+        ]
+    )
+
+    assert failures == {
+        "OSPF neighbor 10.0.0.2 on ge-0/0/0.0": (
+            "in Batfish only (the device has it in state 2Way)"
+        ),
+        "OSPF neighbor 10.0.2.2 on ge-0/0/2.0": "on the device only (state Full)",
+        "OSPF neighbor 10.0.3.2 on ge-0/0/3.0": (
+            "in Batfish only (the device has it in state ExStart)"
+        ),
+    }
+
+
+def test_junos_ospf_not_running(tmp_path: Path) -> None:
+    (tmp_path / "show_ospf_neighbor_|_display_json.txt").write_text(
+        '{"output": [{"data": "OSPF instance is not running"}]}'
+    )
+
+    failures = JunosValidator(tmp_path).validate_igp_adjacencies(
+        [_edge("10.0.0.2", "ge-0/0/0.0")]
+    )
+
+    assert failures == {
+        "OSPF neighbor 10.0.0.2 on ge-0/0/0.0": (
+            "in Batfish only (the device does not list it)"
+        ),
+    }
+
+
+def _write_junos_routes(tmp_path: Path, *routes: tuple[str, str, str, str]) -> None:
+    """Writes (table, prefix, protocol, interface) routes."""
+    tables = [
+        {
+            "table-name": [{"data": table}],
+            "rt": [
+                {
+                    "rt-destination": [{"data": prefix}],
+                    "rt-entry": [
+                        {
+                            "active-tag": [{"data": "*"}],
+                            "protocol-name": [{"data": protocol}],
+                            "preference": [{"data": "10"}],
+                            "nh": [{"via": [{"data": interface}]}],
+                        }
+                    ],
+                }
+            ],
+        }
+        for table, prefix, protocol, interface in routes
+    ]
+    (tmp_path / "show_route_|_display_json.txt").write_text(
+        json.dumps({"route-information": [{"route-table": tables}]})
+    )
+
+
+def test_junos_ospf3_ipv4_realm(tmp_path: Path) -> None:
+    """Batfish's OSPF edges of the realm are not in "show ospf neighbor"."""
+    (tmp_path / "show_ospf_neighbor_|_display_json.txt").write_text(
+        '{"output": [{"data": "OSPF instance is not running"}]}'
+    )
+    _write_junos_routes(
+        tmp_path,
+        ("inet.0", "10.255.0.2/32", "OSPF3", "ge-0/0/0.0"),
+        ("inet6.0", "2001:db8::/64", "OSPF3", "ge-0/0/1.0"),
+    )
+
+    failures = JunosValidator(tmp_path).validate_igp_adjacencies(
+        [_edge("10.0.0.2", "ge-0/0/0.0"), _edge("10.0.1.2", "ge-0/0/1.0")]
+    )
+
+    assert failures == {
+        "OSPF neighbor 10.0.1.2 on ge-0/0/1.0": (
+            "in Batfish only (the device does not list it)"
+        ),
+    }
+
+
+def test_junos_ospf_neighbor_beside_ipv4_realm(tmp_path: Path) -> None:
+    """An interface with OSPFv2 neighbors is compared."""
+    _write_junos_ospf(tmp_path, ("10.0.0.2", "ge-0/0/0.0", "2Way"))
+    _write_junos_routes(tmp_path, ("inet.0", "10.255.0.2/32", "OSPF3", "ge-0/0/0.0"))
+
+    failures = JunosValidator(tmp_path).validate_igp_adjacencies(
+        [_edge("10.0.0.2", "ge-0/0/0.0")]
+    )
+
+    assert failures == {
+        "OSPF neighbor 10.0.0.2 on ge-0/0/0.0": (
+            "in Batfish only (the device has it in state 2Way)"
         ),
     }
 
