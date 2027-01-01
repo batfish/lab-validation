@@ -4,7 +4,7 @@ from os import path
 from typing import AbstractSet, Any
 
 import attr
-from pybatfish.datamodel.route import NextHopDiscard, NextHopVtep
+from pybatfish.datamodel.route import NextHopDiscard, NextHopIp, NextHopVtep
 
 from lab_validation.parsers.frr.commands.bgp_routes import (
     BGPD_NOT_RUNNING,
@@ -15,6 +15,7 @@ from lab_validation.parsers.frr.commands.bgp_summary import (
     parse_show_bgp_vrf_all_summary_json,
 )
 from lab_validation.parsers.frr.commands.evpn_routes import (
+    parse_show_bgp_l2vpn_evpn_route_type_multicast,
     parse_show_bgp_l2vpn_evpn_route_type_prefix,
 )
 from lab_validation.parsers.frr.commands.routes import (
@@ -45,7 +46,7 @@ HOST_ONLY_INTERFACES = frozenset({"eth0", "docker0", "pimreg", "pim6reg"})
 _ROUTE_TARGET_TYPES = frozenset({"2", "258", "514"})
 
 
-def _diff_evpn_type5_cost(
+def _diff_evpn_route_cost(
     show_route: FrrEvpnType5Route, batfish_route: EvpnRibRoute
 ) -> CostResult:
     if show_route.network != batfish_route.network:
@@ -78,7 +79,8 @@ def _diff_evpn_type5_cost(
     if show_route.route_targets != route_targets:
         cost.append(("route_targets", 1.0))
     # FRR shows a path it originated with its own VTEP address and weight
-    # 32768; Batfish with next hop discard.
+    # 32768; Batfish with next hop discard. Batfish gives a received type-5
+    # path a VTEP next hop, and a received type-3 path an IP next hop.
     next_hop = batfish_route.next_hop
     if show_route.weight == 32768:
         next_hop_matches = isinstance(next_hop, NextHopDiscard)
@@ -86,7 +88,7 @@ def _diff_evpn_type5_cost(
         next_hop_matches = (
             isinstance(next_hop, NextHopVtep)
             and next_hop.vtep == show_route.next_hop_ip
-        )
+        ) or (isinstance(next_hop, NextHopIp) and next_hop.ip == show_route.next_hop_ip)
     if not next_hop_matches:
         cost.append(("next_hop", 1.0))
     return cost
@@ -109,6 +111,9 @@ class FrrValidator(CumulusFrrValidator):
     )
     SHOW_EVPN_TYPE5_FILENAME_TXT = (
         "vtysh_-c_'show_bgp_l2vpn_evpn_route_type_prefix'.txt"
+    )
+    SHOW_EVPN_TYPE3_FILENAME_TXT = (
+        "vtysh_-c_'show_bgp_l2vpn_evpn_route_type_multicast'.txt"
     )
 
     def validate_bgp_rib_routes(
@@ -148,22 +153,39 @@ class FrrValidator(CumulusFrrValidator):
     def validate_evpn_rib_routes(
         self, evpn_routes: Sequence[EvpnRibRoute]
     ) -> dict[Any, Any] | None:
-        """Compares the best and multipath EVPN type-5 paths.
+        """Compares the best and multipath EVPN type-5 and type-3 paths.
 
-        Of the communities, only route targets are compared: the command
-        prints the extended communities alone. Returns None when the lab did
-        not collect it for the node.
+        Each type is compared when the lab collected its command for the node
+        ('show bgp l2vpn evpn route type prefix' or '... type multicast').
+        With only one of them, Batfish's routes of the other type are
+        compared too, and so reported as Batfish only. Of the communities,
+        only route targets are compared: the commands print the extended
+        communities alone. Returns None when the lab collected neither.
         """
-        show_path = path.join(self.device_path, self.SHOW_EVPN_TYPE5_FILENAME_TXT)
-        if not path.isfile(show_path):
+        show_routes: list[FrrEvpnType5Route] = []
+        collected = False
+        for filename, parse in (
+            (
+                self.SHOW_EVPN_TYPE5_FILENAME_TXT,
+                parse_show_bgp_l2vpn_evpn_route_type_prefix,
+            ),
+            (
+                self.SHOW_EVPN_TYPE3_FILENAME_TXT,
+                parse_show_bgp_l2vpn_evpn_route_type_multicast,
+            ),
+        ):
+            show_path = path.join(self.device_path, filename)
+            if path.isfile(show_path):
+                collected = True
+                with open(show_path) as fp:
+                    show_routes.extend(parse(fp.read()))
+        if not collected:
             return None
-        with open(show_path) as fp:
-            show_routes = parse_show_bgp_l2vpn_evpn_route_type_prefix(fp.read())
         selected = [
             r for r in show_routes if r.is_valid and (r.is_bestpath or r.is_multipath)
         ]
         return matched_pairs_to_failures(
-            match_pairs(selected, evpn_routes, _diff_evpn_type5_cost)
+            match_pairs(selected, evpn_routes, _diff_evpn_route_cost)
         )
 
     def validate_bgp_sessions(

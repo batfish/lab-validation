@@ -1,7 +1,11 @@
 from lab_validation.parsers.frr.commands.evpn_routes import (
+    parse_show_bgp_l2vpn_evpn_route_type_multicast,
     parse_show_bgp_l2vpn_evpn_route_type_prefix,
 )
-from lab_validation.parsers.frr.models.routes import FrrEvpnType5Route
+from lab_validation.parsers.frr.models.routes import (
+    FrrEvpnType3Route,
+    FrrEvpnType5Route,
+)
 
 _TEXT = """\
 BGP table version is 2, local router ID is 10.255.0.2
@@ -58,3 +62,59 @@ def test_parse_evpn_type5_routes() -> None:
 
 def test_parse_no_routes() -> None:
     assert parse_show_bgp_l2vpn_evpn_route_type_prefix("No EVPN prefixes\n") == []
+
+
+_TYPE3_TEXT = """\
+BGP table version is 1, local router ID is 10.255.0.2
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+                    Extended Community
+Route Distinguisher: 10.255.0.1:3
+ *>  [3]:[0]:[32]:[10.255.0.1] RD 10.255.0.1:3
+                    10.255.0.1                             0 65101 i
+                    RT:65101:10100 ET:8
+Route Distinguisher: 10.255.0.2:3
+ *>  [3]:[0]:[32]:[10.255.0.2] RD 10.255.0.2:3
+                    10.255.0.2                         32768 i
+                    ET:8 RT:65102:10100
+
+Displayed 2 prefixes (2 paths) (of requested type)
+"""
+
+
+def test_parse_evpn_type3_routes() -> None:
+    routes = parse_show_bgp_l2vpn_evpn_route_type_multicast(_TYPE3_TEXT)
+
+    assert routes == [
+        FrrEvpnType3Route(
+            route_distinguisher="10.255.0.1:3",
+            network="10.255.0.1/32",
+            is_valid=True,
+            is_bestpath=True,
+            is_multipath=False,
+            is_internal=False,
+            next_hop_ip="10.255.0.1",
+            metric=0,
+            local_preference=None,
+            weight=0,
+            as_path=(65101,),
+            origin_type="igp",
+            route_targets=frozenset({"65101:10100"}),
+        ),
+        FrrEvpnType3Route(
+            route_distinguisher="10.255.0.2:3",
+            network="10.255.0.2/32",
+            is_valid=True,
+            is_bestpath=True,
+            is_multipath=False,
+            is_internal=False,
+            next_hop_ip="10.255.0.2",
+            metric=0,
+            local_preference=None,
+            weight=32768,
+            as_path=(),
+            origin_type="igp",
+            route_targets=frozenset({"65102:10100"}),
+        ),
+    ]
