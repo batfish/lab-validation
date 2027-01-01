@@ -1,0 +1,32 @@
+# batfish/batfish#10941: Batfish reads `as-set` on r1's
+# `aggregate-address 198.51.100.0 255.255.255.0 as-set summary-only` but
+# does not apply it. On the device the aggregate's AS path is
+# {65003,65004}, r0 receives 64512 {65003,65004}, and r3 (AS 65003) and
+# r4 (AS 65004) drop the aggregate because their own AS is in it. In
+# Batfish the aggregate's AS path is empty, r0 receives 64512, and r3 and
+# r4 install the aggregate.
+entries:
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "the aggregate's AS path is empty, not the AS_SET {65003,65004}: https://github.com/batfish/batfish/issues/10941"
+    failures:
+      - "network='198.51.100.0/24', next_hop_ip='0.0.0.0'"
+  - hostname: r0
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "r0 receives the aggregate with AS path 64512, not 64512 {65003,65004}: https://github.com/batfish/batfish/issues/10941"
+    failures:
+      - "network='198.51.100.0/24', next_hop_ip='10.0.10.1'"
+  - hostname: "r[34]"
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "the aggregate has no AS_SET, so r3 and r4 do not drop it as a loop: https://github.com/batfish/batfish/issues/10941"
+    failures:
+      - "Batfish only: BgpRibRoute(vrf='default', network='198.51.100.0/24'"
+  - hostname: "r[34]"
+    test_name: test_main_rib_routes
+    skip:
+      reason: "the aggregate has no AS_SET, so r3 and r4 do not drop it as a loop: https://github.com/batfish/batfish/issues/10941"
+    failures:
+      - "Batfish only: MainRibRoute(vrf='default', network='198.51.100.0/24'"
