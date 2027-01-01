@@ -1,16 +1,27 @@
 import math
 from pathlib import Path
 
-from pybatfish.datamodel import NextHopDiscard, NextHopInterface, NextHopIp
+import pytest
+from pybatfish.datamodel import (
+    NextHopDiscard,
+    NextHopInterface,
+    NextHopIp,
+    NextHopVtep,
+)
 
 from lab_validation.parsers.frr.models.interfaces import FrrInterface
-from lab_validation.parsers.frr.models.routes import FrrIpRoute
+from lab_validation.parsers.frr.models.routes import (
+    FrrBgpRoute,
+    FrrBgpRouteNextHop,
+    FrrIpRoute,
+)
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
-from lab_validation.validators.batfish_models.routes import MainRibRoute
+from lab_validation.validators.batfish_models.routes import BgpRibRoute, MainRibRoute
 from lab_validation.validators.CumulusFrrValidator import (
     CumulusFrrValidator,
+    _diff_bgp_routes_cost,
     compute_protocol_cost,
 )
 from lab_validation.validators.utils.validation_utils import match_pairs
@@ -640,3 +651,68 @@ def test_validate_interface_properties_no_differences(tmp_path: Path) -> None:
         )
         == {}
     )
+
+
+@pytest.mark.parametrize(
+    "vtep, cost", [("10.255.0.1", []), ("10.255.0.9", [("vtep", 1.0)])]
+)
+def test_diff_routes_cost_vtep(vtep: str, cost: list) -> None:
+    """A route imported from an EVPN type-5 route: FRR's next hop is the VTEP."""
+    show_route = FrrIpRoute(
+        network="192.0.2.0/26",
+        protocol="bgp",
+        next_hop_ip="10.255.0.1",
+        next_hop_int="vlan4001",
+        admin_distance=20,
+        metric=0,
+        vrf="BLUE",
+        active=True,
+        blackhole=False,
+    )
+    batfish_route = MainRibRoute(
+        vrf="BLUE",
+        network="192.0.2.0/26",
+        next_hop=NextHopVtep(vni=104001, vtep=vtep),
+        protocol="bgp",
+        tag=None,
+        metric=0,
+        admin=20,
+    )
+    assert CumulusFrrValidator._diff_routes_cost(show_route, batfish_route) == cost
+
+
+@pytest.mark.parametrize(
+    "vtep, cost", [("10.255.0.1", []), ("10.255.0.9", [("next_hop", 1.0)])]
+)
+def test_diff_bgp_routes_cost_vtep(vtep: str, cost: list) -> None:
+    show_route = FrrBgpRoute(
+        vrf="BLUE",
+        network="192.0.2.0/26",
+        is_valid=True,
+        is_multipath=False,
+        is_bestpath=True,
+        origin="incomplete",
+        path_from="external",
+        peer_id="10.0.12.0",
+        next_hops=[
+            FrrBgpRouteNextHop(is_used=True, ip="10.255.0.1", afi="ipv4", scope=None)
+        ],
+        med=0,
+        as_path=[65101],
+        weight=0,
+    )
+    batfish_route = BgpRibRoute(
+        NextHopVtep(vni=104001, vtep=vtep),
+        vrf="BLUE",
+        network="192.0.2.0/26",
+        protocol="bgp",
+        as_path=[65101],
+        metric=0,
+        local_preference=100,
+        communities=[],
+        origin_protocol=None,
+        origin_type="incomplete",
+        weight=0,
+        tag=None,
+    )
+    assert _diff_bgp_routes_cost(show_route, batfish_route) == cost
