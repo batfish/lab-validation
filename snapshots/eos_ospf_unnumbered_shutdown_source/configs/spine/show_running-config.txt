@@ -1,0 +1,57 @@
+! Command: show running-config
+! device: spine (cEOSLab, EOS-4.37.1F-52683575.4371F (engineering build))
+!
+no aaa root
+!
+username admin privilege 15 role network-admin secret sha512 $6$UqBgccr2AabVuLAQ$4CtLVnBqWfFU2q2.yjmLHzgsFPxTmlPjJcJC.pZ.qmgc641X/nyNJRbP/3k6/BxVPxLvI2tQa7.h1sBE/rl1a.
+!
+no service interface inactive port-id allocation disabled
+!
+service routing protocols model multi-agent
+!
+hostname spine
+!
+spanning-tree mode mstp
+!
+system l1
+   unsupported speed action error
+   unsupported error-correction action error
+!
+aaa authorization exec default local
+!
+interface Ethernet1
+   no switchport
+   ip address unnumbered Loopback0
+   ip ospf dead-interval 4
+   ip ospf hello-interval 1
+   ip ospf network point-to-point
+   ip ospf area 0.0.0.0
+!
+interface Ethernet2
+   no switchport
+   ip address unnumbered Loopback1
+   ip ospf dead-interval 4
+   ip ospf hello-interval 1
+   ip ospf network point-to-point
+   ip ospf area 0.0.0.0
+!
+interface Loopback0
+   shutdown
+   ip address 10.0.0.1/32
+   ip ospf area 0.0.0.0
+!
+interface Loopback1
+   ip address 10.0.0.2/32
+   ip ospf area 0.0.0.0
+!
+interface Management0
+   ip address 172.20.20.4/24
+   ipv6 address 3fff:172:20:20::4/64
+!
+ip routing
+!
+router ospf 1
+   router-id 10.0.0.2
+   max-lsa 12000
+!
+end
