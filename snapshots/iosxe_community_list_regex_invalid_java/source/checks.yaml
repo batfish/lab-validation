@@ -1,0 +1,58 @@
+# Preconditions for iosxe_community_list_regex_invalid_java
+# (batfish/batfish#10944).
+#
+# dut's startup config has `ip community-list expanded CL permit 65000:**`,
+# which IOS-XE rejects. Its route-map FROM-N1 gives local-preference 200 to a
+# route that CL matches and 150 to the rest. n1 sends 192.0.2.0/24 with
+# community 65000:1, 198.51.100.0/24 with 64999:1 and 203.0.113.0/24 with
+# 1:65000; with CL undefined, all three get 150.
+#
+# Batfish is given the startup configs as written, so that it parses the line
+# the device rejected; the device's running config is under show/.
+configs_from_startup: true
+
+checks:
+  - type: bgp_peer_established
+    node: n1
+    neighbor: 10.0.1.2
+    description: n1 eBGP to dut
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.1.1
+    description: dut eBGP to n1
+  - type: command_output
+    node: dut
+    command: show running-config | include community
+    description: dut has route-map FROM-N1's match of CL but no community-list CL (IOS rejected `65000:**`)
+    matches:
+      - "^ match community CL$"
+    excludes:
+      - "community-list"
+  - type: command_output
+    node: dut
+    command: show ip bgp 192.0.2.0/24
+    description: 192.0.2.0/24 arrives with community 65000:1 and gets local-preference 150 (CL matches nothing)
+    matches:
+      - '^ +Origin IGP, metric 0, localpref 150, valid, external, best\n +Community: 65000:1$'
+  - type: command_output
+    node: dut
+    command: show ip bgp 198.51.100.0/24
+    description: 198.51.100.0/24 arrives with community 64999:1 and gets local-preference 150
+    matches:
+      - '^ +Origin IGP, metric 0, localpref 150, valid, external, best\n +Community: 64999:1$'
+  - type: command_output
+    node: dut
+    command: show ip bgp 203.0.113.0/24
+    description: 203.0.113.0/24 arrives with community 1:65000 and gets local-preference 150 (CL matches nothing)
+    matches:
+      - '^ +Origin IGP, metric 0, localpref 150, valid, external, best\n +Community: 1:65000$'
+
+collect:
+  - node: dut
+    command: show running-config | include community
+  - node: dut
+    command: show ip bgp 192.0.2.0/24
+  - node: dut
+    command: show ip bgp 198.51.100.0/24
+  - node: dut
+    command: show ip bgp 203.0.113.0/24
