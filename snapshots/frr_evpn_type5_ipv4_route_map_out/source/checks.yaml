@@ -1,0 +1,85 @@
+checks:
+  # The one eBGP session carries IPv4 unicast and L2VPN EVPN.
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 10.0.12.1
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 10.0.12.0
+  - type: route_next_hops
+    description: r1 learns r2's VTEP loopback
+    node: r1
+    table: default
+    prefix: 10.255.0.2/32
+    next_hops: [10.0.12.1]
+  - type: route_next_hops
+    description: r2 reaches r1's VTEP, which r1 does not advertise, by its static route
+    node: r2
+    table: default
+    prefix: 10.255.0.1/32
+    next_hops: [10.0.12.0]
+  # r1's IPv4 unicast outbound route-map LOOPBACKS filters IPv4 unicast.
+  - type: route_next_hops
+    description: r2 learns 10.255.1.1/32, which LOOPBACKS permits
+    node: r2
+    table: default
+    prefix: 10.255.1.1/32
+    next_hops: [10.0.12.0]
+  - type: route_absent
+    description: LOOPBACKS stops 10.255.2.1/32
+    node: r2
+    table: default
+    prefix: 10.255.2.1/32
+  # It does not filter L2VPN EVPN.
+  - type: command_output
+    description: r2 has r1's type-3 route for L2 VNI 10100, originator 10.255.0.1, which LOOPBACKS would deny
+    node: r2
+    command: vtysh -c 'show bgp l2vpn evpn route type multicast'
+    matches:
+      - '^ \*> +\[3\]:\[0\]:\[32\]:\[10\.255\.0\.1\]'
+  - type: command_output
+    description: r1 has r2's type-3 route for L2 VNI 10100
+    node: r1
+    command: vtysh -c 'show bgp l2vpn evpn route type multicast'
+    matches:
+      - '^ \*> +\[3\]:\[0\]:\[32\]:\[10\.255\.0\.2\]'
+  - type: route_next_hops
+    description: r2 imports r1's type-5 route 192.0.2.0/26, which LOOPBACKS would deny, into BLUE
+    node: r2
+    table: BLUE
+    prefix: 192.0.2.0/26
+    next_hops: [10.255.0.1]
+  - type: route_next_hops
+    description: r1 imports r2's type-5 route 198.51.100.0/26 into BLUE
+    node: r1
+    table: BLUE
+    prefix: 198.51.100.0/26
+    next_hops: [10.255.0.2]
+
+collect:
+  # What r1 sends r2 in each address family.
+  - node: r1
+    command: vtysh -c 'show bgp ipv4 unicast neighbors 10.0.12.1 advertised-routes'
+  - node: r1
+    command: vtysh -c 'show bgp l2vpn evpn neighbors 10.0.12.1 advertised-routes'
+  # Each leaf's EVPN type-3 and type-5 routes, its own and those it
+  # received, which test_evpn_rib_routes compares.
+  - node: r1
+    command: vtysh -c 'show bgp l2vpn evpn route type multicast'
+  - node: r2
+    command: vtysh -c 'show bgp l2vpn evpn route type multicast'
+  - node: r1
+    command: vtysh -c 'show bgp l2vpn evpn route type prefix'
+  - node: r2
+    command: vtysh -c 'show bgp l2vpn evpn route type prefix'
+  # The kernel's VRF, bridge, VXLAN and VLAN devices, which FRR's running
+  # config does not print. build-snapshot writes them into the interfaces
+  # section of each node's config, where Batfish reads them.
+  - node: r1
+    command: ip -d -j link show
+  - node: r1
+    command: bridge -j vlan show
+  - node: r2
+    command: ip -d -j link show
+  - node: r2
+    command: bridge -j vlan show

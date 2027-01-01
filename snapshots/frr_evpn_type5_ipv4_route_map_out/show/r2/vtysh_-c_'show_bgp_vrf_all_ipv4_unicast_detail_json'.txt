@@ -1,0 +1,25 @@
+{
+"default":{
+ "vrfId": 0,
+ "vrfName": "default",
+ "tableVersion": 2,
+ "routerId": "10.255.0.2",
+ "defaultLocPrf": 100,
+ "localAS": 65102,
+ "routes": { "10.255.0.2/32": [{"aspath":{"string":"Local","segments":[],"length":0},"origin":"IGP","metric":0,"weight":32768,"valid":true,"version":1,"sourced":true,"local":true,"bestpath":{"overall":true,"selectionReason":"First path received"},"lastUpdate":{"epoch":1798828338,"string":"Fri Jan  1 18:32:18 2027"},"lastUpdateStr":"0:00:00:34","bgpId":"10.255.0.2","nexthops":[{"ip":"0.0.0.0","hostname":"r2","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"0.0.0.0","routerId":"10.255.0.2"}}]
+,"10.255.1.1/32": [{"aspath":{"string":"65101","segments":[{"type":"as-sequence","list":[65101]}],"length":1},"origin":"IGP","metric":0,"valid":true,"version":2,"bestpath":{"overall":true,"selectionReason":"First path received"},"lastUpdate":{"epoch":1798828343,"string":"Fri Jan  1 18:32:23 2027"},"lastUpdateStr":"0:00:00:29","nexthops":[{"ip":"10.0.12.0","hostname":"r1","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"10.0.12.0","routerId":"10.255.0.1","hostname":"r1","type":"external"}}]
+ } , "totalRoutes": 2, "totalPaths": 2,"numRoutes":2
+ } 
+,
+"BLUE":{
+ "vrfId": 3,
+ "vrfName": "BLUE",
+ "tableVersion": 2,
+ "routerId": "10.255.0.2",
+ "defaultLocPrf": 100,
+ "localAS": 65102,
+ "routes": { "192.0.2.0/26": [{"importedFrom":"10.255.0.1:2","vni":"104001","l3nhg":false,"l3nhgActive":false,"aspath":{"string":"65101","segments":[{"type":"as-sequence","list":[65101]}],"length":1},"announceNexthopSelf":true,"origin":"incomplete","metric":0,"valid":true,"version":2,"bestpath":{"overall":true,"selectionReason":"First path received"},"lastUpdate":{"epoch":1798828343,"string":"Fri Jan  1 18:32:23 2027"},"lastUpdateStr":"0:00:00:29","nexthops":[{"ip":"10.255.0.1","hostname":"r1","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"10.0.12.0","routerId":"10.255.0.1","hostname":"r1","type":"external"}}]
+,"198.51.100.0/26": [{"aspath":{"string":"Local","segments":[],"length":0},"origin":"incomplete","metric":0,"weight":32768,"valid":true,"version":1,"sourced":true,"bestpath":{"overall":true,"selectionReason":"First path received"},"lastUpdate":{"epoch":1798828338,"string":"Fri Jan  1 18:32:18 2027"},"lastUpdateStr":"0:00:00:34","fibInstalled":true,"nexthops":[{"ip":"0.0.0.0","hostname":"r2","afi":"ipv4","metric":0,"accessible":true,"used":true}],"peer":{"peerId":"0.0.0.0","routerId":"10.255.0.2"}}]
+ } , "totalRoutes": 2, "totalPaths": 2,"numRoutes":2
+ } 
+}
