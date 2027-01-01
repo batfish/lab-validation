@@ -30,6 +30,15 @@ entries:
       - "Device only: FrrBgpRoute(vrf='BLUE', network='192.0.2.0/26'"
       - "Device only: FrrBgpRoute(vrf='BLUE', network='192.0.2.128/26'"
       - "Device only: FrrBgpRoute(vrf='RED', network='203.0.113.0/26'"
+  - hostname: r2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: "FRR `advertise ipv4 unicast` originates no type-5 route: https://github.com/batfish/batfish/issues/10960"
+    failures:
+      - "Device only: FrrEvpnType5Route(route_distinguisher='10.255.0.1:4', network='192.0.2.0/26'"
+      - "Device only: FrrEvpnType5Route(route_distinguisher='10.255.0.1:4', network='192.0.2.128/26'"
+      - "Device only: FrrEvpnType5Route(route_distinguisher='10.255.0.1:5', network='203.0.113.0/26'"
+      - "Device only: FrrEvpnType5Route(route_distinguisher='10.255.0.2:2', network='198.51.100.0/26'"
   # RM-EXPORT permit 30's `set extcommunity rt 65101:999`, which FRR applies
   # by adding the route target to the type-5 route.
   - hostname: r1

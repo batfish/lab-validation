@@ -71,7 +71,7 @@ class VendorValidator(ABC):
 
     def validate_evpn_rib_routes(
         self, evpn_routes: Sequence[EvpnRibRoute]
-    ) -> dict[Any, Any]:
+    ) -> dict[Any, Any] | None:
         # Batfish does not support EVPN in many vendors and we don't build many labs.
         # As soon as we add a lab for a given vendor, we will have to override this implementation.
         if not evpn_routes:
