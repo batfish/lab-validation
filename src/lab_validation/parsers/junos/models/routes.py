@@ -37,6 +37,9 @@ class JunosEvpnRoute:
     local_preference: int | None = attr.ib(converter=optional_int_converter)
     as_path: Sequence[int]
     origin_type: str
+    # As Junos prints them; None when not known (only the BGP detail output
+    # has them).
+    communities: tuple[str, ...] | None = None
 
 
 @attr.s(frozen=True, auto_attribs=True, kw_only=True)

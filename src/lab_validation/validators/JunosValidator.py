@@ -23,6 +23,7 @@ from lab_validation.parsers.junos.commands.bgp_neighbors import (
 )
 from lab_validation.parsers.junos.commands.bgp_routes import (
     parse_show_route_protocol_bgp_display_json,
+    parse_show_route_protocol_bgp_evpn_communities,
 )
 from lab_validation.parsers.junos.commands.filters import (
     JunosAppliedFilter,
@@ -831,7 +832,33 @@ class JunosValidator(VendorValidator):
 
         with open(show_route_path) as fp:
             routes_text = fp.read()
-        return parse_show_route_evpn_display_json(routes_text)
+        return self._add_evpn_communities(
+            parse_show_route_evpn_display_json(routes_text)
+        )
+
+    def _add_evpn_communities(
+        self, routes: Sequence[JunosEvpnRoute]
+    ) -> Sequence[JunosEvpnRoute]:
+        """Sets the communities of received routes from the BGP detail output.
+
+        `show route` omits them. The detail output does not have the routes the
+        device originates; those, and any route not there, keep None.
+        """
+        detail_path = path.join(
+            self.device_path, JunosValidator.SHOW_BGP_ROUTE_DETAIL_FILENAME
+        )
+        if not path.isfile(detail_path):
+            return routes
+        with open(detail_path) as fp:
+            communities = parse_show_route_protocol_bgp_evpn_communities(fp.read())
+        return [
+            attr.evolve(
+                r, communities=communities.get((r.route_distinguisher, r.network))
+            )
+            if r.protocol == "BGP"
+            else r
+            for r in routes
+        ]
 
     def _parse_evpn_ethernet_segment_routes(
         self,
@@ -958,6 +985,15 @@ class JunosValidator(VendorValidator):
                 diff["origin_type"] = (
                     f"Batfish: {bf.origin_type}, real: {real.origin_type}"
                 )
+
+            if real.communities is not None:
+                real_communities = _canonicalize_evpn_communities(real.communities)
+                bf_communities = _canonicalize_communities(bf.communities)
+                if bf_communities != real_communities:
+                    diff["communities"] = (
+                        f"Batfish: {sorted(bf_communities)}, "
+                        f"real: {sorted(real_communities)}"
+                    )
 
             if diff:
                 failures[key] = diff
@@ -1127,6 +1163,28 @@ def _canonicalize_community(s: str) -> str:
 
 def _canonicalize_communities(communities: Sequence[str]) -> frozenset[str]:
     return frozenset(_canonicalize_community(c) for c in communities)
+
+
+# Canonical forms of a standard community and of a route target.
+_STANDARD_COMMUNITY_OR_ROUTE_TARGET = re.compile(r"\d+:\d+|(2|258|514):\d+L?:\d+")
+
+
+def _canonicalize_evpn_communities(communities: Sequence[str]) -> frozenset[str]:
+    """Canonical form of the device's communities of an EVPN type 5 route.
+
+    ``encapsulation:`` and ``router-mac:`` are left out. Anything else that is
+    not a standard community or a route target raises ValueError.
+    """
+    canonical = _canonicalize_communities(
+        [c for c in communities if not c.startswith(("encapsulation:", "router-mac:"))]
+    )
+    for community in canonical:
+        if not _STANDARD_COMMUNITY_OR_ROUTE_TARGET.fullmatch(community):
+            raise ValueError(
+                f"Unsupported community {community!r} on an EVPN type 5 route; "
+                "extend _canonicalize_evpn_communities in JunosValidator.py"
+            )
+    return canonical
 
 
 def _snapshot_has_communities(real_routes: Sequence[JunosBgpRoute]) -> bool:

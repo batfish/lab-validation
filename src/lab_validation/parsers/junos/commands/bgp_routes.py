@@ -2,6 +2,8 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
+from ...common.utils import normalized_network
+from ..commands.routes import _parse_evpn_type5_destination
 from ..commands.utils import _parse_table_header, remove_unused_lines
 from ..models.routes import JunosBgpRoute
 
@@ -73,6 +75,49 @@ def parse_show_route_protocol_bgp_display_json(text: str) -> Sequence[JunosBgpRo
     return bgp_routes
 
 
+def parse_show_route_protocol_bgp_evpn_communities(
+    text: str,
+) -> dict[tuple[str, str], tuple[str, ...]]:
+    """The communities of the active EVPN type 5 routes in bgp.evpn.0.
+
+    Keyed by (route distinguisher, network). Takes the detail form, the only
+    one with communities.
+    """
+    json_obj = json.loads(
+        remove_unused_lines(text), object_pairs_hook=_merge_duplicate_keys
+    )
+    communities: dict[tuple[str, str], tuple[str, ...]] = {}
+    for rib in json_obj[ROUTE_INFORMATION]:
+        for table in rib[ROUTE_TABLE]:
+            if table[TABLE_NAME][0][DATA] != "bgp.evpn.0":
+                continue
+            for route in table.get(RT, []):
+                parsed = _parse_evpn_type5_destination(route[RT_DESTINATION][0][DATA])
+                if parsed is None:
+                    continue
+                rd, network = parsed
+                for entry in route[RT_ENTRY]:
+                    if convert_active(entry[ACTIVE_TAG][0].get(DATA)):
+                        communities[(rd, normalized_network(network))] = tuple(
+                            _get_communities(entry)
+                        )
+    return communities
+
+
+def _get_communities(entry: dict[str, Any]) -> list[Any]:
+    # Standard and large communities live under "community" (repeated key; see
+    # _merge_duplicate_keys); extended communities (route targets,
+    # site-of-origin, generic type:ga:la literals) live under
+    # "extended-community". Collect both so community comparison sees the full
+    # set rather than silently dropping extended ones.
+    comms = entry.get(COMMUNITIES, [{}])[0]
+    return [
+        c[DATA]
+        for c in comms.get(COMMUNITY, []) + comms.get(EXTENDED_COMMUNITY, [])
+        if c.get(DATA)
+    ]
+
+
 def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
     bgp_routes: list[JunosBgpRoute] = []
     for route in route_json_obj:
@@ -110,17 +155,7 @@ def _get_routes(vrf: str, route_json_obj: list[Any]) -> list[JunosBgpRoute]:
             as_path_str = entry[AS_PATH][0][DATA]
             local_pref = entry[LOCAL_PREFERENCE][0][DATA]
             tag = entry.get(TAG, [{}])[0].get(DATA)
-            comms = entry.get(COMMUNITIES, [{}])[0]
-            # Standard and large communities live under "community" (repeated
-            # key; see _merge_duplicate_keys); extended communities
-            # (route targets, site-of-origin, generic type:ga:la literals) live
-            # under "extended-community". Collect both so community comparison
-            # sees the full set rather than silently dropping extended ones.
-            communities = tuple(
-                c[DATA]
-                for c in comms.get(COMMUNITY, []) + comms.get(EXTENDED_COMMUNITY, [])
-                if c.get(DATA)
-            )
+            communities = tuple(_get_communities(entry))
 
             # Only the detail form has peer-as and local-as.
             is_ibgp: bool | None = None
