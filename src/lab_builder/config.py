@@ -276,8 +276,8 @@ NOKIA_SRSIM = VendorProfile(
     # dumps every VPRN's route-table unwrapped, so the collector first
     # enumerates the VPRN names (the `oper-service-id` wildcard returns just
     # name + id per VPRN -- a small payload) and then collects each VPRN's
-    # route-table and interface state under the same per-VPRN filename the
-    # SrosValidator already discovers by glob. A device with no VPRN yields no
+    # route-table, interface, and BGP neighbor state under the per-VPRN
+    # filenames the SrosValidator discovers by glob. A device with no VPRN yields no
     # names and therefore no files (vs. the old hardcoded `"red"` probe that
     # wrote an empty `{}` on every node). CONFIRMED LIVE on SR-SIM 26.3.R1
     # (2026-06-11): the discovery wildcard returns
@@ -292,6 +292,7 @@ NOKIA_SRSIM = VendorProfile(
             command_templates=[
                 'info json /state service vprn "{name}" route-table',
                 'info json /state service vprn "{name}" interface *',
+                'info json /state service vprn "{name}" bgp neighbor *',
             ],
         ),
     ],

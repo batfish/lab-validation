@@ -75,6 +75,7 @@ class TestNokiaSrsimProfile:
         templates = group.command_templates
         assert any("route-table" in t for t in templates)
         assert any("interface *" in t for t in templates)
+        assert any("bgp neighbor *" in t for t in templates)
         for t in templates:
             assert t.count("{name}") == 1, t
             assert t.format(name="RED").startswith(
