@@ -1,0 +1,450 @@
+{
+    "route-information" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/25.4R0/junos-routing"}, 
+        "route-table" : [
+        {
+            "comment" : "keepalive", 
+            "table-name" : [
+            {
+                "data" : "bgp.evpn.0"
+            }
+            ], 
+            "destination-count" : [
+            {
+                "data" : "2"
+            }
+            ], 
+            "total-route-count" : [
+            {
+                "data" : "2"
+            }
+            ], 
+            "active-route-count" : [
+            {
+                "data" : "2"
+            }
+            ], 
+            "holddown-route-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "hidden-route-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "rt" : [
+            {
+                "attributes" : {"junos:style" : "detail"}, 
+                "rt-destination" : [
+                {
+                    "data" : "5:10.255.0.1:10::0::192.168.99.0::24"
+                }
+                ], 
+                "rt-prefix-length" : [
+                {
+                    "data" : "248", 
+                    "attributes" : {"junos:emit" : "emit"}
+                }
+                ], 
+                "rt-entry-count" : [
+                {
+                    "data" : "1", 
+                    "attributes" : {"junos:format" : "1 entry"}
+                }
+                ], 
+                "rt-announced-count" : [
+                {
+                    "data" : "1"
+                }
+                ], 
+                "rt-state" : [
+                {
+                }
+                ], 
+                "tsi" : [
+                {
+                    "data" : "Page 0 idx 0, (group overlay type Internal) Type 1 val 0x1593db40 (adv_entry)\n   Advertised metrics:\n     Flags: Nexthop Change\n     Nexthop: Self\n     Localpref: 100\n     AS path: 65100 65200 I\n     Communities: target:65000:10 encapsulation:vxlan(0x8) router-mac:2c:6b:f5:73:f3:f0\n    Advertise: 00000001\nPath 5:10.255.0.1:10::0::192.168.99.0::24\nVector len 4.  Val: 0", 
+                    "attributes" : {"junos:indent" : "0"}
+                }
+                ], 
+                "rt-entry" : [
+                {
+                    "active-tag" : [
+                    {
+                        "data" : "*"
+                    }
+                    ], 
+                    "current-active" : [
+                    {
+                        "data" : [null]
+                    }
+                    ], 
+                    "last-active" : [
+                    {
+                        "data" : [null]
+                    }
+                    ], 
+                    "protocol-name" : [
+                    {
+                        "data" : "EVPN"
+                    }
+                    ], 
+                    "preference" : [
+                    {
+                        "data" : "170"
+                    }
+                    ], 
+                    "preference2" : [
+                    {
+                        "data" : "-101"
+                    }
+                    ], 
+                    "nhh" : [
+                    {
+                        "attributes" : {"junos:indent" : "16"}, 
+                        "nh-type" : [
+                        {
+                            "data" : "Fictitious"
+                        }
+                        ], 
+                        "nh-index" : [
+                        {
+                            "data" : "0"
+                        }
+                        ], 
+                        "nh-address" : [
+                        {
+                            "data" : "0x9101e94"
+                        }
+                        ], 
+                        "nh-reference-count" : [
+                        {
+                            "data" : "4"
+                        }
+                        ], 
+                        "nh-kernel-id" : [
+                        {
+                            "data" : "0"
+                        }
+                        ]
+                    }
+                    ], 
+                    "nh" : [
+                    {
+                        "attributes" : {"junos:indent" : "16"}, 
+                        "nh-string" : [
+                        {
+                            "data" : "Next hop"
+                        }
+                        ]
+                    }
+                    ], 
+                    "rt-entry-state" : [
+                    {
+                        "data" : "Secondary Active Int Ext"
+                    }
+                    ], 
+                    "age" : [
+                    {
+                        "data" : "4:11", 
+                        "attributes" : {"junos:seconds" : "251"}
+                    }
+                    ], 
+                    "validation-state" : [
+                    {
+                        "data" : "unverified"
+                    }
+                    ], 
+                    "local-preference" : [
+                    {
+                        "data" : "100"
+                    }
+                    ], 
+                    "task-name" : [
+                    {
+                        "data" : "TENANT-A-EVPN-L3-context"
+                    }
+                    ], 
+                    "announce-bits" : [
+                    {
+                        "data" : "1"
+                    }
+                    ], 
+                    "announce-tasks" : [
+                    {
+                        "data" : "0-BGP_RT_Background "
+                    }
+                    ], 
+                    "as-path" : [
+                    {
+                        "data" : "AS path: 65200 I"
+                    }
+                    ], 
+                    "bgp-path-attributes" : [
+                    {
+                        "attr-as-path-effective" : [
+                        {
+                            "aspath-effective-string" : [
+                            {
+                                "data" : "AS path: "
+                            }
+                            ], 
+                            "attr-value" : [
+                            {
+                                "data" : "65200 I"
+                            }
+                            ]
+                        }
+                        ]
+                    }
+                    ], 
+                    "communities" : [
+                    {
+                        "extended-community" : [
+                        {
+                            "data" : "target:65000:10"
+                        }, 
+                        {
+                            "data" : "encapsulation:vxlan(0x8)"
+                        }, 
+                        {
+                            "data" : "router-mac:2c:6b:f5:73:f3:f0"
+                        }
+                        ]
+                    }
+                    ], 
+                    "route-label" : [
+                    {
+                        "data" : "5000"
+                    }
+                    ], 
+                    "overlay-gateway-address" : [
+                    {
+                        "data" : "0.0.0.0"
+                    }
+                    ], 
+                    "rt-evpn-esi" : [
+                    {
+                        "data" : "00:00:00:00:00:00:00:00:00:00"
+                    }
+                    ], 
+                    "rtrib-primary" : [
+                    {
+                        "data" : "TENANT-A.evpn.0"
+                    }
+                    ], 
+                    "thread-name" : [
+                    {
+                        "data" : "junos-main"
+                    }
+                    ]
+                }
+                ]
+            }, 
+            {
+                "attributes" : {"junos:style" : "detail"}, 
+                "rt-destination" : [
+                {
+                    "data" : "5:10.255.0.1:10::0::10.99.0.0::31"
+                }
+                ], 
+                "rt-prefix-length" : [
+                {
+                    "data" : "248", 
+                    "attributes" : {"junos:emit" : "emit"}
+                }
+                ], 
+                "rt-entry-count" : [
+                {
+                    "data" : "1", 
+                    "attributes" : {"junos:format" : "1 entry"}
+                }
+                ], 
+                "rt-announced-count" : [
+                {
+                    "data" : "1"
+                }
+                ], 
+                "rt-state" : [
+                {
+                }
+                ], 
+                "tsi" : [
+                {
+                    "data" : "Page 0 idx 0, (group overlay type Internal) Type 1 val 0x1593db60 (adv_entry)\n   Advertised metrics:\n     Flags: Nexthop Change\n     Nexthop: Self\n     Localpref: 100\n     AS path: [65000] I\n     Communities: target:65000:10 encapsulation:vxlan(0x8) router-mac:2c:6b:f5:73:f3:f0\n    Advertise: 00000001\nPath 5:10.255.0.1:10::0::10.99.0.0::31\nVector len 4.  Val: 0", 
+                    "attributes" : {"junos:indent" : "0"}
+                }
+                ], 
+                "rt-entry" : [
+                {
+                    "active-tag" : [
+                    {
+                        "data" : "*"
+                    }
+                    ], 
+                    "current-active" : [
+                    {
+                        "data" : [null]
+                    }
+                    ], 
+                    "last-active" : [
+                    {
+                        "data" : [null]
+                    }
+                    ], 
+                    "protocol-name" : [
+                    {
+                        "data" : "EVPN"
+                    }
+                    ], 
+                    "preference" : [
+                    {
+                        "data" : "170"
+                    }
+                    ], 
+                    "nhh" : [
+                    {
+                        "attributes" : {"junos:indent" : "16"}, 
+                        "nh-type" : [
+                        {
+                            "data" : "Fictitious"
+                        }
+                        ], 
+                        "nh-index" : [
+                        {
+                            "data" : "0"
+                        }
+                        ], 
+                        "nh-address" : [
+                        {
+                            "data" : "0x9101e94"
+                        }
+                        ], 
+                        "nh-reference-count" : [
+                        {
+                            "data" : "4"
+                        }
+                        ], 
+                        "nh-kernel-id" : [
+                        {
+                            "data" : "0"
+                        }
+                        ]
+                    }
+                    ], 
+                    "nh" : [
+                    {
+                        "attributes" : {"junos:indent" : "16"}, 
+                        "nh-string" : [
+                        {
+                            "data" : "Next hop"
+                        }
+                        ]
+                    }
+                    ], 
+                    "rt-entry-state" : [
+                    {
+                        "data" : "Secondary Active Int Ext"
+                    }
+                    ], 
+                    "age" : [
+                    {
+                        "data" : "4:13", 
+                        "attributes" : {"junos:seconds" : "253"}
+                    }
+                    ], 
+                    "validation-state" : [
+                    {
+                        "data" : "unverified"
+                    }
+                    ], 
+                    "task-name" : [
+                    {
+                        "data" : "TENANT-A-EVPN-L3-context"
+                    }
+                    ], 
+                    "announce-bits" : [
+                    {
+                        "data" : "1"
+                    }
+                    ], 
+                    "announce-tasks" : [
+                    {
+                        "data" : "0-BGP_RT_Background "
+                    }
+                    ], 
+                    "as-path" : [
+                    {
+                        "data" : "AS path: I"
+                    }
+                    ], 
+                    "bgp-path-attributes" : [
+                    {
+                        "attr-as-path-effective" : [
+                        {
+                            "aspath-effective-string" : [
+                            {
+                                "data" : "AS path: "
+                            }
+                            ], 
+                            "attr-value" : [
+                            {
+                                "data" : "I"
+                            }
+                            ]
+                        }
+                        ]
+                    }
+                    ], 
+                    "communities" : [
+                    {
+                        "extended-community" : [
+                        {
+                            "data" : "target:65000:10"
+                        }, 
+                        {
+                            "data" : "encapsulation:vxlan(0x8)"
+                        }, 
+                        {
+                            "data" : "router-mac:2c:6b:f5:73:f3:f0"
+                        }
+                        ]
+                    }
+                    ], 
+                    "route-label" : [
+                    {
+                        "data" : "5000"
+                    }
+                    ], 
+                    "overlay-gateway-address" : [
+                    {
+                        "data" : "0.0.0.0"
+                    }
+                    ], 
+                    "rt-evpn-esi" : [
+                    {
+                        "data" : "00:00:00:00:00:00:00:00:00:00"
+                    }
+                    ], 
+                    "rtrib-primary" : [
+                    {
+                        "data" : "TENANT-A.evpn.0"
+                    }
+                    ], 
+                    "thread-name" : [
+                    {
+                        "data" : "junos-main"
+                    }
+                    ]
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}

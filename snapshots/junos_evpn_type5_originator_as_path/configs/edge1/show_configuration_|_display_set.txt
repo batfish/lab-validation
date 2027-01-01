@@ -1,0 +1,28 @@
+set version 25.4R1.12
+set system host-name edge1
+set system root-authentication encrypted-password "$6$gHhe26CN$EuU5qQYHO4KRUYQaXTRSErOa3k5N95FbUKrTh8knNijkx4F6PQwtmcEH50T4.8s0BB/eMjFR68CAto2CJZPcv."
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$IwOvvo8W$gJy8ttoZbqQnWo9.mEKMCwcdWWrjiPotuo155JxtWRxVw7tMXBKPeI6MDDNdJCB0oh.pIrWgdJlKNy.MCzv3z0"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 12
+set interfaces ge-0/0/0 description "to pe1"
+set interfaces ge-0/0/0 unit 0 family inet address 10.99.0.1/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet address 10.99.99.1/32
+set policy-options policy-statement export-to-pe1 term edge-net from protocol static
+set policy-options policy-statement export-to-pe1 term edge-net from route-filter 192.168.99.0/24 exact
+set policy-options policy-statement export-to-pe1 term edge-net then accept
+set policy-options policy-statement export-to-pe1 term deny then reject
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 10.99.99.1
+set routing-options autonomous-system 65200
+set routing-options static route 192.168.99.0/24 discard
+set protocols bgp group pe type external
+set protocols bgp group pe family inet unicast
+set protocols bgp group pe export export-to-pe1
+set protocols bgp group pe neighbor 10.99.0.0 peer-as 65100
