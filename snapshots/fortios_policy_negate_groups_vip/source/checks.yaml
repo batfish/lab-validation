@@ -1,0 +1,143 @@
+# Preconditions for the FortiOS negated policy fields lab: groups, other
+# protocols and a VIP (batfish/batfish#10569).
+#
+# The policy_lookup checks run the FortiGate's own policy lookup
+# (diagnose firewall iprope lookup) for each packet in
+# validation/filter_matches.json and require the policy recorded there, so a
+# collection only succeeds when the device still decides as the lab says.
+# Policy 0 is the implicit deny. Protocol 47 is GRE: the lookup takes a
+# protocol number, and its ports are 0.
+#
+# The source port is a single digit so that each lookup command, after the
+# "fgt # " prompt, fits in the FortiGate's 80-column terminal: a longer one
+# is wrapped, and its output is then not collected.
+
+checks:
+  - type: interface_up
+    node: fgt
+    interface: port2
+    description: fgt link to h2 up
+  - type: interface_up
+    node: fgt
+    interface: port3
+    description: fgt link to h3 up
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 192.0.2.0/24
+    description: h2 subnet connected
+  - type: route_exists
+    node: fgt
+    table: default
+    prefix: 198.51.100.0/24
+    description: h3 subnet connected
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "tcp"
+    source: 192.0.2.130
+    source_port: 9
+    destination: 198.51.100.10
+    destination_port: 443
+    policy: 0
+    description: "192.0.2.130 is in net_a, the first object of policy 1's negated source; tcp/443 hits the implicit deny"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "tcp"
+    source: 192.0.2.100
+    source_port: 9
+    destination: 198.51.100.10
+    destination_port: 443
+    policy: 0
+    description: "192.0.2.100 is in grp_b (net_b less net_b_ex), the second object of policy 1's negated source; implicit deny"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "tcp"
+    source: 192.0.2.70
+    source_port: 9
+    destination: 198.51.100.10
+    destination_port: 443
+    policy: 1
+    description: "192.0.2.70 is in net_b but excluded from grp_b by net_b_ex, so it is outside policy 1's negated source; policy 1 accepts"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "tcp"
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.10
+    destination_port: 443
+    policy: 1
+    description: "192.0.2.10 is in neither object of policy 1's negated source; policy 1 accepts"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "tcp"
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.30
+    destination_port: 22
+    policy: 0
+    description: "tcp/22 to server3 is policy 2's negated service TCP-22; implicit deny"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "udp"
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.30
+    destination_port: 22
+    policy: 2
+    description: "udp/22 to server3 is not policy 2's negated service TCP-22 (tcp only); policy 2 accepts"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "47"
+    source: 192.0.2.10
+    source_port: 0
+    destination: 198.51.100.30
+    destination_port: 0
+    policy: 2
+    description: "GRE (protocol 47) to server3 is not policy 2's negated service TCP-22; policy 2 accepts"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "tcp"
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.50
+    destination_port: 8080
+    policy: 0
+    description: "tcp/8080 to vip1's extip is policy 3's negated service TCP-8080; implicit deny"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "tcp"
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.50
+    destination_port: 9090
+    policy: 3
+    description: "tcp/9090 to vip1's extip is outside policy 3's negated service; policy 3 accepts"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "tcp"
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.51
+    destination_port: 9090
+    policy: 0
+    description: "198.51.100.51 is vip1's mappedip, not its extip, so policy 3 (dstaddr vip1) does not match; implicit deny"
+  - type: policy_lookup
+    node: fgt
+    interface: port2
+    protocol: "tcp"
+    source: 192.0.2.10
+    source_port: 9
+    destination: 198.51.100.20
+    destination_port: 9090
+    policy: 0
+    description: "198.51.100.20 is not vip1's extip; implicit deny"

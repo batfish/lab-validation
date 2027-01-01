@@ -1,0 +1,26 @@
+# Expected failures for the FortiOS negated policy fields lab: groups,
+# other protocols and a VIP.
+#
+# Policy 1 negates a source of two objects (net_a and the address group
+# grp_b, which excludes net_b_ex), policy 2 a TCP-only service, and policy 3
+# the service of a policy whose destination is the VIP vip1. The FortiGate
+# matches each policy only for packets outside its negated field. Batfish
+# does not parse the *-negate lines and models each policy with the field
+# not negated, so it gives each packet that the negation decides the
+# opposite verdict. The two packets to 198.51.100.51 (vip1's mappedip) and
+# 198.51.100.20 are denied by both and are not listed.
+entries:
+  - hostname: fgt
+    test_name: test_filter_matches
+    skip:
+      reason: "Batfish ignores srcaddr-negate and service-negate on FortiOS firewall policies, also with an address group, a non-TCP protocol or a VIP destination, so a negated policy gets the opposite verdict. https://github.com/batfish/batfish/issues/10569"
+    failures:
+      - "{'srcIps': '192.0.2.130', 'dstIps': '198.51.100.10', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '443'}: device DENY, Batfish PERMIT"
+      - "{'srcIps': '192.0.2.100', 'dstIps': '198.51.100.10', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '443'}: device DENY, Batfish PERMIT"
+      - "{'srcIps': '192.0.2.70', 'dstIps': '198.51.100.10', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '443'}: device PERMIT, Batfish DENY"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.10', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '443'}: device PERMIT, Batfish DENY"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.30', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '22'}: device DENY, Batfish PERMIT"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.30', 'ipProtocols': ['udp'], 'srcPorts': '9', 'dstPorts': '22'}: device PERMIT, Batfish DENY"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.30', 'ipProtocols': ['gre']}: device PERMIT, Batfish DENY"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.50', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '8080'}: device DENY, Batfish PERMIT"
+      - "{'srcIps': '192.0.2.10', 'dstIps': '198.51.100.50', 'ipProtocols': ['tcp'], 'srcPorts': '9', 'dstPorts': '9090'}: device PERMIT, Batfish DENY"
