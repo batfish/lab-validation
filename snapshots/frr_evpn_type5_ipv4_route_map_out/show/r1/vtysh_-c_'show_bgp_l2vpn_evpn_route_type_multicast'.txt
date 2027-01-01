@@ -1,0 +1,22 @@
+BGP table version is 1, local router ID is 10.255.0.1
+Status codes:  s suppressed, d damped, h history, u unsorted, * valid, > best, = multipath,
+               i internal, r RIB-failure, S Stale, R Removed
+Origin codes:  i - IGP, e - EGP, ? - incomplete
+EVPN type-1 prefix: [1]:[EthTag]:[ESI]:[IPlen]:[VTEP-IP]:[Frag-id]
+EVPN type-2 prefix: [2]:[EthTag]:[MAClen]:[MAC]:[IPlen]:[IP]
+EVPN type-3 prefix: [3]:[EthTag]:[IPlen]:[OrigIP]
+EVPN type-4 prefix: [4]:[ESI]:[IPlen]:[OrigIP]
+EVPN type-5 prefix: [5]:[EthTag]:[IPlen]:[IP]
+
+   Network          Next Hop            Metric LocPrf Weight Path
+                    Extended Community
+Route Distinguisher: 10.255.0.1:3
+ *>  [3]:[0]:[32]:[10.255.0.1] RD 10.255.0.1:3
+                    10.255.0.1                         32768 i
+                    ET:8 RT:65101:10100
+Route Distinguisher: 10.255.0.2:3
+ *>  [3]:[0]:[32]:[10.255.0.2] RD 10.255.0.2:3
+                    10.255.0.2                             0 65102 i
+                    RT:65102:10100 ET:8
+
+Displayed 2 prefixes (2 paths) (of requested type)

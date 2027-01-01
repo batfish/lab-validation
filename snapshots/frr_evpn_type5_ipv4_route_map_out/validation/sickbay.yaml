@@ -1,0 +1,62 @@
+# batfish/batfish#10969: Batfish gives a neighbor's L2VPN EVPN address family
+# the export policy of its IPv4 unicast address family, so r1's outbound
+# route-map LOOPBACKS, under `address-family ipv4 unicast`, also filters the
+# EVPN routes r1 sends r2. FRR applies a neighbor's route-maps per address
+# family and sends r2 both its type-3 route for L2 VNI 10100 (whose network,
+# as Batfish writes it, is r1's VTEP 10.255.0.1/32) and its type-5 route for
+# 192.0.2.0/26. LOOPBACKS permits neither prefix. With a prefix-list that
+# permits both, Batfish has both routes on r2, and 192.0.2.0/26 in BLUE's
+# main and BGP RIBs, as the device does; the type-3 route then differs only
+# in its next hop, as r2's does on r1 below.
+#
+# Route distinguishers are matched only up to the colon: the index after it
+# is the one FRR assigned in that boot, and changes from one to the next.
+entries:
+  - hostname: r2
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: "FRR IPv4 unicast outbound route-map filters the neighbor's EVPN routes: https://github.com/batfish/batfish/issues/10969"
+    failures:
+      - "Device only: FrrEvpnType3Route(route_distinguisher='10.255.0.1:"
+      - "Device only: FrrEvpnType5Route(route_distinguisher='10.255.0.1:"
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: "FRR IPv4 unicast outbound route-map filters the neighbor's EVPN routes: https://github.com/batfish/batfish/issues/10969"
+    failures:
+      - "Device only: FrrIpRoute(network='192.0.2.0/26', vrf='BLUE'"
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "FRR IPv4 unicast outbound route-map filters the neighbor's EVPN routes: https://github.com/batfish/batfish/issues/10969"
+    failures:
+      - "Device only: FrrBgpRoute(vrf='BLUE', network='192.0.2.0/26'"
+  # r2's type-3 route reaches r1 in Batfish too, since r2 has no route-map,
+  # but with r2's eBGP peering address 10.0.12.1 as next hop: Batfish sets
+  # the local peering address as the next hop of every EVPN route but a
+  # type-5 route that it exports over eBGP. FRR keeps the originator's VTEP,
+  # 10.255.0.2, as the next hop.
+  - hostname: r1
+    test_name: test_evpn_rib_routes
+    skip:
+      reason: "EVPN type-3 routes have the peering address as next hop in Batfish, the VTEP address on the device: https://github.com/batfish/lab-validation/issues/328"
+    failures:
+      - "network='10.255.0.2/32', route_distinguisher='10.255.0.2:0', next_hop=NextHopIp(ip='10.0.12.1', type='ip'), protocol='bgp', as_path=(65102,), metric=0, local_preference=100, communities=('2:65102:10100',), origin_protocol='bgp', origin_type='igp', tag=None)\n    differs: next_hop"
+  # FRR lists the VLAN-aware bridge and the VXLAN devices as interfaces;
+  # Batfish converts neither the interface named `bridge` nor a VXLAN device.
+  - hostname: r1
+    test_name: test_interface_properties
+    skip:
+      reason: "FRR: Batfish has no interface for the VLAN-aware bridge or for VXLAN devices: https://github.com/batfish/lab-validation/issues/911"
+    failures:
+      - "bridge: FrrInterface(name='bridge'"
+      - "vxlan10100: FrrInterface(name='vxlan10100'"
+      - "vxlan104001: FrrInterface(name='vxlan104001'"
+  - hostname: r2
+    test_name: test_interface_properties
+    skip:
+      reason: "FRR: Batfish has no interface for the VLAN-aware bridge or for VXLAN devices: https://github.com/batfish/lab-validation/issues/911"
+    failures:
+      - "bridge: FrrInterface(name='bridge'"
+      - "vxlan10100: FrrInterface(name='vxlan10100'"
+      - "vxlan104001: FrrInterface(name='vxlan104001'"
