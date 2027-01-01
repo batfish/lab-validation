@@ -23,11 +23,6 @@ are in their device's VRF, as in `fortios_vrf_static`. The same holds
 across redeploys, with port2 and port3 flapped, and with the blackhole
 routes deleted and added again in the other order.
 
-batfish/batfish#10629 puts a FortiOS static route in the VRF of its
-device. A blackhole route has no device, and Batfish puts it in every
-VRF of its VDOM; it does not parse `set vrf` under `config router
-static`. The lab covers that gap (batfish/lab-validation#309).
-
 `checks.yaml` checks that both links are up and that each of the four
 static routes is in the VRF the device puts it in.
 
