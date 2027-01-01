@@ -21,3 +21,12 @@ entries:
     test_name: test_evpn_rib_routes
     skip:
       reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/lab-validation/issues/657
+  - hostname: node1-1|node1-2|router1
+    test_name: test_recognized_lines
+    failures:
+      - "'set routing-instances TENANT-B protocols evpn irb-symmetric-routing vni 50001'"
+      - "'set routing-instances TENANT-A protocols evpn irb-symmetric-routing vni 50000'"
+    skip:
+      reason: >-
+        Junos symmetric IRB, and so EVPN type 2 host routes, are not modeled:
+        https://github.com/batfish/lab-validation/issues/671

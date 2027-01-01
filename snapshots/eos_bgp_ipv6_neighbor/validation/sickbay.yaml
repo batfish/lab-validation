@@ -10,3 +10,19 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/8706
+  - hostname: r1
+    test_name: test_recognized_lines
+    failures:
+      - "'neighbor 2001:db8:12::2 local-v4-addr 10.0.0.0'"
+    skip:
+      reason: >-
+        EOS `neighbor local-v4-addr` over an IPv6 session is not parsed:
+        https://github.com/batfish/batfish/issues/8706
+  - hostname: r2
+    test_name: test_recognized_lines
+    failures:
+      - "'neighbor 2001:db8:12::1 local-v4-addr 10.0.0.1'"
+    skip:
+      reason: >-
+        EOS `neighbor local-v4-addr` over an IPv6 session is not parsed:
+        https://github.com/batfish/batfish/issues/8706

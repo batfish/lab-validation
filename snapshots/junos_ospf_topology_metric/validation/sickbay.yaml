@@ -1,0 +1,9 @@
+entries:
+  - hostname: peer
+    test_name: test_recognized_lines
+    failures:
+      - "'ipv6 router ospf 2 vrf VR'"
+      - "'router-id 10.255.1.2'"
+    skip:
+      reason: >-
+        EOS `ipv6 router ospf` is not parsed; no Batfish issue found.

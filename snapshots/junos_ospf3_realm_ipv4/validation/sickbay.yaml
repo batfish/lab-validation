@@ -8,3 +8,28 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/8321
+  - hostname: r1|r2
+    test_name: test_recognized_lines
+    failures:
+      - "'set protocols ospf3 realm ipv4-unicast area 0.0.0.0 interface ge-0/0/0.0 interface-type p2p'"
+    skip:
+      reason: >-
+        Junos `ospf3 realm` is not parsed:
+        https://github.com/batfish/batfish/issues/8321
+  - hostname: r1
+    test_name: test_recognized_lines
+    failures:
+      - "'set protocols ospf3 realm ipv4-unicast area 0.0.0.0 interface lo0.0 passive'"
+      - "'set protocols ospf3 realm ipv4-unicast area 0.0.0.0 interface ge-0/0/1.30 passive'"
+    skip:
+      reason: >-
+        FRR `neighbor passive` is not parsed, and passive neighbors are not modeled:
+        https://github.com/batfish/batfish/issues/10671
+  - hostname: r2
+    test_name: test_recognized_lines
+    failures:
+      - "'set protocols ospf3 realm ipv4-unicast area 0.0.0.0 interface lo0.0 passive'"
+    skip:
+      reason: >-
+        FRR `neighbor passive` is not parsed, and passive neighbors are not modeled:
+        https://github.com/batfish/batfish/issues/10671

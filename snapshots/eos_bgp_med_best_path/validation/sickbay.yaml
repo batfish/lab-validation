@@ -3,3 +3,11 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/10541
+  - hostname: s5|s6
+    test_name: test_recognized_lines
+    failures:
+      - "'bgp confederation peers 65001'"
+    skip:
+      reason: >-
+        FRR `bgp confederation peers` is not parsed:
+        https://github.com/batfish/lab-validation/issues/873

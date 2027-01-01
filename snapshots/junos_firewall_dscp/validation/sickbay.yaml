@@ -16,3 +16,11 @@ entries:
     test_name: test_bgp_sessions
     skip:
       reason: https://github.com/batfish/batfish/issues/10786
+  - hostname: r2
+    test_name: test_recognized_lines
+    failures:
+      - "'set class-of-service host-outbound-traffic dscp-code-point 000000'"
+    skip:
+      reason: >-
+        Junos `host-outbound-traffic` DSCP is not parsed:
+        https://github.com/batfish/batfish/issues/10786

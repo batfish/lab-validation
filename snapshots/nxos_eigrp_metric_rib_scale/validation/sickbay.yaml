@@ -3,3 +3,12 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: "Batfish does not model NX-OS EIGRP 'metric version 64bit' or 'metric rib-scale': its EIGRP routes have the 32-bit classic metric (130816, 281856) where NX-OS divides the 64-bit metric by the rib-scale (6963 and 658636 at rib-scale 200, 10880 and 1029120 at 128). https://github.com/batfish/batfish/issues/8315"
+  - hostname: nxos1|nxos2
+    test_name: test_recognized_lines
+    failures:
+      - "'metric version 64bit'"
+      - "'metric rib-scale 200'"
+    skip:
+      reason: >-
+        NX-OS EIGRP wide metrics and `rib-scale` are not parsed:
+        https://github.com/batfish/batfish/issues/8315

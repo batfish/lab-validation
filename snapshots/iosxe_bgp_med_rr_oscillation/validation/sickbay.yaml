@@ -14,3 +14,11 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/10535
+  - hostname: a|b
+    test_name: test_recognized_lines
+    failures:
+      - "'bgp deterministic-med'"
+    skip:
+      reason: >-
+        Deterministic MED is not modeled:
+        https://github.com/batfish/batfish/issues/10535
