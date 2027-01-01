@@ -1,0 +1,11 @@
+# Config lines r1 accepted that Batfish must recognize
+# (batfish/batfish#10943).
+#
+# r1 accepts `set large-community 65001:1:1` in route-map RM-R3 and
+# prints it back in its running config; r3 receives 10.1.0.1/32 with the
+# large community 65001:1:1. test_recognized_lines fails if Batfish
+# reports the line as unrecognized syntax.
+
+expects_recognized:
+  - host: r1
+    contains: "set large-community 65001:1:1"

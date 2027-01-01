@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "node": "r1",
+      "policy": "RM-R3",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.1/32",
+        "communities": []
+      },
+      "session": {
+        "localAs": 65001,
+        "remoteAs": 65003,
+        "localIp": "10.0.0.0",
+        "remoteIp": "10.0.0.1"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "large:65001:1:1"
+        ]
+      },
+      "device": "before the map: show/r1/show_ip_bgp_detail.txt lines 3-9 (no communities); after: show/r3/show_ip_bgp_detail.txt line 9"
+    },
+    {
+      "node": "r1",
+      "policy": "RM-R3",
+      "direction": "out",
+      "route": {
+        "network": "10.1.0.2/32",
+        "communities": []
+      },
+      "session": {
+        "localAs": 65001,
+        "remoteAs": 65003,
+        "localIp": "10.0.0.0",
+        "remoteIp": "10.0.0.1"
+      },
+      "action": "PERMIT",
+      "output": {
+        "communities": [
+          "2:2"
+        ]
+      },
+      "device": "before the map: show/r1/show_ip_bgp_detail.txt lines 10-16 (no communities); after: show/r3/show_ip_bgp_detail.txt line 17"
+    }
+  ]
+}
