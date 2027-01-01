@@ -3,7 +3,13 @@ from collections.abc import Sequence
 from os import PathLike, path
 from typing import AbstractSet, Any
 
-from pybatfish.datamodel import NextHop, NextHopDiscard, NextHopInterface, NextHopIp
+from pybatfish.datamodel import (
+    NextHop,
+    NextHopDiscard,
+    NextHopInterface,
+    NextHopIp,
+    NextHopVtep,
+)
 
 from lab_validation.parsers.frr.commands.bgp_routes import (
     parse_show_ip_bgp_vrf_all_json,
@@ -286,6 +292,13 @@ def compute_next_hop_cost(frr_route: FrrIpRoute, next_hop: NextHop) -> CostResul
             cost.append(("next_hop_ip", 1.0))
         return cost
 
+    if isinstance(next_hop, NextHopVtep):
+        # A route imported from an EVPN type-5 route: FRR's next hop is the
+        # remote VTEP, onlink on the L3 VNI's SVI. The output has no VNI.
+        if frr_route.next_hop_ip != next_hop.vtep:
+            return [("vtep", 1.0)]
+        return []
+
     raise ValueError("Unsupported next hop " + repr(next_hop))
 
 
@@ -345,5 +358,7 @@ def _bgp_next_hop_cost(show_route: FrrBgpRoute, next_hop: NextHop) -> CostResult
     if show_ip in ("0.0.0.0", "::"):
         return [] if isinstance(next_hop, NextHopDiscard) else [("next_hop", 1.0)]
     if isinstance(next_hop, (NextHopIp, NextHopInterface)) and next_hop.ip == show_ip:
+        return []
+    if isinstance(next_hop, NextHopVtep) and next_hop.vtep == show_ip:
         return []
     return [("next_hop", 1.0)]
