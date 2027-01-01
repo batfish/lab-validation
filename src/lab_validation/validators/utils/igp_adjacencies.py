@@ -27,6 +27,37 @@ class DeviceIgpNeighbor:
     adjacent: bool | None
 
 
+def ospf_device_neighbors(
+    listed: Sequence[tuple[str, str, str]],
+) -> list[DeviceIgpNeighbor]:
+    """The OSPF neighbors given as (interface, address, state), where the
+    state is as the device prints it, with or without a "/role" suffix.
+
+    A neighbor is adjacent if it is Full. Two routers that are neither DR nor
+    BDR stay in 2-Way, and Batfish has an edge between them. Each is Full with
+    the DR, so a 2-Way neighbor on an interface with a Full one is right with
+    or without an edge. Without a Full neighbor the segment has no DR, and
+    the two are not adjacent.
+    """
+    states = [
+        (interface, address, state, state.split("/")[0].upper())
+        for interface, address, state in listed
+    ]
+    full = {interface for interface, _, _, short in states if short == "FULL"}
+    return [
+        DeviceIgpNeighbor(
+            protocol="OSPF",
+            interface=interface,
+            address=address,
+            state=state,
+            adjacent=(
+                None if short == "2WAY" and interface in full else short == "FULL"
+            ),
+        )
+        for interface, address, state, short in states
+    ]
+
+
 def compare_igp_adjacencies(
     device: Sequence[DeviceIgpNeighbor], batfish: Sequence[IgpAdjacency]
 ) -> dict[Any, Any]:

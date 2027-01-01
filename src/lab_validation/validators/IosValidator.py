@@ -59,6 +59,7 @@ from .utils.igp_adjacencies import (
     MANAGEMENT_VRFS,
     DeviceIgpNeighbor,
     compare_igp_adjacencies,
+    ospf_device_neighbors,
 )
 from .utils.ipsec_sessions import DeviceIpsecTunnel, compare_ipsec_sessions
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
@@ -279,23 +280,13 @@ class IosValidator(VendorValidator):
                 if v.name in MANAGEMENT_VRFS
                 for iface in v.interfaces
             }
-        return [
-            DeviceIgpNeighbor(
-                protocol="OSPF",
-                interface=n.interface,
-                address=n.address,
-                state=f"{n.state}/{n.role}",
-                # Two DROTHERs on a segment stay in 2WAY, and Batfish has an
-                # edge between them.
-                adjacent=(
-                    None
-                    if (n.state, n.role) == ("2WAY", "DROTHER")
-                    else n.state == "FULL"
-                ),
-            )
-            for n in parse_show_ip_ospf_neighbor(path.read_text())
-            if n.interface.lower() not in management
-        ]
+        return ospf_device_neighbors(
+            [
+                (n.interface, n.address, f"{n.state}/{n.role}")
+                for n in parse_show_ip_ospf_neighbor(path.read_text())
+                if n.interface.lower() not in management
+            ]
+        )
 
     def _get_eigrp_neighbors(self) -> tuple[list[DeviceIgpNeighbor], set[str]]:
         """Returns the EIGRP neighbors, and the VRFs they were collected in."""

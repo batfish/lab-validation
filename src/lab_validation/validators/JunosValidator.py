@@ -33,6 +33,9 @@ from lab_validation.parsers.junos.commands.isis import (
     JunosIsisInterfaceLevel,
     parse_show_isis_interface_detail_json,
 )
+from lab_validation.parsers.junos.commands.ospf import (
+    parse_show_ospf_neighbor_display_json,
+)
 from lab_validation.parsers.junos.commands.routes import (
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
@@ -57,6 +60,7 @@ from lab_validation.parsers.junos.models.routes import (
 )
 from lab_validation.parsers.junos.models.vlans import JunosVlan, JunosVlanName
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
+from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -80,6 +84,7 @@ from lab_validation.validators.utils.admin_states import compare_admin_state
 from lab_validation.validators.utils.running_config import junos_config_lines
 
 from .utils.bgp_sessions import compare_bgp_sessions
+from .utils.igp_adjacencies import compare_igp_adjacencies, ospf_device_neighbors
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
 
@@ -163,6 +168,42 @@ class JunosValidator(VendorValidator):
             _routes_cost,
         )
         return matched_pairs_to_failures(matched_routes)
+
+    def validate_igp_adjacencies(
+        self, adjacencies: Sequence[IgpAdjacency]
+    ) -> dict[Any, Any] | None:
+        """Compares OSPF neighbors that are Full with Batfish's ospfEdges in
+        VRF "default": "show ospf neighbor" lists the master instance only.
+
+        Batfish also has edges for "protocols ospf3 realm ipv4-unicast",
+        whose neighbors that command does not list. They are left out on an
+        interface that has an OSPF3 route in inet.0 and no OSPF neighbor.
+        """
+        neighbors_path = path.join(
+            self.device_path, "show_ospf_neighbor_|_display_json.txt"
+        )
+        if not path.isfile(neighbors_path):
+            return None
+        with open(neighbors_path) as fp:
+            neighbors = parse_show_ospf_neighbor_display_json(fp.read())
+        device = ospf_device_neighbors(
+            [(n.interface, n.address, n.state) for n in neighbors]
+        )
+        realm_only = {
+            r.next_hop_int
+            for r in self._parse_routes()
+            if r.protocol == "OSPF3" and r.vrf == "default" and ":" not in r.network
+        } - {n.interface for n in neighbors}
+        return compare_igp_adjacencies(
+            device,
+            [
+                a
+                for a in adjacencies
+                if a.protocol == "OSPF"
+                and a.vrf == "default"
+                and a.interface not in realm_only
+            ],
+        )
 
     def validate_bgp_sessions(
         self, sessions: Sequence[BgpSessionState]

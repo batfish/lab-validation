@@ -18,3 +18,17 @@ entries:
       reason: https://github.com/batfish/batfish/issues/6337
     failures:
       - "Batfish only: MainRibRoute(vrf='default', network='10.255.0.2/32', next_hop=NextHopInterface(interface='ge-0/0/0.0', ip='10.0.12.2'"
+
+  - hostname: c1
+    test_name: test_igp_adjacencies
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6337
+    failures:
+      - "OSPF neighbor 10.0.12.1 on gigabitethernet2"
+
+  - hostname: j1
+    test_name: test_igp_adjacencies
+    skip:
+      reason: https://github.com/batfish/batfish/issues/6337
+    failures:
+      - "OSPF neighbor 10.0.12.2 on ge-0/0/0.0"

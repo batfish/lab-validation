@@ -50,11 +50,9 @@ and j1 has 10.255.0.2/32 via 10.0.12.2 (ge-0/0/0.0) as well as via
 10.0.21.2. `test_main_rib_routes` fails on both nodes; see
 `validation/sickbay.yaml`.
 
-`test_igp_adjacencies` passes on c1 although Batfish has an OSPF edge over
-10.0.12.0/24, because the IOS-XE validator does not compare a neighbor in
-2WAY/DROTHER (two DROTHERs on a segment that has a DR stay in 2-Way, and
-Batfish has an edge between them). It is skipped on j1: Junos OSPF
-neighbors are not compared.
+`test_igp_adjacencies` fails on both nodes too: Batfish has an OSPF edge over
+10.0.12.0/24, and the devices stay in 2-Way there with no Full neighbor on
+the interface.
 
 ## Startup configs
 
