@@ -9,3 +9,11 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: "https://github.com/batfish/batfish/issues/9876"
+  - hostname: r2
+    test_name: test_recognized_lines
+    failures:
+      - "'neighbor 4.0.0.3 remove-private-as all replace-as'"
+    skip:
+      reason: >-
+        `remove-private-as all replace-as` is not parsed:
+        https://github.com/batfish/batfish/issues/9876

@@ -8,3 +8,13 @@ entries:
       - "BGP session in VRF default to 10.1.2.23"
       - "BGP session in VRF default to 203.0.113.5"
       - "BGP session in VRF default to 203.0.113.7"
+  - hostname: r2
+    test_name: test_recognized_lines
+    failures:
+      - "'neighbor 203.0.113.11 passive'"
+      - "'neighbor 203.0.113.12 passive'"
+      - "'neighbor 203.0.113.13 passive'"
+    skip:
+      reason: >-
+        FRR `neighbor passive` is not parsed, and passive neighbors are not modeled:
+        https://github.com/batfish/batfish/issues/10671

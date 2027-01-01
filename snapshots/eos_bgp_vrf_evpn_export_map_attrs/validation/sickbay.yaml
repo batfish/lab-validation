@@ -8,3 +8,11 @@ entries:
       reason: "match extcommunity is ignored, so the clause sets local preference 206: https://github.com/batfish/lab-validation/issues/854"
     failures:
       - "network='10.1.0.6/32', route_distinguisher='10.255.0.1:1'"
+  - hostname: leaf1
+    test_name: test_recognized_lines
+    failures:
+      - "'ip extcommunity-list ECL-RT-1-1 permit rt 1:1'"
+    skip:
+      reason: >-
+        EOS `ip extcommunity-list` is not parsed:
+        https://github.com/batfish/lab-validation/issues/854

@@ -9,3 +9,19 @@ entries:
     test_name: test_filter_matches
     skip:
       reason: "Batfish does not parse a policy's set schedule or the firewall schedule objects, so a policy whose one-time schedule has ended still permits traffic. https://github.com/batfish/batfish/issues/10678"
+  - hostname: fgt
+    test_name: test_recognized_lines
+    failures:
+      - "'set end 23:59 2037/12/31' in config firewall schedule onetime / edit open-window"
+      - '''edit "open-window"'' in config firewall schedule onetime'
+      - '''set schedule "open-window"'' in config firewall policy / edit 2'
+      - "'set start 10:00 2025/08/18' in config firewall schedule onetime / edit ended-window"
+      - "'set start 00:00 2020/01/01' in config firewall schedule onetime / edit open-window"
+      - '''edit "ended-window"'' in config firewall schedule onetime'
+      - '''set schedule "ended-window"'' in config firewall policy / edit 1'
+      - "'config firewall schedule onetime' in the top level"
+      - "'set end 19:00 2025/08/22' in config firewall schedule onetime / edit ended-window"
+    skip:
+      reason: >-
+        FortiOS policy schedules are not parsed:
+        https://github.com/batfish/batfish/issues/10678

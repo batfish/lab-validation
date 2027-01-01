@@ -20,3 +20,12 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/lab-validation/issues/189
+  - hostname: dut
+    test_name: test_recognized_lines
+    failures:
+      - "'set policy-options policy-statement IMPORT term AIGP-ORIGINATE-DISTANCE-DIFF then aigp-originate distance 100'"
+      - "'set policy-options policy-statement IMPORT term AIGP-ORIGINATE-DISTANCE-DEDUP then aigp-originate distance 50'"
+      - "'set policy-options policy-statement IMPORT term AIGP-ORIGINATE-BARE-VS-DISTANCE then aigp-originate distance 50'"
+    skip:
+      reason: >-
+        Junos `aigp-originate distance` is not parsed; no Batfish issue found.

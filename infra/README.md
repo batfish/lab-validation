@@ -1047,7 +1047,30 @@ A test with no failures fails as a strict XPASS, with or without
 
 ### `validation/parse_warnings.yaml` (optional)
 
-When absent, every host is asserted to produce zero FATAL parse warnings
+Without this file, `test_recognized_lines` still fails a host for each line of
+its collected config that Batfish reports as unrecognized syntax and that is
+also in the host's file in `source/configs/` (`<host>.cfg`, `<host>.conf`):
+
+- Junos: a collected `set` line counts if its words after `set` appear in
+  order in one statement of the source.
+- FortiOS: the line and the `config` and `edit` lines around it must be the
+  same. `end` and `next` do not count.
+- Others: the text is equal, with spaces collapsed.
+
+A line that only the device wrote fails nothing, and neither does any line of
+a host without a source file. Each line is one failure, quoted. There are two
+exceptions:
+
+- A line that matters to the lab gets a sickbay entry for
+  `test_recognized_lines` with `failures` and the Batfish issue.
+- A line that is right to ignore in any lab goes in `IGNORED_LINES` in
+  `lab_tests/parse_warnings.py`, with its reason.
+
+`expects_recognized` entries, each a `host` and a `contains` substring, make
+the test fail for lines that the source file does not have, such as those the
+device writes itself.
+
+Without this file, every host is also asserted to produce zero FATAL parse warnings
 (`Parse warning (redflag)` rows whose `Details` start with `FATAL:`). To
 assert that a host _should_ produce a FATAL warning — e.g., a snapshot
 that exists to verify parser rejection like

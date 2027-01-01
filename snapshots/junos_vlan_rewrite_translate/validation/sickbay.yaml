@@ -11,6 +11,8 @@
 entries:
   - hostname: r1
     test_name: test_recognized_lines
+    failures:
+      - "'set interfaces ge-0/0/0 unit 0 family bridge vlan-rewrite translate 100 200'"
     skip:
       reason: >-
         vlan-rewrite translate is not recognized:

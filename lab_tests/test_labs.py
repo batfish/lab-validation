@@ -38,6 +38,8 @@ from lab_tests.lab_getters import (
     snapshot_path,
 )
 from lab_tests.parse_warnings import (
+    UnrecognizedLine,
+    source_configs,
     validate_parse_warnings,
     validate_recognized_lines,
 )
@@ -982,50 +984,53 @@ def test_parse_warnings(
 
 
 @pytest.fixture(scope="module")
-def host_unrecognized_lines(bf: Session, snapshot: str) -> dict[str, list[str]]:
-    """Map hostname to the text of each config line Batfish reports as unrecognized."""
+def host_unrecognized_lines(
+    bf: Session, snapshot: str
+) -> dict[str, list[UnrecognizedLine]]:
+    """Map hostname to each config line Batfish reports as unrecognized."""
     bf.set_snapshot(snapshot)
     issues = bf.q.initIssues().answer().frame()
     rows = issues[
         (issues["Type"] == "Parse warning")
         & (issues["Details"] == "This syntax is unrecognized")
     ]
-    result: dict[str, list[str]] = {}
+    result: dict[str, list[UnrecognizedLine]] = {}
     for _, row in rows.iterrows():
         for file_lines in row.get("Source_Lines") or []:
-            filename = (
-                file_lines.filename
-                if hasattr(file_lines, "filename")
-                else str(file_lines)
-            )
-            parts = filename.split("/")
-            if len(parts) >= 2 and parts[0] == "configs":
-                result.setdefault(parts[1], []).append(str(row["Line_Text"]))
+            parts = file_lines.filename.split("/")
+            if len(parts) >= 2 and parts[0] in ("configs", "sonic_configs"):
+                result.setdefault(parts[1], []).append(
+                    UnrecognizedLine(
+                        str(row["Line_Text"]),
+                        file_lines.filename,
+                        tuple(file_lines.lines),
+                    )
+                )
     return result
 
 
 def test_recognized_lines(
+    pytestconfig: Config,
     hostname: str,
     vendor: Vendor,
     parse_warning_spec: dict | None,
-    host_unrecognized_lines: dict[str, list[str]],
+    host_unrecognized_lines: dict[str, list[UnrecognizedLine]],
 ) -> None:
-    """Assert that Batfish recognizes the lines listed in parse_warnings.yaml.
+    """Assert that Batfish recognizes the config lines that the lab is about.
 
-    ``expects_recognized`` entries name a host and text of a config line the
-    device accepted; the test fails if Batfish reports that line unrecognized.
+    A line of the collected config that Batfish reports unrecognized fails the
+    test if it is also in the host's file in ``source/configs/``, or if an
+    ``expects_recognized`` entry in parse_warnings.yaml names it. See
+    ``validate_recognized_lines``.
     """
-    entries = [
-        e
-        for e in (parse_warning_spec or {}).get("expects_recognized", [])
-        if e["host"] == hostname
-    ]
-    if not entries:
-        pytest.skip(f"no expects_recognized entries for {hostname}")
+    lab = snapshot_path(pytestconfig.getoption(LAB_NAME_CONFIG_OPTION))
+    spec = parse_warning_spec or {}
+    if not source_configs(lab, hostname) and not any(
+        e["host"] == hostname for e in spec.get("expects_recognized", [])
+    ):
+        pytest.skip(f"no source config or expects_recognized entries for {hostname}")
     validate_recognized_lines(
-        hostname,
-        parse_warning_spec or {},
-        host_unrecognized_lines.get(hostname, []),
+        lab, hostname, vendor, spec, host_unrecognized_lines.get(hostname, [])
     )
 
 

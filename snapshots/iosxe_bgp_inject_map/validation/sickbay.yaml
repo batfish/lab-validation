@@ -23,5 +23,14 @@ entries:
       reason: https://github.com/batfish/batfish/issues/6301
   - hostname: r1
     test_name: test_recognized_lines
+    failures:
+      - "'set ip address prefix-list P_INJ_PLAIN'"
+      - "'bgp inject-map INJECT_COPY exist-map EXIST_R2 copy-attributes'"
+      - "'match ip route-source prefix-list P_SRC_R3'"
+      - "'bgp inject-map INJECT_NEVER exist-map EXIST_R3'"
+      - "'set ip address prefix-list P_INJ_NEVER'"
+      - "'match ip route-source prefix-list P_SRC_R2'"
+      - "'set ip address prefix-list P_INJ_COPY'"
+      - "'bgp inject-map INJECT_PLAIN exist-map EXIST_R2'"
     skip:
       reason: https://github.com/batfish/batfish/issues/6301

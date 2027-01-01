@@ -9,4 +9,12 @@ entries:
   - hostname: fgt
     test_name: test_main_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/309
+      reason: https://github.com/batfish/lab-validation/issues/871
+  - hostname: fgt
+    test_name: test_recognized_lines
+    failures:
+      - "'set vrf 1' in config router static / edit 4"
+    skip:
+      reason: >-
+        FortiOS `set vrf` on a static route is not parsed:
+        https://github.com/batfish/lab-validation/issues/871

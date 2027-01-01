@@ -36,3 +36,12 @@ entries:
       reason: "Batfish does not translate connections opened from outside to a `reversible` NAT pool, so r3's session to POOL_A is down. https://github.com/batfish/lab-validation/issues/714"
     failures:
       - "BGP session in VRF default to 198.51.100.100"
+  - hostname: r2
+    test_name: test_recognized_lines
+    failures:
+      - "'neighbor 203.0.113.131 passive'"
+      - "'neighbor 203.0.113.130 passive'"
+    skip:
+      reason: >-
+        FRR `neighbor passive` is not parsed, and passive neighbors are not modeled:
+        https://github.com/batfish/batfish/issues/10671

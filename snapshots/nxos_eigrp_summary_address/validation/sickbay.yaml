@@ -6,3 +6,11 @@ entries:
     test_name: test_main_rib_routes
     skip:
       reason: https://github.com/batfish/batfish/issues/10718
+  - hostname: r1
+    test_name: test_recognized_lines
+    failures:
+      - "'ip summary-address eigrp 1 172.16.0.0/16'"
+    skip:
+      reason: >-
+        NX-OS EIGRP `summary-address` is not parsed:
+        https://github.com/batfish/batfish/issues/10718

@@ -1,0 +1,33 @@
+entries:
+  - hostname: fgt1
+    test_name: test_recognized_lines
+    failures:
+      - "'set ike-version 2' in config vpn ipsec phase1-interface / edit 10.0.12.2"
+    skip:
+      reason: >-
+        FortiOS `set ike-version` is not parsed; no Batfish issue found.
+  - hostname: fgt1
+    test_name: test_recognized_lines
+    failures:
+      - "'set dst-subnet 10.1.0.0 255.255.255.224' in config vpn ipsec phase2-interface / edit 10.0.12.2_map_2"
+      - "'set src-subnet 10.2.0.0 255.255.255.224' in config vpn ipsec phase2-interface / edit 10.0.12.2_map_2"
+    skip:
+      reason: >-
+        FortiOS phase-2 selectors are not parsed:
+        https://github.com/batfish/lab-validation/issues/872
+  - hostname: fgt2
+    test_name: test_recognized_lines
+    failures:
+      - "'set ike-version 2' in config vpn ipsec phase1-interface / edit 10.0.12.1"
+    skip:
+      reason: >-
+        FortiOS `set ike-version` is not parsed; no Batfish issue found.
+  - hostname: fgt2
+    test_name: test_recognized_lines
+    failures:
+      - "'set dst-subnet 10.2.0.0 255.255.255.224' in config vpn ipsec phase2-interface / edit 10.0.12.1_map_2"
+      - "'set src-subnet 10.1.0.0 255.255.255.224' in config vpn ipsec phase2-interface / edit 10.0.12.1_map_2"
+    skip:
+      reason: >-
+        FortiOS phase-2 selectors are not parsed:
+        https://github.com/batfish/lab-validation/issues/872

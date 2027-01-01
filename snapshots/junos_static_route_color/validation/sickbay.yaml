@@ -12,3 +12,13 @@ entries:
     test_name: test_bgp_rib_routes
     skip:
       reason: "https://github.com/batfish/batfish/issues/10488"
+  - hostname: dut
+    test_name: test_recognized_lines
+    failures:
+      - "'set routing-options static route 10.150.2.0/24 color2 400'"
+      - "'set routing-options static route 10.150.4.0/24 color 500'"
+      - "'set routing-options static route 10.150.1.0/24 color 300'"
+    skip:
+      reason: >-
+        Junos route color is not parsed:
+        https://github.com/batfish/batfish/issues/10488
