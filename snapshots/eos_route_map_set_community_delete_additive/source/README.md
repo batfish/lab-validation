@@ -69,6 +69,4 @@ the communities each arrives with.
 `validation/routing_policy_matches.json` gives Batfish's
 `testRoutePolicies` each route as r1 has it (communities 3:3 and 100:1)
 through `RM` out, and expects the communities r2 received, in the order
-EOS prints them. The cases for 10.1.0.1 and 10.1.0.4 fail for
-batfish/batfish#10945, as do r2's BGP routes for the same two prefixes
-in `test_bgp_rib_routes`; both are in `validation/sickbay.yaml`.
+EOS prints them.
