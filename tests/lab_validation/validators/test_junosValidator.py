@@ -1905,6 +1905,24 @@ def test_compare_evpn_routes_origin_mismatch() -> None:
     assert "origin_type" in failures[("172.16.0.100:10000", "192.168.99.0/24")]
 
 
+def test_compare_evpn_routes_no_as_path_on_device() -> None:
+    """Junos prints no AS path for a route it originates, so neither the AS
+    path nor the origin of Batfish's route is compared.
+    """
+    real = [
+        _make_real_evpn_route(
+            protocol="EVPN",
+            next_hop_ip=None,
+            next_hop_int=None,
+            local_preference=None,
+            as_path=None,
+            origin_type=None,
+        )
+    ]
+    bf = [_make_bf_evpn_route(as_path="65100 65200", origin_type="igp")]
+    assert JunosValidator._compare_evpn_routes(real, bf) == {}
+
+
 def test_compare_evpn_routes_as_path_match() -> None:
     """Matching AS paths produce no failures."""
     real = [_make_real_evpn_route(as_path=(65100, 65200))]

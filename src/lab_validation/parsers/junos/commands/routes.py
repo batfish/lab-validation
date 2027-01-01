@@ -297,8 +297,16 @@ def _get_evpn_routes(route_json_obj: list[Any]) -> list[JunosEvpnRoute]:
                 continue
             protocol = entry[PROTOCOL_NAME][0][DATA]
             admin = entry[PREFERENCE][0][DATA]
-            as_path_str = entry.get("as-path", [{}])[0].get(DATA, "")
-            as_path, origin_type = _parse_as_path_with_origin(as_path_str)
+            as_path: tuple[int, ...] | None = None
+            origin_type: str | None = None
+            if "as-path" in entry:
+                as_path, origin_type = _parse_as_path_with_origin(
+                    entry["as-path"][0][DATA]
+                )
+            else:
+                # Junos prints no AS path for a route it originates, even one
+                # it advertises with a non-empty path.
+                assert protocol == "EVPN", f"{dest}: {protocol} route has no as-path"
             local_preference = entry.get("local-preference", [{}])[0].get(DATA, None)
 
             next_hop_ip = None
