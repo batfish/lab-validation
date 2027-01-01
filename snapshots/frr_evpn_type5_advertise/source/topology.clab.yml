@@ -1,0 +1,89 @@
+# Two FRR routers, each a VXLAN EVPN leaf, joined by one eBGP session that
+# carries IPv4 unicast (the VTEP loopbacks) and L2VPN EVPN.
+#
+#   r1 eth1 -- r2 eth1   10.0.12.0/31
+#
+# Each VRF is bound to an L3 VNI through a VLAN-aware Linux bridge named
+# "bridge", as on Cumulus Linux, which Batfish's FRR model follows:
+#
+#   VRF   L3 VNI  VXLAN device  bridge VLAN / SVI
+#   BLUE  104001  vxlan104001   4001 / vlan4001
+#   RED   104002  vxlan104002   4002 / vlan4002
+#
+# The exec lines create the VRFs, the bridge, the VXLAN devices and the
+# SVIs in the kernel, which FRR's zebra reads. r1 and r2 differ only in
+# their VTEP address (10.255.0.1 and 10.255.0.2).
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: frr-evpn-type5-advertise
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+        - staticd
+
+  nodes:
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+      exec:
+        - ip link add BLUE type vrf table 1001
+        - ip link add RED type vrf table 1002
+        - ip link set BLUE up
+        - ip link set RED up
+        - ip link add bridge type bridge vlan_filtering 1 stp_state 0
+        - bridge vlan add dev bridge vid 4001 self
+        - bridge vlan add dev bridge vid 4002 self
+        - ip link add vxlan104001 type vxlan id 104001 local 10.255.0.1 dstport 4789 nolearning
+        - ip link add vxlan104002 type vxlan id 104002 local 10.255.0.1 dstport 4789 nolearning
+        - ip link set vxlan104001 master bridge
+        - ip link set vxlan104002 master bridge
+        - bridge vlan del dev vxlan104001 vid 1
+        - bridge vlan del dev vxlan104002 vid 1
+        - bridge vlan add dev vxlan104001 vid 4001 pvid untagged
+        - bridge vlan add dev vxlan104002 vid 4002 pvid untagged
+        - ip link add link bridge name vlan4001 type vlan id 4001
+        - ip link add link bridge name vlan4002 type vlan id 4002
+        - ip link set vlan4001 master BLUE
+        - ip link set vlan4002 master RED
+        - ip link set bridge up
+        - ip link set vxlan104001 up
+        - ip link set vxlan104002 up
+        - ip link set vlan4001 up
+        - ip link set vlan4002 up
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+      exec:
+        - ip link add BLUE type vrf table 1001
+        - ip link add RED type vrf table 1002
+        - ip link set BLUE up
+        - ip link set RED up
+        - ip link add bridge type bridge vlan_filtering 1 stp_state 0
+        - bridge vlan add dev bridge vid 4001 self
+        - bridge vlan add dev bridge vid 4002 self
+        - ip link add vxlan104001 type vxlan id 104001 local 10.255.0.2 dstport 4789 nolearning
+        - ip link add vxlan104002 type vxlan id 104002 local 10.255.0.2 dstport 4789 nolearning
+        - ip link set vxlan104001 master bridge
+        - ip link set vxlan104002 master bridge
+        - bridge vlan del dev vxlan104001 vid 1
+        - bridge vlan del dev vxlan104002 vid 1
+        - bridge vlan add dev vxlan104001 vid 4001 pvid untagged
+        - bridge vlan add dev vxlan104002 vid 4002 pvid untagged
+        - ip link add link bridge name vlan4001 type vlan id 4001
+        - ip link add link bridge name vlan4002 type vlan id 4002
+        - ip link set vlan4001 master BLUE
+        - ip link set vlan4002 master RED
+        - ip link set bridge up
+        - ip link set vxlan104001 up
+        - ip link set vxlan104002 up
+        - ip link set vlan4001 up
+        - ip link set vlan4002 up
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+      mtu: 1500

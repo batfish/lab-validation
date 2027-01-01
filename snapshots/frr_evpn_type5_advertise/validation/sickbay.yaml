@@ -1,0 +1,68 @@
+# batfish/batfish#10960: Batfish originates no EVPN type-5 routes from an FRR
+# VRF with `advertise ipv4 unicast` and imports none into a VRF with an L3
+# VNI, so every route each leaf imports from the other is on the device only.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    skip:
+      reason: "FRR `advertise ipv4 unicast` originates no type-5 route, and none is imported into the VRF: https://github.com/batfish/batfish/issues/10960"
+    failures:
+      - "Device only: FrrIpRoute(network='198.51.100.0/26', vrf='BLUE'"
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: "FRR `advertise ipv4 unicast` originates no type-5 route, and none is imported into the VRF: https://github.com/batfish/batfish/issues/10960"
+    failures:
+      - "Device only: FrrIpRoute(network='192.0.2.0/26', vrf='BLUE'"
+      - "Device only: FrrIpRoute(network='192.0.2.128/26', vrf='BLUE'"
+      - "Device only: FrrIpRoute(network='203.0.113.0/26', vrf='RED'"
+  - hostname: r1
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "FRR `advertise ipv4 unicast` originates no type-5 route, and none is imported into the VRF: https://github.com/batfish/batfish/issues/10960"
+    failures:
+      - "Device only: FrrBgpRoute(vrf='BLUE', network='198.51.100.0/26'"
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: "FRR `advertise ipv4 unicast` originates no type-5 route, and none is imported into the VRF: https://github.com/batfish/batfish/issues/10960"
+    failures:
+      - "Device only: FrrBgpRoute(vrf='BLUE', network='192.0.2.0/26'"
+      - "Device only: FrrBgpRoute(vrf='BLUE', network='192.0.2.128/26'"
+      - "Device only: FrrBgpRoute(vrf='RED', network='203.0.113.0/26'"
+  # RM-EXPORT permit 30's `set extcommunity rt 65101:999`, which FRR applies
+  # by adding the route target to the type-5 route.
+  - hostname: r1
+    test_name: test_recognized_lines
+    skip:
+      reason: "FRR route-map `set extcommunity rt` is not parsed: https://github.com/batfish/batfish/issues/10964"
+    failures:
+      - "'set extcommunity rt 65101:999'"
+  # The kernel devices of the L3 VNIs. Batfish makes no interface of the
+  # VLAN-aware bridge or of a VXLAN device, gives a VRF device MTU 1500 where
+  # the kernel has 65575, and has each L3-VNI SVI, whose VLAN has only the
+  # VXLAN device as a port, inactive where FRR has it up.
+  - hostname: r1
+    test_name: test_interface_properties
+    skip:
+      reason: "FRR L3 VNI kernel devices: no Batfish interface for the bridge or VXLAN devices, VRF device MTU 1500 (device 65575), and L3-VNI SVI inactive (device up): https://github.com/batfish/batfish/issues/10965"
+    failures:
+      - "bridge: FrrInterface(name='bridge'"
+      - "vxlan104001: FrrInterface(name='vxlan104001'"
+      - "vxlan104002: FrrInterface(name='vxlan104002'"
+      - "blue: {'mtu': 'Batfish: 1500, show_data: 65575'}"
+      - "red: {'mtu': 'Batfish: 1500, show_data: 65575'}"
+      - "vlan4001: {'active': 'Batfish: False, show_data: True'}"
+      - "vlan4002: {'active': 'Batfish: False, show_data: True'}"
+  - hostname: r2
+    test_name: test_interface_properties
+    skip:
+      reason: "FRR L3 VNI kernel devices: no Batfish interface for the bridge or VXLAN devices, VRF device MTU 1500 (device 65575), and L3-VNI SVI inactive (device up): https://github.com/batfish/batfish/issues/10965"
+    failures:
+      - "bridge: FrrInterface(name='bridge'"
+      - "vxlan104001: FrrInterface(name='vxlan104001'"
+      - "vxlan104002: FrrInterface(name='vxlan104002'"
+      - "blue: {'mtu': 'Batfish: 1500, show_data: 65575'}"
+      - "red: {'mtu': 'Batfish: 1500, show_data: 65575'}"
+      - "vlan4001: {'active': 'Batfish: False, show_data: True'}"
+      - "vlan4002: {'active': 'Batfish: False, show_data: True'}"
