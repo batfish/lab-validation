@@ -1,17 +1,4 @@
 entries:
-  # Batfish applies only the last of a routing instance's vrf-import
-  # policies (batfish/batfish#10978). On pe2, R has [ IMPORT-22 IMPORT-4 ]
-  # and S [ IMPORT-4 IMPORT-22 ]; the device evaluates them as a chain and
-  # imports both 10.2.1.0/24 (target:65000:22) and 10.4.1.0/24
-  # (target:65000:4) into each. Batfish lacks in each instance the route
-  # that its first policy accepts.
-  - hostname: pe2
-    test_name: test_main_rib_routes
-    failures:
-      - "Device only: JunosMainRibRoute(network='10.2.1.0/24', vrf='R'"
-      - "Device only: JunosMainRibRoute(network='10.4.1.0/24', vrf='S'"
-    skip:
-      reason: https://github.com/batfish/batfish/issues/10978
   # pe2 does not keep 10.9.1.0/24 (target:65000:9) in bgp.evpn.0: no
   # routing instance of pe2 imports it, and Junos drops a VPN route that
   # none imports (unless the BGP group has keep all). Batfish keeps it.
