@@ -71,8 +71,3 @@ extended communities.
   included, of each BGP route on r1 and r2.
 - `validation/parse_warnings.yaml` has `test_recognized_lines` expect
   Batfish to recognize both `set extcommunity` lines.
-
-Both tests fail against Batfish while it does not parse `soo` in
-`set extcommunity` (batfish/batfish#10933): it drops both lines, so its
-10.1.0.1/32 has only community 1:1 and its 10.1.0.2/32 none, on r1 and
-r2. `validation/sickbay.yaml` marks them as expected failures.
