@@ -37,6 +37,7 @@ from lab_validation.parsers.junos.commands.routes import (
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
     parse_show_route_evpn_ethernet_segment_display_json,
+    parse_show_route_evpn_inclusive_multicast_display_json,
 )
 from lab_validation.parsers.junos.commands.spanning_tree import (
     parse_show_spanning_tree_interface_detail_json,
@@ -50,6 +51,7 @@ from lab_validation.parsers.junos.models.interfaces import JunosInterface
 from lab_validation.parsers.junos.models.routes import (
     JunosBgpRoute,
     JunosEvpnEthernetSegmentRoute,
+    JunosEvpnInclusiveMulticastRoute,
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
@@ -217,8 +219,18 @@ class JunosValidator(VendorValidator):
         failures: dict[Any, Any] = self._compare_evpn_ethernet_segment_routes(
             self._parse_evpn_ethernet_segment_routes(), batfish_routes
         )
+        # Type 3 routes are compared apart too, and the Batfish routes that
+        # match one are left out of the comparison of the other types, which
+        # would report them as extra.
+        type3_failures, type3_matched = self._compare_evpn_inclusive_multicast_routes(
+            self._parse_evpn_inclusive_multicast_routes(), batfish_routes
+        )
+        failures.update(type3_failures)
         failures.update(
-            self._compare_evpn_routes(self._parse_evpn_routes(), batfish_routes)
+            self._compare_evpn_routes(
+                self._parse_evpn_routes(),
+                [r for r in batfish_routes if r not in type3_matched],
+            )
         )
         return failures
 
@@ -787,6 +799,52 @@ class JunosValidator(VendorValidator):
         with open(show_route_path) as fp:
             routes_text = fp.read()
         return parse_show_route_evpn_ethernet_segment_display_json(routes_text)
+
+    def _parse_evpn_inclusive_multicast_routes(
+        self,
+    ) -> Sequence[JunosEvpnInclusiveMulticastRoute]:
+        show_route_path = path.join(
+            self.device_path, JunosValidator.SHOW_ROUTE_FILENAME
+        )
+        if not path.isfile(show_route_path):
+            return []
+        with open(show_route_path) as fp:
+            routes_text = fp.read()
+        return parse_show_route_evpn_inclusive_multicast_display_json(routes_text)
+
+    @staticmethod
+    def _compare_evpn_inclusive_multicast_routes(
+        real_routes: Sequence[JunosEvpnInclusiveMulticastRoute],
+        batfish_routes: Sequence[EvpnRibRoute],
+    ) -> tuple[dict[Any, Any], list[EvpnRibRoute]]:
+        """Each EVPN type 3 route on the device must be in Batfish.
+
+        Batfish's evpnRib answer gives a type 3 route's originating router
+        as its network (a /32) and has no Ethernet tag column, so a Batfish
+        route matches a device route when it has the device route's route
+        distinguisher and originator IP; two device routes that differ only
+        in their Ethernet tag (one per VNI) match the same Batfish route.
+
+        Returns the failures, keyed by ("type3", RD, network), and the Batfish routes
+        that matched a device route.
+        """
+        real_keys: dict[tuple[str, str], JunosEvpnInclusiveMulticastRoute] = {}
+        for real in real_routes:
+            real_keys.setdefault(
+                (real.route_distinguisher, f"{real.originator_ip}/32"), real
+            )
+        bf_keys = {(r.route_distinguisher, r.network) for r in batfish_routes}
+        failures: dict[Any, Any] = {}
+        for key, real in real_keys.items():
+            if key not in bf_keys:
+                failures[("type3", *key)] = (
+                    f"Batfish is missing EVPN type 3 route {real.destination} "
+                    f"(originated by {real.originator_ip}): {real}"
+                )
+        matched = [
+            r for r in batfish_routes if (r.route_distinguisher, r.network) in real_keys
+        ]
+        return failures, matched
 
     @staticmethod
     def _compare_evpn_ethernet_segment_routes(

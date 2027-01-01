@@ -59,6 +59,24 @@ class JunosEvpnEthernetSegmentRoute:
 
 
 @attr.s(frozen=True, auto_attribs=True, kw_only=True)
+class JunosEvpnInclusiveMulticastRoute:
+    """EVPN inclusive multicast Ethernet tag route (type 3).
+
+    Junos originates one for each EVPN instance (or, with EVPN-VXLAN, each
+    VNI) that a PE takes part in, whatever its encapsulation. The
+    destination is kept as Junos prints it, without the prefix length, e.g.
+    ``3:10.255.0.2:100::100::10.255.0.2`` (RD ``10.255.0.2:100``, Ethernet
+    tag 100, originating router 10.255.0.2).
+    """
+
+    route_distinguisher: str
+    ethernet_tag: int
+    originator_ip: str
+    destination: str
+    protocol: str
+
+
+@attr.s(frozen=True, auto_attribs=True, kw_only=True)
 class JunosBgpRoute:
     vrf: str
     network: str = attr.ib(converter=normalized_network)

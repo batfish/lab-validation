@@ -16,6 +16,7 @@ from lab_validation.parsers.junos.models.interfaces import (
 from lab_validation.parsers.junos.models.routes import (
     JunosBgpRoute,
     JunosEvpnEthernetSegmentRoute,
+    JunosEvpnInclusiveMulticastRoute,
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
@@ -2928,3 +2929,91 @@ def test_parse_configured_tunnel_units_invalid_utf8(tmp_path: Path) -> None:
     )
 
     assert JunosValidator(device_path)._parse_configured_tunnel_units() == {"irb.10"}
+
+
+def _type3(rd: str, tag: int, originator: str) -> JunosEvpnInclusiveMulticastRoute:
+    return JunosEvpnInclusiveMulticastRoute(
+        route_distinguisher=rd,
+        ethernet_tag=tag,
+        originator_ip=originator,
+        destination=f"3:{rd}::{tag}::{originator}",
+        protocol="BGP",
+    )
+
+
+def test_compare_evpn_inclusive_multicast_routes() -> None:
+    """A device type 3 route matches a Batfish route with its RD and, as the
+    network, its originator's /32; one that Batfish lacks is a failure."""
+    real = [
+        _type3("10.255.0.1:100", 100, "10.255.0.1"),
+        _type3("10.255.0.2:100", 100, "10.255.0.2"),
+    ]
+    bf_match = _make_bf_evpn_route(
+        network="10.255.0.2/32", route_distinguisher="10.255.0.2:100"
+    )
+    bf_other = _make_bf_evpn_route()
+    failures, matched = JunosValidator._compare_evpn_inclusive_multicast_routes(
+        real, [bf_match, bf_other]
+    )
+    assert list(failures) == [("type3", "10.255.0.1:100", "10.255.0.1/32")]
+    assert "type 3 route 3:10.255.0.1:100::100::10.255.0.1" in next(
+        iter(failures.values())
+    )
+    assert matched == [bf_match]
+    assert JunosValidator._compare_evpn_inclusive_multicast_routes([], []) == (
+        {},
+        [],
+    )
+
+
+def test_compare_evpn_inclusive_multicast_routes_per_vni() -> None:
+    """Type 3 routes that differ only in their Ethernet tag match one
+    Batfish route, which has no Ethernet tag."""
+    real = [
+        _type3("172.16.0.1:1", 10100, "172.16.0.1"),
+        _type3("172.16.0.1:1", 10200, "172.16.0.1"),
+    ]
+    bf = [
+        _make_bf_evpn_route(network="172.16.0.1/32", route_distinguisher="172.16.0.1:1")
+    ]
+    assert JunosValidator._compare_evpn_inclusive_multicast_routes(real, bf) == (
+        {},
+        bf,
+    )
+
+
+def test_validate_evpn_rib_routes_type3(tmp_path: Path) -> None:
+    """A Batfish type 3 route that matches the device is not reported as an
+    extra route by the type 5 comparison, and a missing one is reported."""
+    routes = [
+        {
+            "rt-destination": [{"data": dest}],
+            "rt-entry": [
+                {
+                    "active-tag": [{"data": "*"}],
+                    "protocol-name": [{"data": protocol}],
+                    "preference": [{"data": "170"}],
+                }
+            ],
+        }
+        for dest, protocol in [
+            ("3:10.255.0.1:100::100::10.255.0.1", "EVPN"),
+            ("3:10.255.0.2:100::100::10.255.0.2", "BGP"),
+        ]
+    ]
+    output = {
+        "route-information": [
+            {"route-table": [{"table-name": [{"data": "bgp.evpn.0"}], "rt": routes}]}
+        ]
+    }
+    (tmp_path / JunosValidator.SHOW_ROUTE_FILENAME).write_text(json.dumps(output))
+    validator = JunosValidator(tmp_path)
+    bf = [
+        _make_bf_evpn_route(
+            network="10.255.0.1/32", route_distinguisher="10.255.0.1:100"
+        )
+    ]
+    assert list(validator.validate_evpn_rib_routes(bf)) == [
+        ("type3", "10.255.0.2:100", "10.255.0.2/32")
+    ]
+    assert len(validator.validate_evpn_rib_routes([])) == 2

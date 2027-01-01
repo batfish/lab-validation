@@ -4,6 +4,7 @@ from typing import Any
 
 from ..models.routes import (
     JunosEvpnEthernetSegmentRoute,
+    JunosEvpnInclusiveMulticastRoute,
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
@@ -175,6 +176,64 @@ def parse_show_route_evpn_ethernet_segment_display_json(
                         )
                     )
     return routes
+
+
+def parse_show_route_evpn_inclusive_multicast_display_json(
+    text: str,
+) -> Sequence[JunosEvpnInclusiveMulticastRoute]:
+    """Parse the active EVPN type 3 (inclusive multicast) routes of bgp.evpn.0.
+
+    A PE originates one for each EVPN instance, or EVPN-VXLAN VNI, it takes
+    part in, and receives those of the other PEs.
+    """
+    json_obj = json.loads(remove_unused_lines(text))
+    assert ROUTE_INFORMATION in json_obj
+    routes: list[JunosEvpnInclusiveMulticastRoute] = []
+    for rib in json_obj[ROUTE_INFORMATION]:
+        for table in rib.get(ROUTE_TABLE, []):
+            _vrf, rib_name = _parse_table_header(table[TABLE_NAME][0][DATA])
+            if rib_name != "bgp.evpn.0":
+                continue
+            for route in table.get(RT, []):
+                dest = route[RT_DESTINATION][0][DATA]
+                parsed = _parse_evpn_type3_destination(dest)
+                if parsed is None:
+                    continue
+                rd, ethernet_tag, originator_ip = parsed
+                for entry in route[RT_ENTRY]:
+                    if not convert_active(entry[ACTIVE_TAG][0].get(DATA, None)):
+                        continue
+                    routes.append(
+                        JunosEvpnInclusiveMulticastRoute(
+                            route_distinguisher=rd,
+                            ethernet_tag=ethernet_tag,
+                            originator_ip=originator_ip,
+                            destination=dest.split("/")[0],
+                            protocol=entry[PROTOCOL_NAME][0][DATA],
+                        )
+                    )
+    return routes
+
+
+def _parse_evpn_type3_destination(dest: str) -> tuple[str, int, str] | None:
+    """Parse an EVPN type 3 destination into (RD, Ethernet tag, originator IP).
+
+    Format: 3:<RD>::<ethernet-tag>::<originator-ip>/248
+    Example: 3:10.255.0.2:100::100::10.255.0.2/248
+    Returns: ("10.255.0.2:100", 100, "10.255.0.2")
+    An IPv6 originator, whose address itself has "::", is not handled.
+    """
+    if not dest.startswith("3:"):
+        return None
+    parts = dest.split("/")[0].split("::")
+    if len(parts) != 3:
+        return None
+    rd = parts[0][2:]
+    try:
+        ethernet_tag = int(parts[1])
+    except ValueError:
+        return None
+    return rd, ethernet_tag, parts[2]
 
 
 def _parse_evpn_ethernet_segment_destination(

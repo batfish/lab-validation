@@ -16,11 +16,12 @@ entries:
   # leaks between TENANT-A and TENANT-B are not originated
   # (lab-validation#117). Batfish has no type 1 routes for the ESIs Junos
   # derives (no ESI modeling, batfish#6303). The AS path of 192.168.99.0/24
-  # differs (lab-validation#657).
+  # differs (lab-validation#657). Batfish originates no type 3 route for
+  # the VXLAN VNIs (batfish#10961).
   - hostname: "node1-1|node1-2|node2-1|node2-2|router1"
     test_name: test_evpn_rib_routes
     skip:
-      reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/lab-validation/issues/657
+      reason: https://github.com/batfish/lab-validation/issues/656; https://github.com/batfish/lab-validation/issues/117; https://github.com/batfish/batfish/issues/6303; https://github.com/batfish/lab-validation/issues/657; https://github.com/batfish/batfish/issues/10961
   - hostname: node1-1|node1-2|router1
     test_name: test_recognized_lines
     failures:

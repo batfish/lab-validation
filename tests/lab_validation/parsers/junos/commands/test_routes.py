@@ -3,14 +3,17 @@ import json
 from lab_validation.parsers.junos.commands.routes import (
     _parse_as_path_with_origin,
     _parse_evpn_ethernet_segment_destination,
+    _parse_evpn_type3_destination,
     _parse_evpn_type5_destination,
     convert_active,
     parse_show_route_display_json,
     parse_show_route_evpn_display_json,
     parse_show_route_evpn_ethernet_segment_display_json,
+    parse_show_route_evpn_inclusive_multicast_display_json,
 )
 from lab_validation.parsers.junos.models.routes import (
     JunosEvpnEthernetSegmentRoute,
+    JunosEvpnInclusiveMulticastRoute,
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
@@ -1499,4 +1502,80 @@ def test_parse_show_route_evpn_ethernet_segment_display_json() -> None:
             destination="4:10.255.0.1:0::112233445566778899:10.255.0.1",
             protocol="BGP",
         )
+    ]
+
+
+def test_parse_evpn_type3_destination() -> None:
+    assert _parse_evpn_type3_destination("3:10.255.0.2:100::100::10.255.0.2/248") == (
+        "10.255.0.2:100",
+        100,
+        "10.255.0.2",
+    )
+    # As `show route | display json` prints it, without the length.
+    assert _parse_evpn_type3_destination("3:172.16.0.1:1::10100::172.16.0.1") == (
+        "172.16.0.1:1",
+        10100,
+        "172.16.0.1",
+    )
+    assert (
+        _parse_evpn_type3_destination("1:10.255.0.2:100::112233445566778899::0/192")
+        is None
+    )
+    assert (
+        _parse_evpn_type3_destination("5:172.16.0.100:10000::0::192.168.99.0::24")
+        is None
+    )
+
+
+def test_parse_show_route_evpn_inclusive_multicast_display_json() -> None:
+    def rt(dest: str, protocol: str, active: str | None) -> dict:
+        entry: dict = {
+            "active-tag": [{"data": active}] if active else [{}],
+            "protocol-name": [{"data": protocol}],
+            "preference": [{"data": "170"}],
+        }
+        return {"rt-destination": [{"data": dest}], "rt-entry": [entry]}
+
+    text = json.dumps(
+        {
+            "route-information": [
+                {
+                    "route-table": [
+                        {
+                            "table-name": [{"data": "bgp.evpn.0"}],
+                            "rt": [
+                                rt("3:10.255.0.1:100::100::10.255.0.1", "EVPN", "*"),
+                                rt("3:10.255.0.2:100::100::10.255.0.2", "BGP", "*"),
+                                rt("3:10.255.0.3:100::100::10.255.0.3", "BGP", None),
+                                rt(
+                                    "4:10.255.0.1:0::112233445566778899:10.255.0.1",
+                                    "EVPN",
+                                    "*",
+                                ),
+                            ],
+                        },
+                        {
+                            "table-name": [{"data": "EVPN100.evpn.0"}],
+                            "rt": [rt("3:10.255.0.2:100::100::10.255.0.2", "BGP", "*")],
+                        },
+                    ]
+                }
+            ]
+        }
+    )
+    assert parse_show_route_evpn_inclusive_multicast_display_json(text) == [
+        JunosEvpnInclusiveMulticastRoute(
+            route_distinguisher="10.255.0.1:100",
+            ethernet_tag=100,
+            originator_ip="10.255.0.1",
+            destination="3:10.255.0.1:100::100::10.255.0.1",
+            protocol="EVPN",
+        ),
+        JunosEvpnInclusiveMulticastRoute(
+            route_distinguisher="10.255.0.2:100",
+            ethernet_tag=100,
+            originator_ip="10.255.0.2",
+            destination="3:10.255.0.2:100::100::10.255.0.2",
+            protocol="BGP",
+        ),
     ]
