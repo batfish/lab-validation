@@ -578,6 +578,17 @@ ssh lab \
 The layer-1 topology it writes includes the edges of a LAN that runs through a
 `linux` node's bridge, set up by `ip link` lines in the node's `exec`.
 
+An FRR node's config is its running config wrapped in the Cumulus
+concatenated format, whose interfaces section declares the interfaces the
+running config names. The running config does not print the kernel's VRFs,
+bridges, VXLAN and VLAN devices, or which VRF an interface is in. A lab that
+creates them in `exec` collects `ip -d -j link show` and
+`bridge -j vlan show` under `collect:`, and the interfaces section then
+declares them as Cumulus Linux would (`vrf-table auto`, `vrf`, `vxlan-id`,
+`vxlan-local-tunnelip`, `bridge-access`, `vlan-id`, `vlan-raw-device`,
+`bridge-ports`, `bridge-vids`, `bridge-vlan-aware`). Batfish finds an FRR
+VRF's L3 VNI only there.
+
 ### Step 7: Download Snapshot
 
 ```bash

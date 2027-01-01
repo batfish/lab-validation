@@ -13,6 +13,12 @@ import yaml
 from lab_builder.config import command_to_filename
 from lab_builder.models import NodeInfo
 
+# The kernel links and bridge VLANs of an FRR node, which a lab that needs
+# them (VRFs, VXLAN devices) names under `collect:` in its checks.yaml, and
+# frr_concatenated_config writes into the snapshot's interfaces section.
+FRR_LINKS_COMMAND = "ip -d -j link show"
+FRR_BRIDGE_VLANS_COMMAND = "bridge -j vlan show"
+
 
 def build_snapshot(
     name: str,
@@ -91,7 +97,9 @@ def build_snapshot(
             if node.profile.name == "frr":
                 # Batfish reads FRR only in the Cumulus concatenated format.
                 (config_dest_dir / f"{node.name}.cfg").write_text(
-                    frr_concatenated_config(node.name, startup.read_text())
+                    frr_concatenated_config(
+                        node.name, startup.read_text(), **_frr_kernel(src_node_dir)
+                    )
                 )
             else:
                 shutil.copy2(startup, config_dest_dir / startup.name)
@@ -108,9 +116,9 @@ def build_snapshot(
                 if node.profile.name == "frr":
                     running = config_src.read_bytes().decode("utf-8", "surrogateescape")
                     (config_dest_dir / f"{node.name}.cfg").write_bytes(
-                        frr_concatenated_config(node.name, running).encode(
-                            "utf-8", "surrogateescape"
-                        )
+                        frr_concatenated_config(
+                            node.name, running, **_frr_kernel(src_node_dir)
+                        ).encode("utf-8", "surrogateescape")
                     )
                 elif node.profile.name == "sros":
                     # An SR OS config names no host unless it sets `system name`,
@@ -164,7 +172,91 @@ def _startup_configs(topology_file: Path) -> dict[str, Path]:
     return result
 
 
-def frr_concatenated_config(hostname: str, running_config: str) -> str:
+def _frr_kernel(node_dir: Path) -> dict[str, str | None]:
+    """The collected kernel link and bridge VLAN JSON of an FRR node, if any."""
+    result: dict[str, str | None] = {}
+    for key, command in (
+        ("links_json", FRR_LINKS_COMMAND),
+        ("bridge_vlans_json", FRR_BRIDGE_VLANS_COMMAND),
+    ):
+        collected = node_dir / command_to_filename(command)
+        result[key] = collected.read_text() if collected.is_file() else None
+    return result
+
+
+def _frr_kernel_stanzas(
+    links_json: str, bridge_vlans_json: str | None
+) -> dict[str, list[str]]:
+    """Interfaces-section lines for each kernel link, from `ip -d -j link show`.
+
+    The running config of FRR does not print what the kernel holds: its VRFs,
+    its bridges, its VXLAN and VLAN devices, and the VRF each interface is in.
+    Batfish reads them, as on Cumulus Linux, from /etc/network/interfaces: a
+    VRF is `vrf-table auto`, an interface in a VRF has `vrf <name>`, a VXLAN
+    device has `vxlan-id` and `vxlan-local-tunnelip`, and its access VLAN,
+    the one PVID of the port in `bridge -j vlan show`, is `bridge-access`. A
+    VLAN device has `vlan-id` and `vlan-raw-device`; a VLAN-aware bridge has
+    `bridge-vlan-aware yes`, its ports and the VLANs it is a member of
+    (`bridge-vids`, all but its own PVID).
+    """
+    links = json.loads(links_json)
+    vlans: dict[str, list[dict]] = {}
+    if bridge_vlans_json and bridge_vlans_json.strip():
+        vlans = {e["ifname"]: e.get("vlans", []) for e in json.loads(bridge_vlans_json)}
+    kinds = {
+        link["ifname"]: (link.get("linkinfo") or {}).get("info_kind") for link in links
+    }
+    stanzas: dict[str, list[str]] = {}
+    for link in links:
+        name = link["ifname"]
+        if name in ("lo", "eth0"):
+            continue
+        info = link.get("linkinfo") or {}
+        data = info.get("info_data") or {}
+        kind = info.get("info_kind")
+        lines: list[str] = []
+        if kind == "vrf":
+            lines.append("vrf-table auto")
+        elif kind == "bridge":
+            ports = [m["ifname"] for m in links if m.get("master") == name]
+            if ports:
+                lines.append("bridge-ports " + " ".join(ports))
+            vids = [
+                str(v["vlan"])
+                for v in vlans.get(name, [])
+                if "PVID" not in v.get("flags", [])
+            ]
+            if vids:
+                lines.append("bridge-vids " + " ".join(vids))
+            if data.get("vlan_filtering") == 1:
+                lines.append("bridge-vlan-aware yes")
+        elif kind == "vxlan":
+            lines.append(f"vxlan-id {data['id']}")
+            if data.get("local"):
+                lines.append(f"vxlan-local-tunnelip {data['local']}")
+        elif kind == "vlan":
+            lines.append(f"vlan-id {data['id']}")
+            if link.get("link"):
+                lines.append(f"vlan-raw-device {link['link']}")
+        master = link.get("master")
+        if master and kinds.get(master) == "vrf":
+            lines.append(f"vrf {master}")
+        if master and kinds.get(master) == "bridge":
+            pvids = [
+                v["vlan"] for v in vlans.get(name, []) if "PVID" in v.get("flags", [])
+            ]
+            if len(pvids) == 1:
+                lines.append(f"bridge-access {pvids[0]}")
+        stanzas[name] = lines
+    return stanzas
+
+
+def frr_concatenated_config(
+    hostname: str,
+    running_config: str,
+    links_json: str | None = None,
+    bridge_vlans_json: str | None = None,
+) -> str:
     """Wrap an FRR running config in Batfish's Cumulus concatenated format.
 
     Batfish has no format for a bare frr.conf. The concatenated format is the
@@ -173,6 +265,11 @@ def frr_concatenated_config(hostname: str, running_config: str) -> str:
     running config names, except the eth0 management port; the ports section
     is empty. vtysh's "Building configuration..." preamble is dropped, since
     Batfish starts the FRR section at the "frr version" line.
+
+    When the node's `ip -d -j link show` (and `bridge -j vlan show`) were
+    collected, the interfaces section also declares every kernel link and
+    what _frr_kernel_stanzas reads from them, such as the VRFs and the
+    VXLAN devices that give a VRF its L3 VNI.
     """
     start = running_config.find("frr version")
     frr_conf = running_config[start:] if start >= 0 else running_config
@@ -181,6 +278,7 @@ def frr_concatenated_config(hostname: str, running_config: str) -> str:
         for name in dict.fromkeys(re.findall(r"(?m)^interface (\S+)", frr_conf))
         if name not in ("lo", "eth0")
     ]
+    kernel = _frr_kernel_stanzas(links_json, bridge_vlans_json) if links_json else {}
     lines = [
         hostname,
         "# This file describes the network interfaces",
@@ -188,8 +286,10 @@ def frr_concatenated_config(hostname: str, running_config: str) -> str:
         "iface lo inet loopback",
         "",
     ]
-    for name in interfaces:
-        lines += [f"auto {name}", f"iface {name}", ""]
+    for name in dict.fromkeys(interfaces + list(kernel)):
+        lines += [f"auto {name}", f"iface {name}"]
+        lines += [f"    {line}" for line in kernel.get(name, [])]
+        lines.append("")
     lines += ["# ports.conf --", frr_conf.rstrip("\n")]
     return "\n".join(lines) + "\n"
 
