@@ -1,0 +1,30 @@
+# EVPN type 5 routes imported by a chain of vrf-import policies
+# (batfish/batfish#10978)
+#
+# Topology:
+#   pe1 ge-0/0/0 (eth1) 10.0.12.0/31 --- 10.0.12.1/31 ge-0/0/0 (eth1) pe2
+#     lo0 10.255.0.1/32 (VTEP)                 lo0 10.255.0.2/32 (VTEP)
+#
+# iBGP (AS 65000) between the loopbacks, family evpn signaling only; the
+# loopbacks are reached by static routes. pe1's routing instances originate
+# type 5 routes with one route target each; pe2's instances R and S import
+# them through two vrf-import policies, in the two orders.
+#
+# Interface mapping: containerlab ethN+1 = Junos ge-0/0/N
+
+name: evpn-type5-vrf-import-chain
+
+topology:
+  nodes:
+    pe1:
+      kind: juniper_vjunosswitch
+      image: vrnetlab/juniper_vjunos-switch:25.4R1.12
+      startup-config: configs/pe1.cfg
+    pe2:
+      kind: juniper_vjunosswitch
+      image: vrnetlab/juniper_vjunos-switch:25.4R1.12
+      startup-config: configs/pe2.cfg
+
+  links:
+    # pe1 ge-0/0/0 (eth1) <-> pe2 ge-0/0/0 (eth1)
+    - endpoints: ["pe1:eth1", "pe2:eth1"]

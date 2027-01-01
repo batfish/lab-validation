@@ -1,0 +1,50 @@
+set version 25.4R1.12
+set system host-name pe1
+set system root-authentication encrypted-password "$6$O7Yudy6e$qS3MUDWengjLS7xiYPeRXJihhE2lS7WqDC36T00VyFdXqykXEKNzXGL2j.rZKBqmFDYodJudR.vVYBzqsBUzC/"
+set system login user admin uid 2000
+set system login user admin class super-user
+set system login user admin authentication encrypted-password "$6$.0GCwKRN$egpLn7iWnalhMXyzLa.xAZd2RF9HdrnHsvGB/4zVLWZ4IuP5Y5M9m.lA0RRILloI2wGI6DB8xIUxz/5anEJfp0"
+set system services netconf ssh
+set system services ssh root-login allow
+set system management-instance
+set chassis fpc 0 pic 0 number-of-ports 56
+set interfaces ge-0/0/0 description "to pe2"
+set interfaces ge-0/0/0 unit 0 family inet address 10.0.12.0/31
+set interfaces fxp0 unit 0 family inet address 10.0.0.15/24
+set interfaces fxp0 unit 0 family inet6 address 2001:db8::2/64
+set interfaces lo0 unit 0 family inet address 10.255.0.1/32
+set routing-instances T22 instance-type vrf
+set routing-instances T22 routing-options static route 10.2.1.0/24 discard
+set routing-instances T22 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances T22 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances T22 protocols evpn ip-prefix-routes vni 5022
+set routing-instances T22 route-distinguisher 10.255.0.1:22
+set routing-instances T22 vrf-target target:65000:22
+set routing-instances T4 instance-type vrf
+set routing-instances T4 routing-options static route 10.4.1.0/24 discard
+set routing-instances T4 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances T4 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances T4 protocols evpn ip-prefix-routes vni 5004
+set routing-instances T4 route-distinguisher 10.255.0.1:4
+set routing-instances T4 vrf-target target:65000:4
+set routing-instances T9 instance-type vrf
+set routing-instances T9 routing-options static route 10.9.1.0/24 discard
+set routing-instances T9 protocols evpn ip-prefix-routes advertise direct-nexthop
+set routing-instances T9 protocols evpn ip-prefix-routes encapsulation vxlan
+set routing-instances T9 protocols evpn ip-prefix-routes vni 5009
+set routing-instances T9 route-distinguisher 10.255.0.1:9
+set routing-instances T9 vrf-target target:65000:9
+set routing-instances mgmt_junos routing-options rib mgmt_junos.inet6.0 static route ::/0 next-hop 2001:db8::1
+set routing-instances mgmt_junos routing-options static route 0.0.0.0/0 next-hop 10.0.0.2
+set routing-options router-id 10.255.0.1
+set routing-options autonomous-system 65000
+set routing-options static route 10.255.0.2/32 next-hop 10.0.12.1
+set protocols bgp group overlay type internal
+set protocols bgp group overlay local-address 10.255.0.1
+set protocols bgp group overlay family evpn signaling
+set protocols bgp group overlay neighbor 10.255.0.2
+set protocols evpn encapsulation vxlan
+set protocols evpn extended-vni-list all
+set switch-options vtep-source-interface lo0.0
+set switch-options route-distinguisher 10.255.0.1:100
+set switch-options vrf-target target:65000:100
