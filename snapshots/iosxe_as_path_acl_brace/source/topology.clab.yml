@@ -1,0 +1,41 @@
+# Four-router Cisco IOS-XE (CSR1000v) lab for a literal `{` in an AS-path
+# access-list regex (batfish/batfish#10617).
+#
+# Topology:
+#                 n3  AS 65004
+#                 [Gi4] 10.0.3.3/24
+#                   |
+#                 [Gi4] 10.0.3.1/24
+#   n2 ---[Gi3]---[Gi3]--- n1 ---[Gi2]---[Gi2]--- dut
+#   10.0.2.2/24   10.0.2.1/24   10.0.1.1/24   10.0.1.2/24
+#   AS 65003         AS 64512                 AS 65000
+#
+# n1 aggregates n2's and n3's /25s into 198.51.100.0/24 with `as-set`, so dut
+# receives one route whose AS path has an AS_SET ({65003,65004}) and one
+# (192.0.2.0/24) whose AS path has none.
+
+name: iosxe-as-path-acl-brace
+
+topology:
+  nodes:
+    dut:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/dut.cfg
+    n1:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/n1.cfg
+    n2:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/n2.cfg
+    n3:
+      kind: cisco_csr1000v
+      image: vrnetlab/cisco_csr1000v:17.03.08
+      startup-config: configs/n3.cfg
+
+  links:
+    - endpoints: ["n1:eth1", "dut:eth1"]
+    - endpoints: ["n1:eth2", "n2:eth2"]
+    - endpoints: ["n1:eth3", "n3:eth3"]

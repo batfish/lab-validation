@@ -1,0 +1,72 @@
+# Preconditions for iosxe_as_path_acl_brace.
+#
+# dut's route-map FROM-N1 gives local-preference 200 to a route that AS-path
+# list 1 permits and 150 to one it denies (list 1 is `deny {`, then
+# `permit .*`). The aggregate 198.51.100.0/24 arrives with AS path
+# 64512 {65003,65004}; 192.0.2.0/24 with 64512.
+
+checks:
+  - type: bgp_peer_established
+    node: n1
+    neighbor: 10.0.2.2
+    description: n1 eBGP to n2
+  - type: bgp_peer_established
+    node: n2
+    neighbor: 10.0.2.1
+    description: n2 eBGP to n1
+  - type: bgp_peer_established
+    node: n1
+    neighbor: 10.0.3.3
+    description: n1 eBGP to n3
+  - type: bgp_peer_established
+    node: n3
+    neighbor: 10.0.3.1
+    description: n3 eBGP to n1
+  - type: bgp_peer_established
+    node: n1
+    neighbor: 10.0.1.2
+    description: n1 eBGP to dut
+  - type: bgp_peer_established
+    node: dut
+    neighbor: 10.0.1.1
+    description: dut eBGP to n1
+  - type: route_exists
+    node: n1
+    table: default
+    prefix: 198.51.100.0/25
+    description: n1 learned n2's /25
+  - type: route_exists
+    node: n1
+    table: default
+    prefix: 198.51.100.128/25
+    description: n1 learned n3's /25
+  - type: command_output
+    node: n1
+    command: show ip bgp 198.51.100.0/24
+    description: n1's aggregate has an AS_SET of both contributors' ASes
+    matches:
+      - '^ +\{65003,65004\}, \(aggregated by 64512 10\.0\.1\.1\)$'
+  - type: command_output
+    node: dut
+    command: show ip bgp 198.51.100.0/24
+    description: dut's AS-path list 1 denies the aggregate (`{` matches the brace), so FROM-N1 gives it local-preference 150
+    matches:
+      - '^ +64512 \{65003,65004\}, \(aggregated by 64512 10\.0\.1\.1\)\n +10\.0\.1\.1 from 10\.0\.1\.1 \(10\.0\.1\.1\)\n +Origin IGP, metric 0, localpref 150, valid, external, best'
+  - type: command_output
+    node: dut
+    command: show ip bgp 192.0.2.0/24
+    description: dut's AS-path list 1 permits 192.0.2.0/24 (AS path 64512), so FROM-N1 gives it local-preference 200
+    matches:
+      - '^ +64512\n +10\.0\.1\.1 from 10\.0\.1\.1 \(10\.0\.1\.1\)\n +Origin IGP, metric 0, localpref 200, valid, external, best'
+
+collect:
+  - node: dut
+    command: show ip as-path-access-list
+  - node: dut
+    command: show ip bgp 198.51.100.0/24
+  - node: dut
+    command: show ip bgp 192.0.2.0/24
+  - node: dut
+    command: show ip bgp regexp {
+  - node: n1
+    command: show ip bgp 198.51.100.0/24
