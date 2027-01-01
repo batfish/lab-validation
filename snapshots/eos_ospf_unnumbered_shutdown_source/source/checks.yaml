@@ -1,0 +1,103 @@
+# Checks for the cEOS lab on `ip address unnumbered` with a shut-down
+# source interface (batfish/batfish#10976). See README.md.
+#
+# The OSPF adjacency spine Ethernet1 - leaf1 Ethernet1 stays down by design:
+# spine's Ethernet1 borrows the address of Loopback0, which is shut down, so
+# EOS gives Ethernet1 no IPv4 address. The adjacency spine Ethernet2 - leaf2
+# Ethernet1, whose source interface Loopback1 is up, must be FULL.
+
+checks:
+  # All four link ends are up: the missing adjacency is not a down link.
+  - type: interface_up
+    node: spine
+    interface: Ethernet1
+    description: "spine Ethernet1 (unnumbered from shut Loopback0) is up"
+  - type: interface_up
+    node: spine
+    interface: Ethernet2
+    description: "spine Ethernet2 (unnumbered from Loopback1) is up"
+  - type: interface_up
+    node: leaf1
+    interface: Ethernet1
+    description: "leaf1 Ethernet1 is up"
+  - type: interface_up
+    node: leaf2
+    interface: Ethernet1
+    description: "leaf2 Ethernet1 is up"
+
+  # spine: Ethernet1 has no address, Ethernet2 has Loopback1's.
+  - type: command_output
+    node: spine
+    command: show ip interface Ethernet1
+    matches:
+      - "^Ethernet1 is up, line protocol is up"
+      - "No Internet protocol address assigned"
+  - type: command_output
+    node: spine
+    command: show ip interface brief
+    matches:
+      - "^Ethernet1 +unassigned +up +up "
+      - '^Ethernet2 +10\.0\.0\.2/32 +up +up '
+      - '^Loopback0 +10\.0\.0\.1/32 +admin down +down '
+
+  # OSPF: spine has leaf2 FULL on Ethernet2 and no neighbor on Ethernet1.
+  - type: command_output
+    node: spine
+    command: show ip ospf neighbor
+    matches:
+      - '^10\.0\.2\.1 +1 +default +\d+ +FULL +\S+ +10\.0\.2\.1 +Ethernet2'
+    excludes:
+      - "Ethernet1"
+      - '10\.0\.1\.1'
+  - type: command_output
+    node: leaf2
+    command: show ip ospf neighbor
+    matches:
+      - '^10\.0\.0\.2 +1 +default +\d+ +FULL +\S+ +10\.0\.0\.2 +Ethernet1'
+
+  # Routes over the adjacency that is up.
+  - type: route_exists
+    node: spine
+    table: default
+    prefix: 10.0.2.1/32
+    description: "spine has leaf2's loopback from OSPF"
+  - type: route_exists
+    node: leaf2
+    table: default
+    prefix: 10.0.0.2/32
+    description: "leaf2 has spine's Loopback1 from OSPF"
+
+  # leaf1 learns nothing: it has no OSPF neighbor.
+  - type: route_absent
+    node: leaf1
+    table: default
+    prefix: 10.0.0.2/32
+  - type: route_absent
+    node: leaf1
+    table: default
+    prefix: 10.0.2.1/32
+  - type: route_absent
+    node: leaf2
+    table: default
+    prefix: 10.0.1.1/32
+  - type: route_absent
+    node: spine
+    table: default
+    prefix: 10.0.1.1/32
+  # Loopback0 is shut down: not even spine has its prefix.
+  - type: route_absent
+    node: spine
+    table: default
+    prefix: 10.0.0.1/32
+
+collect:
+  - node: spine
+    command: show ip interface brief
+  - node: spine
+    command: show ip interface Ethernet1
+  - node: spine
+    command: show ip interface Ethernet2
+  - node: spine
+    command: show ip ospf interface
+  - node: leaf1
+    command: show ip ospf interface
