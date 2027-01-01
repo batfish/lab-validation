@@ -43,6 +43,13 @@ class Lab:
         self.outcomes: dict[str, list[bool | Exception]] = {}
         self.calls: list[str] = []
         self.unhealthy: set[str] = set()
+        # The nodes that were looked at for a console diagnosis.
+        self.diagnosed: list[list[str]] = []
+        monkeypatch.setattr(
+            cli,
+            "diagnose_over_console",
+            lambda nodes: self.diagnosed.append([n.name for n in nodes]),
+        )
         nodes = [
             NodeInfo(
                 name=name,
@@ -201,3 +208,14 @@ def test_missing_checks_file_is_a_failure_only_when_waiting(
     with pytest.raises(SystemExit) as exc:
         cli.cmd_validate(args)
     assert exc.value.code == 1
+
+
+@pytest.mark.parametrize(
+    "timeout,passes,diagnosed",
+    [(60, False, [["n1"]]), (60, True, []), (None, False, [])],
+)
+def test_diagnoses_the_nodes_of_checks_that_failed_after_waiting(
+    lab: Lab, timeout: int | None, passes: bool, diagnosed: list[list[str]]
+) -> None:
+    assert lab.validate(timeout, a=[passes]) == int(not passes)
+    assert lab.diagnosed == diagnosed

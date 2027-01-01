@@ -6,11 +6,14 @@ import codecs
 import logging
 import re
 import time
-from collections.abc import Buffer
+from collections.abc import Buffer, Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, Protocol
 
 from netmiko import BaseConnection, ConnectHandler
 from netmiko.exceptions import NetmikoAuthenticationException, NetmikoTimeoutException
+from netmiko.juniper import JuniperTelnet
 
 from lab_builder.models import NodeInfo
 
@@ -191,6 +194,53 @@ def send_wrapped_command(
     return stripped
 
 
+def _send_for_output(
+    conn: BaseConnection,
+    command: str,
+    prompt: str,
+    timeout: int,
+    confirm: bool,
+) -> str:
+    """Send a command in an open session and return its output.
+
+    *prompt* matches the prompt that follows the command. A command that asks
+    to confirm is answered only if *confirm* is set. Otherwise
+    ConfirmationRequired is raised with the question still open.
+    """
+    echo = _echo_pattern(command)
+    end = rf"(?:{prompt}|(?i:{QUESTION.pattern}))"
+    output = conn.send_command(
+        command,
+        # A prompt ends the output only after the echo, so that one left
+        # from before the command does not.
+        expect_string=rf"{echo}[^\n]*\n[\s\S]*?{end}",
+        read_timeout=timeout,
+        cmd_verify=False,
+        strip_command=False,
+        strip_prompt=False,
+    )
+    assert isinstance(output, str)
+    # The expect_string matched, so the echo is there.
+    echo_line = re.search(rf"{echo}[^\n]*\n?", output)
+    assert echo_line is not None
+    output = output[echo_line.end() :]
+    while question := QUESTION.search(output):
+        if not confirm:
+            raise ConfirmationRequired(command, output.replace("\x08", ""))
+        answered = conn.send_command(
+            _confirmation(question.group()),
+            expect_string=rf"\n[\s\S]*?{end}",
+            read_timeout=timeout,
+            cmd_verify=False,
+            strip_command=False,
+            strip_prompt=False,
+        )
+        assert isinstance(answered, str)
+        output += answered
+    stripped: str = conn.strip_prompt(output)
+    return stripped.replace("\x08", "")
+
+
 def run_command(
     node: NodeInfo,
     command: str,
@@ -215,7 +265,6 @@ def run_command(
     """
     if vdom is not None and node.profile.name != "fortios":
         raise VdomError(f"vdom is for FortiOS, not {node.profile.name}")
-    echo = _echo_pattern(command)
     conn = connect(node)
     hung_up = False
     in_context = False
@@ -228,38 +277,14 @@ def run_command(
             in_context = True
             _send_fortios_context(conn, "config global", "global")
         prompt = re.escape(conn.find_prompt())
-        end = rf"(?:{prompt}|(?i:{QUESTION.pattern}))"
-        output: str = conn.send_command(
-            command,
-            # A prompt ends the output only after the echo, so that one left
-            # from before the command does not.
-            expect_string=rf"{echo}[^\n]*\n[\s\S]*?{end}",
-            read_timeout=timeout,
-            cmd_verify=False,
-            strip_command=False,
-            strip_prompt=False,
-        )
-        # The expect_string matched, so the echo is there.
-        echo_line = re.search(rf"{echo}[^\n]*\n?", output)
-        assert echo_line is not None
-        output = output[echo_line.end() :]
-        while question := QUESTION.search(output):
-            if not confirm:
-                # Close without disconnect(), whose Return and "exit" answer
-                # a "[confirm]".
-                conn.paramiko_cleanup()
-                hung_up = True
-                raise ConfirmationRequired(command, output.replace("\x08", ""))
-            answered: str = conn.send_command(
-                _confirmation(question.group()),
-                expect_string=rf"\n[\s\S]*?{end}",
-                read_timeout=timeout,
-                cmd_verify=False,
-                strip_command=False,
-                strip_prompt=False,
-            )
-            output += answered
-        stripped: str = conn.strip_prompt(output)
+        try:
+            return _send_for_output(conn, command, prompt, timeout, confirm)
+        except ConfirmationRequired:
+            # Close without disconnect(), whose Return and "exit" answer
+            # a "[confirm]".
+            conn.paramiko_cleanup()
+            hung_up = True
+            raise
     finally:
         if not hung_up:
             try:
@@ -269,7 +294,109 @@ def run_command(
                     conn.send_command_timing("end")
             finally:
                 conn.disconnect()
-    return stripped.replace("\x08", "")
+
+
+# The port of a vrnetlab container that serves its VM's serial console.
+CONSOLE_PORT = 5000
+
+# Seconds to wait for the console to accept the connection.
+CONSOLE_CONNECT_TIMEOUT = 10
+
+# Seconds to wait for a command on the console. "commit check" takes minutes
+# on a node whose rpd keeps crashing.
+CONSOLE_COMMAND_TIMEOUT = 300
+
+
+class ConsoleError(Exception):
+    """A serial console did not answer, or stopped answering."""
+
+
+class ConsoleCommand(Protocol):
+    def __call__(self, command: str, confirm: bool = False) -> str: ...
+
+
+def _console_error(node: NodeInfo, what: str, e: Exception) -> ConsoleError:
+    return ConsoleError(
+        f"console at {node.management_ip} port {CONSOLE_PORT} {what} "
+        f"({type(e).__name__})"
+    )
+
+
+class _JunosConsole(JuniperTelnet):
+    def telnet_login(self, *args: Any, **kwargs: Any) -> str:
+        # netmiko takes only ">" and "#" to end a prompt, and an earlier
+        # session may have been left in the shell, whose prompt ends in "%",
+        # or "$" on Junos Evolved.
+        kwargs["alt_prompt_terminator"] = r"[>%$]\s*$"
+        output: str = super().telnet_login(*args, **kwargs)
+        return output
+
+    def enter_cli_mode(self) -> None:
+        # netmiko leaves only a root shell. "exit" goes back from the shell
+        # that "start shell" opened.
+        if self._determine_mode() == "shell":
+            self.write_channel("exit" + self.RETURN)
+            self.read_until_pattern(pattern=r"> ", read_timeout=10)
+
+
+def _log_in_on_console(node: NodeInfo) -> BaseConnection:
+    def log_in() -> BaseConnection:
+        return _JunosConsole(
+            device_type=f"{node.profile.netmiko_device_type}_telnet",
+            host=node.management_ip,
+            port=CONSOLE_PORT,
+            username=node.username,
+            password=node.password,
+            conn_timeout=CONSOLE_CONNECT_TIMEOUT,
+            # netmiko ends a telnet line with "\r\n", which a serial console
+            # takes as two Returns: the second gives another prompt, and
+            # answers a question with its default.
+            default_enter="\r",
+        )
+
+    try:
+        return log_in()
+    except Exception:
+        # A session left in configuration mode fails netmiko's setup, which
+        # logs it out as it gives up.
+        return log_in()
+
+
+@contextmanager
+def console(node: NodeInfo) -> Iterator[ConsoleCommand]:
+    """Log in on a node's serial console and yield what runs a command there.
+
+    The commands share one session, so that "configure" applies to those
+    after it. The session is logged out at the end. vrnetlab uses the console
+    while a node boots, so call this only once its container is healthy. A
+    console may serve one client at a time: one that is in use does not
+    answer. Raises ConsoleError for that, and for a command that gets no
+    prompt back in time, and ConfirmationRequired as run_command does.
+    """
+    try:
+        conn = _log_in_on_console(node)
+    except Exception as e:
+        raise _console_error(node, "did not answer or is busy", e) from e
+
+    def run(command: str, confirm: bool = False) -> str:
+        # The prompt ends in ">", or "#" in configuration mode.
+        prompt = rf"{re.escape(conn.base_prompt)}[>#]"
+        try:
+            return _send_for_output(
+                conn, command, prompt, CONSOLE_COMMAND_TIMEOUT, confirm
+            )
+        except Exception as e:
+            # Ctrl-C drops an open question or a command still running, which
+            # the Return of logging out would otherwise answer.
+            conn.write_channel("\x03")
+            if isinstance(e, ConfirmationRequired):
+                raise
+            raise _console_error(node, "stopped answering", e) from e
+
+    try:
+        yield run
+    finally:
+        conn.disconnect()
 
 
 # Seconds to wait for a FortiGate to accept logins again after a command
@@ -338,6 +465,18 @@ def check_ssh_reachable(node: NodeInfo, timeout: int = 10) -> bool:
         return False
 
 
+@contextmanager
+def quiet_paramiko() -> Iterator[None]:
+    """Keep paramiko from printing a traceback for each failed SSH attempt."""
+    logger = logging.getLogger("paramiko.transport")
+    level = logger.level
+    logger.setLevel(logging.CRITICAL)
+    try:
+        yield
+    finally:
+        logger.setLevel(level)
+
+
 def wait_for_ssh(
     node: NodeInfo,
     timeout: int = 900,
@@ -351,17 +490,10 @@ def wait_for_ssh(
     *max_auth_failures* consecutive times), indicating bad credentials
     rather than a device still booting. Raises SshConfigError at once.
     """
-    # Suppress paramiko's transport thread tracebacks during retries.
-    # Without this, every failed SSH attempt prints a multi-line exception
-    # to stderr (from paramiko's background thread), flooding the output.
-    paramiko_logger = logging.getLogger("paramiko.transport")
-    original_level = paramiko_logger.level
-    paramiko_logger.setLevel(logging.CRITICAL)
-
     deadline = time.time() + timeout
     attempt = 0
     consecutive_auth_failures = 0
-    try:
+    with quiet_paramiko():
         while time.time() < deadline:
             attempt += 1
             try:
@@ -391,8 +523,6 @@ def wait_for_ssh(
             )
             time.sleep(interval)
         return False
-    finally:
-        paramiko_logger.setLevel(original_level)
 
 
 def _push_fortios_config(node: NodeInfo, config_lines: list[str]) -> str:

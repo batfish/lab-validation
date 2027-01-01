@@ -76,6 +76,9 @@ class VendorProfile:
     boot_timeout_seconds: int = 600
     # Authenticate with the host's SSH keys instead of a password.
     ssh_use_keys: bool = False
+    # vrnetlab serves the VM's serial console, which `device.console` logs
+    # in on, as telnet on the container's address.
+    serial_console: bool = False
 
 
 # Startup configs for vrnetlab Juniper nodes must be in curly-brace format,
@@ -120,6 +123,7 @@ VJUNOS_ROUTER = VendorProfile(
     ],
     config_command="show configuration | display set",
     boot_timeout_seconds=900,
+    serial_console=True,
 )
 
 VJUNOS_SWITCH = VendorProfile(
@@ -137,6 +141,7 @@ VJUNOS_SWITCH = VendorProfile(
     ],
     config_command=VJUNOS_ROUTER.config_command,
     boot_timeout_seconds=900,
+    serial_console=True,
 )
 
 VJUNOS_EVOLVED = VendorProfile(
@@ -150,6 +155,7 @@ VJUNOS_EVOLVED = VendorProfile(
     show_commands=_JUNOS_SHOW_COMMANDS,
     config_command=VJUNOS_ROUTER.config_command,
     boot_timeout_seconds=1200,
+    serial_console=True,
 )
 
 VSRX = VendorProfile(
@@ -163,6 +169,7 @@ VSRX = VendorProfile(
     show_commands=_JUNOS_SHOW_COMMANDS,
     config_command=VJUNOS_ROUTER.config_command,
     boot_timeout_seconds=900,
+    serial_console=True,
 )
 
 CRPD = VendorProfile(

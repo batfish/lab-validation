@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 from lab_builder import containerlab as clab
@@ -15,12 +17,14 @@ from lab_builder.collector import (
 )
 from lab_builder.device import (
     ConfirmationRequired,
+    ConsoleError,
     VdomError,
+    console,
     push_config as device_push_config,
     run_command,
     wait_for_ssh,
 )
-from lab_builder.health import wait_for_convergence
+from lab_builder.health import diagnose_over_console, wait_for_convergence
 from lab_builder.models import HealthStatus, NodeInfo
 from lab_builder.snapshot import build_snapshot
 from lab_builder.validate import (
@@ -97,10 +101,18 @@ def _print_statuses(statuses: list[HealthStatus]) -> None:
 
 def cmd_health_check(args: argparse.Namespace) -> None:
     nodes = clab.inspect(args.topology)
-    statuses = wait_for_containers(args.topology, nodes) or wait_for_convergence(
-        nodes, timeout=args.timeout
-    )
-    _print_statuses(statuses)
+    statuses = wait_for_containers(args.topology, nodes)
+    if statuses:
+        _print_statuses(statuses)
+    else:
+        statuses = wait_for_convergence(nodes, timeout=args.timeout)
+        _print_statuses(statuses)
+        no_ssh = {
+            s.node
+            for s in statuses
+            if s.details in ("SSH timeout", "SSH not reachable")
+        }
+        diagnose_over_console([n for n in nodes if n.name in no_ssh])
     if not all(s.healthy for s in statuses):
         sys.exit(1)
 
@@ -157,10 +169,35 @@ def cmd_push_config(args: argparse.Namespace) -> None:
 
 def cmd_run(args: argparse.Namespace) -> None:
     node = _find_node(clab.inspect(args.topology), args.node)
+    if not args.console:
+        _run_commands(args, node, partial(run_command, node, vdom=args.vdom))
+        return
+    if not node.profile.serial_console:
+        print(f"Error: --console is for Junos VMs, and {node.name} is {node.kind}.")
+        sys.exit(1)
+    if args.vdom is not None:
+        print(f"Error: vdom is for FortiOS, not {node.profile.name}")
+        sys.exit(1)
+    try:
+        # vrnetlab uses the console until the container is healthy.
+        clab.wait_for_healthy(
+            args.topology, node.name, node.profile.boot_timeout_seconds
+        )
+        with console(node) as run:
+            _run_commands(args, node, run)
+    except (RuntimeError, ConsoleError) as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+
+
+def _run_commands(
+    args: argparse.Namespace, node: NodeInfo, run: Callable[..., str]
+) -> None:
+    """Run and print each command of "run", exiting at one that fails."""
     for command in args.commands:
         print(f"{node.name}: {command}")
         try:
-            print(run_command(node, command, confirm=args.yes, vdom=args.vdom))
+            print(run(command, confirm=args.yes))
         except VdomError as e:
             print(f"Error: {e}")
             sys.exit(1)
@@ -204,6 +241,8 @@ def cmd_validate(args: argparse.Namespace) -> None:
             for r in results:
                 if not r.passed:
                     print(format_result(r))
+            failed_nodes = {r.node for r in results if not r.passed}
+            diagnose_over_console([n for n in nodes if n.name in failed_nodes])
         sys.exit(1)
 
 
@@ -286,6 +325,11 @@ def main() -> None:
     p.add_argument("commands", nargs="+", metavar="command", help="One command, quoted")
     p.add_argument("--yes", action="store_true", help="Confirm a command that asks to")
     p.add_argument("--vdom", help="FortiOS VDOM to run the commands in")
+    p.add_argument(
+        "--console",
+        action="store_true",
+        help="Run them on a Junos VM's serial console, for a node without SSH",
+    )
     p.set_defaults(func=cmd_run)
 
     # build-snapshot
