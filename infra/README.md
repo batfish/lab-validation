@@ -334,7 +334,9 @@ healthy, as health-check does. It then runs all of the checks, round after
 round, until every check passes in the same round or N seconds are up. It
 prints the first round, then each check that changes between pass and fail.
 A check that raises an error fails that round. Without `--timeout`, the checks
-run once.
+run once. If checks still fail at the end and their Junos VM does not answer
+SSH, `validate` prints what its serial console says, as `health-check` does
+for a node that it could not reach.
 
 A check that something is absent (`route_absent`,
 `bgp_peer_not_established`) can pass before the devices have done anything.
@@ -683,6 +685,15 @@ ssh lab \
 
 A command that asks to confirm needs `--yes`; without it `run` prints the
 question and stops. `--vdom <name>` runs the commands in a FortiOS VDOM.
+`--console` runs them on the serial console of a Junos VM (vJunos-router,
+vJunos-switch, vJunosEvolved, or vSRX), for a node that SSH does not reach.
+They share one session, so `configure` applies to the commands after it:
+
+```bash
+ssh lab \
+    'cd ~/lab && PYTHONPATH=src python3 -m lab_builder run --console mylab/topology.clab.yml r1 "configure" "commit check"'
+```
+
 FRR and SONiC nodes give a Linux shell, so a routing
 command there is `vtysh -c '...'` (with `sudo` on SONiC).
 
@@ -1273,24 +1284,29 @@ See `examples/srsim-ceos-ebgp/`.
 boot. Wait for `(healthy)` in `containerlab inspect` output before attempting
 SSH.
 
-**Junos VM is `(healthy)` but SSH never answers**: the console's login
-banner says `Amnesiac`, the prompt is `admin>` with no host name, and SSH
-fails with `Error reading SSH protocol banner`. The container turns
-`(healthy)` because vrnetlab waits only for the login prompt. One cause is
-a startup config that Junos refused to commit. The config is loaded, so
-`show configuration` prints it as if it were in force, but
-`show system commit` lists only the image's own commit. `docker logs` shows
-the `Amnesiac` banner but not the error. To see the error, open the serial
-console, which is port 5000 inside the container:
+**Junos VM is `(healthy)` but SSH never answers**: `health-check` and
+`validate --timeout` then print what the node's serial console says to
+`show system core-dumps` and `commit check`. The container turns
+`(healthy)` because vrnetlab waits only for the login prompt. Two causes
+are known:
 
-```bash
-sudo docker exec -it clab-<topology>-<node> telnet localhost 5000
-```
+- A startup config that Junos refused to commit. The console's login
+  banner says `Amnesiac`, the prompt is `admin>` with no host name, and SSH
+  fails with `Error reading SSH protocol banner`. The config is loaded, so
+  `show configuration` prints it as if it were in force, but
+  `show system commit` lists only the image's own commit. `docker logs`
+  shows the `Amnesiac` banner but not the error, which `commit check`
+  prints. Seen on vJunos-router 25.4R1.12.
+- rpd dumping core until it is no longer restarted, which takes the
+  management instance down with it. `show system core-dumps` lists the
+  cores. A refused config can do this: the community member
+  `target:655360:*` did on vJunos-router 25.4R1.12, where `commit check`
+  then took over two minutes and left another core. A config that `commit`
+  accepts can do it too (seen on vJunos-switch), so a clean `commit check`
+  does not rule rpd out.
 
-Log in with the kind's credentials from
-[Supported Vendor Profiles](#supported-vendor-profiles), and run
-`configure` and `commit check`. Fix the startup config and redeploy. Seen
-on vJunos-router 25.4R1.12.
+Fix the startup config and redeploy. To run other commands on the console,
+use [`run --console`](#step-45-validate-lab-state).
 
 **`ssh lab` hangs or "TargetNotConnected"**: the SSM agent registers ~30-60s
 after the instance enters `running`. Confirm registration with

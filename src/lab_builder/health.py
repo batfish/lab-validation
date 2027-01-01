@@ -8,8 +8,12 @@ import re
 import time
 
 from lab_builder.device import (
+    ConsoleError,
     SshConfigError,
     SshPermanentError,
+    check_ssh_reachable,
+    console,
+    quiet_paramiko,
     run_command,
     wait_for_ssh,
 )
@@ -798,3 +802,39 @@ def wait_for_convergence(
 
     print("Convergence timeout reached.")
     return [check_node_health(node) for node in nodes]
+
+
+# What is run on the console of a node that never answered SSH. None of it
+# changes the config.
+CONSOLE_DIAGNOSIS = ("show system core-dumps", "configure", "commit check")
+
+
+def diagnose_over_console(nodes: list[NodeInfo]) -> None:
+    """Print why SSH may not answer, as each node's serial console has it.
+
+    *nodes* are those that something failed on after their containers were
+    healthy. Each that has a console and does not answer SSH now is asked for
+    its core dumps and what "commit check" says of its config.
+    """
+    # paramiko logs a failed attempt from its own thread, maybe after the
+    # attempt is over, so it is kept quiet until the console has answered.
+    with quiet_paramiko():
+        for node in nodes:
+            if node.profile.serial_console:
+                _diagnose_node(node)
+
+
+def _diagnose_node(node: NodeInfo) -> None:
+    try:
+        if check_ssh_reachable(node):
+            return
+    except SshPermanentError:
+        return  # SSH answered, and refused the login.
+    print(f"{node.name}: no SSH; asking its serial console why...", flush=True)
+    try:
+        with console(node) as run:
+            for command in CONSOLE_DIAGNOSIS:
+                print(f"{node.name}: {command}")
+                print(run(command), flush=True)
+    except ConsoleError as e:
+        print(f"{node.name}: {e}")
