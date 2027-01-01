@@ -231,8 +231,11 @@ class JunosValidator(VendorValidator):
         # Filter Batfish VRF BGP routes that don't appear in device's
         # "show route protocol bgp": EVPN-leaked routes (ibgp in non-default
         # VRF with a VTEP next hop) and locally-originated routes from
-        # connected subnets. iBGP routes learned from real sessions in a
-        # non-default instance are shown by the device and kept.
+        # connected subnets or static routes, such as those Batfish
+        # redistributes into a VRF's BGP RIB to originate EVPN type 5 routes
+        # (the device shows them as Static or Direct, not BGP). iBGP routes
+        # learned from real sessions in a non-default instance are shown by
+        # the device and kept.
         batfish_routes = [
             r
             for r in batfish_routes
@@ -241,6 +244,7 @@ class JunosValidator(VendorValidator):
                 and (
                     (r.protocol == "ibgp" and isinstance(r.next_hop, NextHopVtep))
                     or r.origin_protocol == "connected"
+                    or (r.protocol == "bgp" and r.origin_protocol == "static")
                 )
             )
         ]
