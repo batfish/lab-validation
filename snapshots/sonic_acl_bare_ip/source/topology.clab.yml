@@ -1,0 +1,22 @@
+# One-node SONiC lab: ACL_RULE entries whose SRC_IP or DST_IP is an address
+# without a prefix length (batfish/batfish#11032).
+#
+#   s1: L3 ingress ACL table DATAACL bound to Ethernet0 (no address, no link)
+#
+# No links are needed: the ACL table is Active on its port whether the port
+# is up or not, and what the device records is what orchagent programs for
+# each rule, read from ASIC_DB. The rules with a bare address cannot be in
+# the startup config (its load rejects them, see README.md); checks.yaml
+# writes them into CONFIG_DB after boot, as `config load` does.
+
+name: sonic-acl-bare-ip
+
+topology:
+  kinds:
+    sonic-vm:
+      image: vrnetlab/sonic_sonic-vs:202605
+
+  nodes:
+    s1:
+      kind: sonic-vm
+      startup-config: configs/s1.json

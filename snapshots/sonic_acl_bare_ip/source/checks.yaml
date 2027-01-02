@@ -1,0 +1,64 @@
+# SONiC ACL rules with a bare SRC_IP / DST_IP (batfish/batfish#11032).
+#
+# configs/s1.json holds ACL_TABLE DATAACL (L3, ingress, Ethernet0) and the
+# two rules that have a prefix length (RULE_30, RULE_99). SONiC's startup
+# config load (`config reload`) validates config_db.json against its YANG
+# model, which types SRC_IP and DST_IP as inet:ipv4-prefix, so a startup
+# config with a bare address does not load at all. `config load` (that is,
+# `sonic-cfggen -j/-a ... --write-to-db`) does not validate, and orchagent
+# accepts the bare address. The first check writes the two bare-address
+# rules that way; writing them again in a later round changes nothing.
+checks:
+  - type: command_output
+    node: s1
+    command: >-
+      sudo sonic-cfggen -a '{"ACL_RULE": {"DATAACL|RULE_10": {"PRIORITY": "30",
+      "PACKET_ACTION": "DROP", "SRC_IP": "10.10.1.11"}, "DATAACL|RULE_20":
+      {"PRIORITY": "20", "PACKET_ACTION": "DROP", "DST_IP": "10.10.2.11"}}}'
+      --write-to-db && echo written-$((6*7))
+    matches:
+      - "^written-42$"
+    description: "write RULE_10 (SRC_IP 10.10.1.11) and RULE_20 (DST_IP 10.10.2.11) into CONFIG_DB"
+
+  # All four rules are in CONFIG_DB and orchagent reports each one Active.
+  - type: command_output
+    node: s1
+    command: show acl rule
+    matches:
+      - '^DATAACL +RULE_10 +30 +DROP +SRC_IP: 10\.10\.1\.11 +Active'
+      - '^DATAACL +RULE_20 +20 +DROP +DST_IP: 10\.10\.2\.11 +Active'
+      - '^DATAACL +RULE_30 +10 +DROP +SRC_IP: 10\.10\.1\.13/32 +Active'
+      - '^DATAACL +RULE_99 +1 +FORWARD +SRC_IP: 0\.0\.0\.0/0 +Active'
+    description: "DATAACL's four rules are Active"
+
+  # What orchagent programmed: a bare address is matched with a /32 mask,
+  # the same as the rule written with /32.
+  - type: command_output
+    node: s1
+    command: sonic-db-dump -n ASIC_DB -k '*SAI_OBJECT_TYPE_ACL_ENTRY*' -y
+    matches:
+      - '"SAI_ACL_ENTRY_ATTR_ACTION_PACKET_ACTION": "SAI_PACKET_ACTION_DROP",\s+"SAI_ACL_ENTRY_ATTR_ADMIN_STATE": "true",\s+"SAI_ACL_ENTRY_ATTR_FIELD_SRC_IP": "10\.10\.1\.11&mask:255\.255\.255\.255",\s+"SAI_ACL_ENTRY_ATTR_PRIORITY": "30",'
+      - '"SAI_ACL_ENTRY_ATTR_ACTION_PACKET_ACTION": "SAI_PACKET_ACTION_DROP",\s+"SAI_ACL_ENTRY_ATTR_ADMIN_STATE": "true",\s+"SAI_ACL_ENTRY_ATTR_FIELD_DST_IP": "10\.10\.2\.11&mask:255\.255\.255\.255",\s+"SAI_ACL_ENTRY_ATTR_PRIORITY": "20",'
+      - '"SAI_ACL_ENTRY_ATTR_ACTION_PACKET_ACTION": "SAI_PACKET_ACTION_DROP",\s+"SAI_ACL_ENTRY_ATTR_ADMIN_STATE": "true",\s+"SAI_ACL_ENTRY_ATTR_FIELD_SRC_IP": "10\.10\.1\.13&mask:255\.255\.255\.255",\s+"SAI_ACL_ENTRY_ATTR_PRIORITY": "10",'
+      - '"SAI_ACL_ENTRY_ATTR_ACTION_PACKET_ACTION": "SAI_PACKET_ACTION_FORWARD",\s+"SAI_ACL_ENTRY_ATTR_ADMIN_STATE": "true",\s+"SAI_ACL_ENTRY_ATTR_FIELD_SRC_IP": "0\.0\.0\.0&mask:0\.0\.0\.0",\s+"SAI_ACL_ENTRY_ATTR_PRIORITY": "1",'
+    description: "ASIC_DB has one ACL entry per rule; the bare addresses have a /32 mask"
+
+  # The device's own YANG validation (what `config reload` and the generic
+  # config updater apply) rejects the running config once it has a bare
+  # address. An empty patch, dry run: nothing is changed.
+  - type: command_output
+    node: s1
+    command: echo '[]' | sudo config apply-patch --dry-run /dev/stdin
+    matches:
+      - "does not conform to .*Data path: /sonic-acl:sonic-acl/ACL_RULE/ACL_RULE_LIST\\[ACL_TABLE_NAME='DATAACL'\\]\\[RULE_NAME='RULE_(10|20)'\\]/(SRC|DST)_IP"
+    description: "YANG validation of the running config rejects the bare address"
+
+collect:
+  - node: s1
+    command: show acl table
+  - node: s1
+    command: show acl rule
+  - node: s1
+    command: sonic-db-dump -n ASIC_DB -k '*SAI_OBJECT_TYPE_ACL_ENTRY*' -y
+  - node: s1
+    command: echo '[]' | sudo config apply-patch --dry-run /dev/stdin

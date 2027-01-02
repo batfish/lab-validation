@@ -1,0 +1,64 @@
+{
+  "s1": [
+    {
+      "filter": "DATAACL",
+      "start_location": "@enter(s1[Ethernet0])",
+      "headers": {
+        "srcIps": "10.10.1.11",
+        "dstIps": "10.10.2.10"
+      },
+      "action": "DENY",
+      "device": "RULE_10, priority 30, SRC_IP 10.10.1.11 (bare): show/s1/sonic-db-dump_-n_ASIC_DB_-k_'SAI_OBJECT_TYPE_ACL_ENTRY'_-y.txt lines 34-37, 10.10.1.11&mask:255.255.255.255, DROP"
+    },
+    {
+      "filter": "DATAACL",
+      "start_location": "@enter(s1[Ethernet0])",
+      "headers": {
+        "srcIps": "10.10.1.12",
+        "dstIps": "10.10.2.10"
+      },
+      "action": "PERMIT",
+      "device": "not RULE_10 (show/s1/sonic-db-dump_-n_ASIC_DB_-k_'SAI_OBJECT_TYPE_ACL_ENTRY'_-y.txt line 36: mask 255.255.255.255); RULE_99, priority 1, lines 21-24: 0.0.0.0&mask:0.0.0.0, FORWARD"
+    },
+    {
+      "filter": "DATAACL",
+      "start_location": "@enter(s1[Ethernet0])",
+      "headers": {
+        "srcIps": "10.10.1.10",
+        "dstIps": "10.10.2.11"
+      },
+      "action": "DENY",
+      "device": "RULE_20, priority 20, DST_IP 10.10.2.11 (bare): show/s1/sonic-db-dump_-n_ASIC_DB_-k_'SAI_OBJECT_TYPE_ACL_ENTRY'_-y.txt lines 47-50, 10.10.2.11&mask:255.255.255.255, DROP"
+    },
+    {
+      "filter": "DATAACL",
+      "start_location": "@enter(s1[Ethernet0])",
+      "headers": {
+        "srcIps": "10.10.1.10",
+        "dstIps": "10.10.2.12"
+      },
+      "action": "PERMIT",
+      "device": "not RULE_20 (show/s1/sonic-db-dump_-n_ASIC_DB_-k_'SAI_OBJECT_TYPE_ACL_ENTRY'_-y.txt line 49: mask 255.255.255.255); RULE_99, lines 21-24, FORWARD"
+    },
+    {
+      "filter": "DATAACL",
+      "start_location": "@enter(s1[Ethernet0])",
+      "headers": {
+        "srcIps": "10.10.1.13",
+        "dstIps": "10.10.2.10"
+      },
+      "action": "DENY",
+      "device": "RULE_30, priority 10, SRC_IP 10.10.1.13/32: show/s1/sonic-db-dump_-n_ASIC_DB_-k_'SAI_OBJECT_TYPE_ACL_ENTRY'_-y.txt lines 8-11, DROP"
+    },
+    {
+      "filter": "DATAACL",
+      "start_location": "@enter(s1[Ethernet0])",
+      "headers": {
+        "srcIps": "10.10.1.10",
+        "dstIps": "10.10.2.10"
+      },
+      "action": "PERMIT",
+      "device": "RULE_99, priority 1, SRC_IP 0.0.0.0/0: show/s1/sonic-db-dump_-n_ASIC_DB_-k_'SAI_OBJECT_TYPE_ACL_ENTRY'_-y.txt lines 21-24, FORWARD"
+    }
+  ]
+}
