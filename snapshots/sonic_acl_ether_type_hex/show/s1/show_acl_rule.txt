@@ -1,0 +1,7 @@
+Table    Rule           Priority    Action    Match                Status
+-------  -------------  ----------  --------  -------------------  --------
+FROM_H1  DROP_TCP_IPV6  30          DROP      ETHER_TYPE: 0x86DD   Active
+                                              IP_PROTOCOL: 6
+FROM_H1  DROP_ICMP      20          DROP      ETHER_TYPE: 0x0800   Active
+                                              IP_PROTOCOL: 1
+FROM_H1  FORWARD_H1     10          FORWARD   SRC_IP: 10.1.1.0/24  Active
