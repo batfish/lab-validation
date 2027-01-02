@@ -1,0 +1,77 @@
+
+Building configuration...
+!! IOS XR Configuration 6.0.1
+!! Last configuration change at Sat Jan  2 08:41:35 2027 by admin
+!
+hostname xr
+username clab
+ group root-system
+ group cisco-support
+ secret 5 $1$IKhm$nbTCZttMFSh/8p7FyUAEs/
+!
+vrf clab-mgmt
+ description Containerlab management VRF (DO NOT DELETE)
+ address-family ipv4 unicast
+ !
+ address-family ipv6 unicast
+ !
+!
+interface MgmtEth0/0/CPU0/0
+ description Containerlab management interface
+ vrf clab-mgmt
+ ipv4 address 10.0.0.15 255.255.255.0
+ ipv6 address 2001:db8::2/64
+!
+interface GigabitEthernet0/0/0/0
+ ipv4 address 10.1.1.0 255.255.255.254
+!
+route-policy PASS
+  pass
+end-policy
+!
+route-policy STATIC_TAG_100
+  if tag eq 100 then
+    pass
+  else
+    drop
+  endif
+end-policy
+!
+router static
+ address-family ipv4 unicast
+  10.0.1.0/24 10.1.1.1 tag 100 description to-lab
+  10.0.2.0/24 10.1.1.1 tag 100 permanent description to-lab
+  10.0.3.0/24 10.1.1.1 tag 100
+  10.0.4.0/24 10.1.1.1 description to-lab
+ !
+ vrf clab-mgmt
+  address-family ipv4 unicast
+   0.0.0.0/0 10.0.0.2
+  !
+  address-family ipv6 unicast
+   ::/0 2001:db8::1
+  !
+ !
+!
+router bgp 65001
+ bgp router-id 10.255.0.1
+ address-family ipv4 unicast
+  redistribute static route-policy STATIC_TAG_100
+ !
+ neighbor 10.1.1.1
+  remote-as 65002
+  address-family ipv4 unicast
+   route-policy PASS in
+   route-policy PASS out
+  !
+ !
+!
+xml agent tty
+!
+netconf-yang agent
+ ssh
+!
+ssh server v2
+ssh server vrf clab-mgmt
+ssh server netconf vrf clab-mgmt
+end
