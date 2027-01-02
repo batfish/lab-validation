@@ -39,10 +39,12 @@ from lab_tests.lab_getters import (
     snapshot_path,
 )
 from lab_tests.parse_warnings import (
+    UNSUPPORTED_DETAIL,
     UnrecognizedLine,
     source_configs,
     validate_parse_warnings,
     validate_recognized_lines,
+    validate_supported_lines,
 )
 from lab_tests.tacacs import device_tacacs_servers
 from lab_validation.validators import (
@@ -997,17 +999,13 @@ def test_parse_warnings(
     )
 
 
-@pytest.fixture(scope="module")
-def host_unrecognized_lines(
-    bf: Session, snapshot: str
+def _lines_with_parse_warning(
+    bf: Session, snapshot: str, details: str
 ) -> dict[str, list[UnrecognizedLine]]:
-    """Map hostname to each config line Batfish reports as unrecognized."""
+    """Map hostname to each config line with the parse warning *details*."""
     bf.set_snapshot(snapshot)
     issues = bf.q.initIssues().answer().frame()
-    rows = issues[
-        (issues["Type"] == "Parse warning")
-        & (issues["Details"] == "This syntax is unrecognized")
-    ]
+    rows = issues[(issues["Type"] == "Parse warning") & (issues["Details"] == details)]
     result: dict[str, list[UnrecognizedLine]] = {}
     for _, row in rows.iterrows():
         for file_lines in row.get("Source_Lines") or []:
@@ -1021,6 +1019,22 @@ def host_unrecognized_lines(
                     )
                 )
     return result
+
+
+@pytest.fixture(scope="module")
+def host_unrecognized_lines(
+    bf: Session, snapshot: str
+) -> dict[str, list[UnrecognizedLine]]:
+    """Map hostname to each config line Batfish reports as unrecognized."""
+    return _lines_with_parse_warning(bf, snapshot, "This syntax is unrecognized")
+
+
+@pytest.fixture(scope="module")
+def host_unsupported_lines(
+    bf: Session, snapshot: str
+) -> dict[str, list[UnrecognizedLine]]:
+    """Map hostname to each config line Batfish reports as not supported."""
+    return _lines_with_parse_warning(bf, snapshot, UNSUPPORTED_DETAIL)
 
 
 def test_recognized_lines(
@@ -1046,6 +1060,25 @@ def test_recognized_lines(
     validate_recognized_lines(
         lab, hostname, vendor, spec, host_unrecognized_lines.get(hostname, [])
     )
+
+
+def test_supported_lines(
+    hostname: str,
+    vendor: Vendor,
+    parse_warning_spec: dict | None,
+    host_unsupported_lines: dict[str, list[UnrecognizedLine]],
+) -> None:
+    """Assert that Batfish models the config lines that the lab says it must.
+
+    A line of the collected config that contains the text of an
+    ``expects_supported`` entry for the host in parse_warnings.yaml fails the
+    test if Batfish gives it the warning "This feature is not currently
+    supported". See ``validate_supported_lines``.
+    """
+    spec = parse_warning_spec or {}
+    if not any(e["host"] == hostname for e in spec.get("expects_supported", [])):
+        pytest.skip(f"no expects_supported entries for {hostname}")
+    validate_supported_lines(hostname, spec, host_unsupported_lines.get(hostname, []))
 
 
 def test_tacacs_servers(
