@@ -1,0 +1,19 @@
+{
+  "s1": [
+    {
+      "filter": "FROM_H1",
+      "headers": {"srcIps": "10.1.1.10", "dstIps": "10.9.9.9", "ipProtocols": ["icmp"]},
+      "action": "DENY"
+    },
+    {
+      "filter": "FROM_H1",
+      "headers": {"srcIps": "10.1.1.10", "dstIps": "10.9.9.9", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "80"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "FROM_H1",
+      "headers": {"srcIps": "10.1.1.10", "dstIps": "10.9.9.9", "ipProtocols": ["udp"], "srcPorts": "40000", "dstPorts": "53"},
+      "action": "PERMIT"
+    }
+  ]
+}
