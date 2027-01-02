@@ -1,0 +1,28 @@
+# Two FRR routers. r1 (AS 65001) is the router under test: its inbound
+# route map from r2 has one entry with two `match ip address prefix-list`
+# lines. r2 (AS 65002) sends 10.0.0.0/8 and 192.168.0.0/16.
+#
+#   r1 eth1 -- r2 eth1   172.16.0.0/31   eBGP
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: frr-route-map-match-prefix-list-repeated
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+
+  nodes:
+    r1:
+      kind: frr
+      startup-config: configs/r1.conf
+    r2:
+      kind: frr
+      startup-config: configs/r2.conf
+
+  links:
+    - endpoints: ["r1:eth1", "r2:eth1"]
+      mtu: 1500

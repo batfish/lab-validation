@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "node": "r1",
+      "policy": "RM",
+      "direction": "in",
+      "route": {
+        "network": "10.0.0.0/8",
+        "asPath": [65002],
+        "originatorIp": "172.16.0.0",
+        "nextHopIp": "172.16.0.0"
+      },
+      "session": {
+        "localAs": 65001,
+        "remoteAs": 65002,
+        "localIp": "172.16.0.1",
+        "remoteIp": "172.16.0.0"
+      },
+      "action": "DENY",
+      "device": "show/r2/vtysh_-c_'show_bgp_vrf_all_ipv4_unicast_json'.txt line 9: r2 has 10.0.0.0/8 to send; show/r1/vtysh_-c_'show_bgp_vrf_all_ipv4_unicast_json'.txt line 9: r1 has only 192.168.0.0/16; show/r1/vtysh_-c_'show_running-config'.txt lines 13-14: RM 10 keeps only prefix-list B"
+    },
+    {
+      "node": "r1",
+      "policy": "RM",
+      "direction": "in",
+      "route": {
+        "network": "192.168.0.0/16",
+        "asPath": [65002],
+        "originatorIp": "172.16.0.0",
+        "nextHopIp": "172.16.0.0"
+      },
+      "session": {
+        "localAs": 65001,
+        "remoteAs": 65002,
+        "localIp": "172.16.0.1",
+        "remoteIp": "172.16.0.0"
+      },
+      "action": "PERMIT",
+      "device": "show/r1/vtysh_-c_'show_bgp_vrf_all_ipv4_unicast_json'.txt line 9: r1 accepts 192.168.0.0/16 from 172.16.0.0"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+Building configuration...
+
+Current configuration:
+!
+frr version 10.7.1_git
+frr defaults traditional
+hostname r1
+service integrated-vtysh-config
+!
+ip prefix-list A seq 5 permit 10.0.0.0/8
+ip prefix-list B seq 5 permit 192.168.0.0/16
+!
+route-map RM permit 10
+ match ip address prefix-list B
+exit
+!
+route-map NONE deny 10
+exit
+!
+interface eth1
+ ip address 172.16.0.1/31
+exit
+!
+router bgp 65001
+ bgp router-id 10.255.0.1
+ neighbor 172.16.0.0 remote-as 65002
+ !
+ address-family ipv4 unicast
+  neighbor 172.16.0.0 route-map RM in
+  neighbor 172.16.0.0 route-map NONE out
+ exit-address-family
+exit
+!
+end
