@@ -1,0 +1,36 @@
+# s1's config_db.json gives Ethernet0 the INTERFACE property nat_zone "1".
+# The device keeps the addresses of both links: each connected route must be
+# in s1's default VRF, as it is on s2.
+checks:
+  - type: interface_up
+    node: s1
+    interface: Ethernet0
+  - type: interface_up
+    node: s1
+    interface: Ethernet4
+  - type: route_exists
+    node: s1
+    table: default
+    prefix: 192.168.12.0/31
+  - type: route_exists
+    node: s1
+    table: default
+    prefix: 192.168.12.2/31
+  - type: route_exists
+    node: s1
+    table: default
+    prefix: 1.1.1.1/32
+  - type: interface_up
+    node: s2
+    interface: Ethernet0
+  - type: interface_up
+    node: s2
+    interface: Ethernet4
+  - type: route_exists
+    node: s2
+    table: default
+    prefix: 192.168.12.0/31
+  - type: route_exists
+    node: s2
+    table: default
+    prefix: 192.168.12.2/31

@@ -1,0 +1,14 @@
+entries:
+  - hostname: s1
+    test_name: test_main_rib_routes
+    skip:
+      reason: >-
+        An INTERFACE entry with nat_zone, a documented property of SONiC's
+        interface tables, makes Batfish reject s1's whole INTERFACE table
+        ("Failed to deserialize INTERFACE: Unrecognized field
+        \"nat_zone\""), so it has neither of s1's front-panel addresses and
+        none of their connected routes; the device keeps both:
+        https://github.com/batfish/batfish/issues/11108
+    failures:
+      - "Device only: FrrIpRoute(network='192.168.12.0/31', vrf='default', protocol='connected'"
+      - "Device only: FrrIpRoute(network='192.168.12.2/31', vrf='default', protocol='connected'"
