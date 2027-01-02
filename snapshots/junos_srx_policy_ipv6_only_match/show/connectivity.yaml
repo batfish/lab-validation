@@ -1,0 +1,52 @@
+# What each host's probe of the other host got through fw, which
+# source/checks.yaml asserts before collection. h1 is behind fw's zone A,
+# h2 behind zone B. Each direction has a policy that matches only IPv6 (A
+# to B: P, source-address any-ipv6; B to A: Q, application
+# junos-icmp6-all) and then one that permits SSH; the default policy is
+# deny-all. The hosts listen on TCP 22 and nothing else, so a connect to
+# port 22 opens and the dropped ones (port 80, ping) get no answer at all.
+# Each entry is a round trip, as ping and a TCP connect are: Batfish's
+# bidirectional traceroute from the host must have the same outcome.
+entries:
+  # show/h1/nc_-zv_-w_3_10.0.2.2_22.txt: open (SSH-A-B)
+  - src_hostname: h1
+    disposition: success
+    flow:
+      src_ip: 10.0.1.2
+      dst_ip: 10.0.2.2
+      headers: { ipProtocols: [tcp], dstPorts: "22" }
+  # show/h1/nc_-zv_-w_3_10.0.2.2_80.txt: timed out (P does not match IPv4)
+  - src_hostname: h1
+    disposition: failure
+    flow:
+      src_ip: 10.0.1.2
+      dst_ip: 10.0.2.2
+      headers: { ipProtocols: [tcp], dstPorts: "80" }
+  # show/h1/ping_-c_3_-W_1_10.0.2.2.txt: no echo answered
+  - src_hostname: h1
+    disposition: failure
+    flow:
+      src_ip: 10.0.1.2
+      dst_ip: 10.0.2.2
+      headers: { ipProtocols: [icmp], icmpTypes: [8], icmpCodes: [0] }
+  # show/h2/nc_-zv_-w_3_10.0.1.2_22.txt: open (SSH-B-A)
+  - src_hostname: h2
+    disposition: success
+    flow:
+      src_ip: 10.0.2.2
+      dst_ip: 10.0.1.2
+      headers: { ipProtocols: [tcp], dstPorts: "22" }
+  # show/h2/nc_-zv_-w_3_10.0.1.2_80.txt: timed out (Q does not match IPv4)
+  - src_hostname: h2
+    disposition: failure
+    flow:
+      src_ip: 10.0.2.2
+      dst_ip: 10.0.1.2
+      headers: { ipProtocols: [tcp], dstPorts: "80" }
+  # show/h2/ping_-c_3_-W_1_10.0.1.2.txt: no echo answered (Q does not match ICMPv4)
+  - src_hostname: h2
+    disposition: failure
+    flow:
+      src_ip: 10.0.2.2
+      dst_ip: 10.0.1.2
+      headers: { ipProtocols: [icmp], icmpTypes: [8], icmpCodes: [0] }

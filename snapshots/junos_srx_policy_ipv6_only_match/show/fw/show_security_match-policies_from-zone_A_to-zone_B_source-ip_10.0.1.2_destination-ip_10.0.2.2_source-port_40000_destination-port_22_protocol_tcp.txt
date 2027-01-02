@@ -1,0 +1,24 @@
+Policy: SSH-A-B, action-type: permit, services-offload:not-configured , State: enabled, Index: 5
+0
+  Policy Type: Configured
+  Sequence number: 2
+  From zone: A, To zone: B
+  Source vrf group:
+    any
+  Destination vrf group:
+    any
+  Source addresses:
+    any-ipv4(global): 0.0.0.0/0 
+    any-ipv6(global): ::/0
+  Destination addresses:
+    any-ipv4(global): 0.0.0.0/0 
+    any-ipv6(global): ::/0
+  Application: junos-ssh
+    IP protocol: tcp, ALG: 0, Inactivity timeout: 1800
+      Source port range: [0-0] 
+      Destination ports: 22
+  Source identity feeds:
+    any
+  Destination identity feeds:
+    any
+  Per policy TCP Options: SYN check: No, SEQ check: No, Window scale: No

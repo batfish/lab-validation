@@ -1,0 +1,28 @@
+# batfish/batfish#11015: fw's policy P (zone A to B) matches only
+# source-address any-ipv6, and Q (zone B to A) only application
+# junos-icmp6-all, so neither matches an IPv4 packet: the device denies
+# IPv4 TCP 80 and ICMP echo in both directions by its default policy
+# (show/fw/show_security_match-policies_*, show/h1/, show/h2/). Batfish
+# converts each term with the IPv6-only match left out, so P and Q match
+# every packet and it permits all four. The SSH packets, which the device
+# permits by SSH-A-B and SSH-B-A, are not listed: Batfish agrees on them.
+entries:
+  - hostname: fw
+    test_name: test_filter_matches
+    failures:
+      - "@enter(fw[ge-0/0/0.0]) {'srcIps': '10.0.1.2', 'dstIps': '10.0.2.2', 'ipProtocols': ['tcp'], 'srcPorts': '40000', 'dstPorts': '80'}: device DENY, Batfish PERMIT"
+      - "@enter(fw[ge-0/0/0.0]) {'srcIps': '10.0.1.2', 'dstIps': '10.0.2.2', 'ipProtocols': ['icmp'], 'icmpTypes': [8], 'icmpCodes': [0]}: device DENY, Batfish PERMIT"
+      - "@enter(fw[ge-0/0/1.0]) {'srcIps': '10.0.2.2', 'dstIps': '10.0.1.2', 'ipProtocols': ['tcp'], 'srcPorts': '40000', 'dstPorts': '80'}: device DENY, Batfish PERMIT"
+      - "@enter(fw[ge-0/0/1.0]) {'srcIps': '10.0.2.2', 'dstIps': '10.0.1.2', 'ipProtocols': ['icmp'], 'icmpTypes': [8], 'icmpCodes': [0]}: device DENY, Batfish PERMIT"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11015
+  # The same four packets sent by the hosts: each got no answer through fw,
+  # and Batfish's traceroute, with P and Q permitting them, accepts each.
+  - test_name: test_connectivity_matrix
+    failures:
+      - "10.0.1.2 -> 10.0.2.2 (ipProtocols=['tcp'], dstPorts=80), round_trip: device failure, Batfish ACCEPTED"
+      - "10.0.1.2 -> 10.0.2.2 (ipProtocols=['icmp'], icmpTypes=[8], icmpCodes=[0]), round_trip: device failure, Batfish ACCEPTED"
+      - "10.0.2.2 -> 10.0.1.2 (ipProtocols=['tcp'], dstPorts=80), round_trip: device failure, Batfish ACCEPTED"
+      - "10.0.2.2 -> 10.0.1.2 (ipProtocols=['icmp'], icmpTypes=[8], icmpCodes=[0]), round_trip: device failure, Batfish ACCEPTED"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11015
