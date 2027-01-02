@@ -49,14 +49,9 @@ priority decides:
 
 ## What Batfish does
 
-Batfish reads `ETHER_TYPE` as an integer. `"0x0800"` fails to
-deserialize, and Batfish discards the whole ACL_RULE table with the warning
-`Failed to deserialize ACL_RULE: Cannot deserialize value of type
-java.lang.Integer from String "0x0800"`. FROM_H1 is then an ACL with no
-lines, still bound to Ethernet0, and Batfish denies the TCP and UDP
-packets, which the device forwards (`no-match`). The ICMP case matches the
-device only because Batfish denies every packet. `validation/sickbay.yaml`
-has the expected failure.
+Batfish reads the hex `ETHER_TYPE` values. It converts DROP_ICMP and
+FORWARD_H1, and ignores DROP_TCP_IPV6, whose EtherType is not IPv4's,
+with a warning. All three packets get the device's verdict.
 
 ## Build
 
