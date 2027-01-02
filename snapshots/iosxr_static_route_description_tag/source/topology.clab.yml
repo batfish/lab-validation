@@ -1,0 +1,25 @@
+# IOS XR static routes with `description` followed by `tag` (and
+# `permanent`), redistributed into BGP by a route-policy that passes only
+# tag 100.
+#   xr eth1 (Gi0/0/0/0) 10.1.1.0/31 -- frr eth1 10.1.1.1/31
+# xr is AS 65001, frr AS 65002.
+name: iosxr-static-route-description-tag
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - bgpd
+  nodes:
+    xr:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xr.cfg
+      env:
+        QEMU_CPU: qemu64
+    frr:
+      kind: frr
+      startup-config: configs/frr.conf
+  links:
+    - endpoints: ["xr:eth1", "frr:eth1"]
+      mtu: 1500

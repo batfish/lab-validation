@@ -1,0 +1,71 @@
+# Preconditions for iosxr_static_route_description_tag
+# (batfish/batfish#11009).
+#
+# xr redistributes a static route into BGP only if its tag is 100, so the
+# routes frr learns show which static routes xr keeps tag 100 on.
+# 10.0.4.0/24 has no tag, so xr does not advertise it; its absence on frr is
+# checked after the routes that do arrive.
+#
+# IOS XR prints `description` last in its running config
+# (`10.0.1.0/24 10.1.1.1 tag 100 description to-lab`), so Batfish is given
+# the startup configs as written, with `description` before `tag`; the
+# device's running config is under show/.
+configs_from_startup: true
+
+checks:
+  - type: route_exists
+    node: xr
+    table: default
+    prefix: 10.0.1.0/24
+    description: xr installs the static route with description and tag
+  - type: route_exists
+    node: xr
+    table: default
+    prefix: 10.0.4.0/24
+    description: xr installs the static route with a description only
+  - type: command_output
+    node: xr
+    command: show route 10.0.1.0/24 detail
+    matches:
+      - "^ +Tag 100$"
+    description: xr gives tag 100 to the route whose tag follows its description
+  - type: command_output
+    node: xr
+    command: show route 10.0.2.0/24 detail
+    matches:
+      - "^ +Tag 100$"
+      - '^ +10\.1\.1\.1, permanent$'
+    description: xr keeps tag 100 and permanent after the description
+  - type: bgp_peer_established
+    node: frr
+    neighbor: 10.1.1.0
+    description: eBGP session to xr
+  - type: route_exists
+    node: frr
+    table: default
+    prefix: 10.0.1.0/24
+    description: "xr keeps tag 100 after `description to-lab`"
+  - type: route_exists
+    node: frr
+    table: default
+    prefix: 10.0.2.0/24
+    description: "xr keeps tag 100 after `description to-lab`, before `permanent`"
+  - type: route_exists
+    node: frr
+    table: default
+    prefix: 10.0.3.0/24
+    description: xr advertises the static route with tag 100 and no description
+  - type: route_absent
+    node: frr
+    table: default
+    prefix: 10.0.4.0/24
+    description: xr does not advertise the untagged static route
+collect:
+  - node: xr
+    command: show route 10.0.1.0/24 detail
+  - node: xr
+    command: show route 10.0.2.0/24 detail
+  - node: xr
+    command: show route 10.0.3.0/24 detail
+  - node: xr
+    command: show route 10.0.4.0/24 detail

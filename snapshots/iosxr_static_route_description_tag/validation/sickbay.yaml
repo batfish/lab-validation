@@ -1,0 +1,31 @@
+# xr's static routes 10.0.1.0/24 (`description to-lab tag 100`) and
+# 10.0.2.0/24 (`description to-lab tag 100 permanent`) have tag 100 on the
+# device (show/xr/show_route_10.0.1.0_24_detail.txt and
+# show/xr/show_route_10.0.2.0_24_detail.txt), so the route-policy
+# STATIC_TAG_100 redistributes them into BGP and frr learns them. Batfish's
+# IOS XR grammar takes everything after `description` as its text, so it
+# gives these routes no tag, STATIC_TAG_100 drops them, and Batfish has
+# neither in xr's BGP RIB nor in frr's RIBs. 10.0.3.0/24 (`tag 100`, no
+# description) matches on both.
+entries:
+  - hostname: xr
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11009
+    failures:
+      - "Device only: ('default', IosXrBgpRoute(network='10.0.1.0/24'"
+      - "Device only: ('default', IosXrBgpRoute(network='10.0.2.0/24'"
+  - hostname: frr
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11009
+    failures:
+      - "Device only: FrrBgpRoute(vrf='default', network='10.0.1.0/24'"
+      - "Device only: FrrBgpRoute(vrf='default', network='10.0.2.0/24'"
+  - hostname: frr
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11009
+    failures:
+      - "Device only: FrrIpRoute(network='10.0.1.0/24'"
+      - "Device only: FrrIpRoute(network='10.0.2.0/24'"
