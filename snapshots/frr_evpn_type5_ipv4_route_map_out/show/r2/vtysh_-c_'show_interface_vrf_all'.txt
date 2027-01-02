@@ -9,13 +9,13 @@ Interface BLUE is up, line protocol is up
   Multicast config is Not specified by CLI
   Shutdown config is Not specified by CLI
   Type: Ethernet
-  HWaddr: 3a:8e:a9:bc:7d:09
+  HWaddr: 42:77:bf:1e:ac:78
   Interface Type VRF
   Interface Slave Type None
   protodown: off 
 Interface vlan4001 is up, line protocol is up
-  Link ups:       1    last: 2027/01/01 18:32:17.98
-  Link downs:     1    last: 2027/01/01 18:32:17.97
+  Link ups:       1    last: 2027/01/02 09:37:24.95
+  Link downs:     1    last: 2027/01/02 09:37:24.94
   Total Carrier Changes: 1
   vrf: BLUE
   index 7 metric 0 mtu 1500 speed 0 txqlen 1000
@@ -24,16 +24,16 @@ Interface vlan4001 is up, line protocol is up
   Multicast config is Not specified by CLI
   Shutdown config is Not specified by CLI
   Type: Ethernet
-  HWaddr: 0a:02:02:af:5c:c2
-  inet6 fe80::802:2ff:feaf:5cc2/64
+  HWaddr: 46:4b:bc:5e:56:81
+  inet6 fe80::444b:bcff:fe5e:5681/64
   Interface Type Vlan
   Interface Slave Type Vrf
   VLAN Id 4001
   protodown: off 
   Parent interface: bridge
 Interface bridge is up, line protocol is up
-  Link ups:       1    last: 2027/01/01 18:32:17.98
-  Link downs:     2    last: 2027/01/01 18:32:17.97
+  Link ups:       1    last: 2027/01/02 09:37:24.95
+  Link downs:     4    last: 2027/01/02 09:37:24.94
   Total Carrier Changes: 2
   vrf: default
   index 4 metric 0 mtu 1500 speed 0 txqlen 1000
@@ -42,8 +42,8 @@ Interface bridge is up, line protocol is up
   Multicast config is Not specified by CLI
   Shutdown config is Not specified by CLI
   Type: Ethernet
-  HWaddr: 0a:02:02:af:5c:c2
-  inet6 fe80::802:2ff:feaf:5cc2/64
+  HWaddr: 46:4b:bc:5e:56:81
+  inet6 fe80::444b:bcff:fe5e:5681/64
   Interface Type Bridge
   Interface Slave Type None
   Bridge VLAN-aware: yes
@@ -59,32 +59,32 @@ Interface eth0 is up, line protocol is up
   Multicast config is Not specified by CLI
   Shutdown config is Not specified by CLI
   Type: Ethernet
-  HWaddr: 96:27:10:ff:55:40
+  HWaddr: fa:d3:3b:03:21:b5
   inet 172.20.20.3/24
   inet6 3fff:172:20:20::3/64
-  inet6 fe80::9427:10ff:feff:5540/64
+  inet6 fe80::f8d3:3bff:fe03:21b5/64
   Interface Type VETH
   Interface Slave Type None
   protodown: off 
-  Parent interface: vlan4001
+  Parent interface: vxlan10100
 Interface eth1 is up, line protocol is up
   Link ups:       0    last: (never)
   Link downs:     0    last: (never)
   Total Carrier Changes: 2
   vrf: default
-  index 9 metric 0 mtu 1500 speed 10000 txqlen 0
+  index 8 metric 0 mtu 1500 speed 10000 txqlen 0
   flags: <UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>
   MPLS  Not specified by CLI
   Multicast config is Not specified by CLI
   Shutdown config is Not specified by CLI
   Type: Ethernet
-  HWaddr: aa:c1:ab:fa:fe:cc
+  HWaddr: aa:c1:ab:5b:5f:26
   inet 10.0.12.1/31
-  inet6 fe80::a8c1:abff:fefa:fecc/64
+  inet6 fe80::a8c1:abff:fe5b:5f26/64
   Interface Type VETH
   Interface Slave Type None
   protodown: off 
-  Parent ifindex: 8
+  Parent ifindex: 9
 Interface lo is up, line protocol is up
   Link ups:       0    last: (never)
   Link downs:     0    last: (never)
@@ -101,8 +101,8 @@ Interface lo is up, line protocol is up
   Interface Slave Type None
   protodown: off 
 Interface vxlan10100 is up, line protocol is up
-  Link ups:       1    last: 2027/01/01 18:32:17.99
-  Link downs:     0    last: (never)
+  Link ups:       1    last: 2027/01/02 09:37:24.96
+  Link downs:     1    last: 2027/01/02 09:37:24.89
   Total Carrier Changes: 0
   vrf: default
   index 6 metric 0 mtu 1500 speed 0 txqlen 1000
@@ -111,8 +111,8 @@ Interface vxlan10100 is up, line protocol is up
   Multicast config is Not specified by CLI
   Shutdown config is Not specified by CLI
   Type: Ethernet
-  HWaddr: 0a:02:02:af:5c:c2
-  inet6 fe80::802:2ff:feaf:5cc2/64
+  HWaddr: 46:4b:bc:5e:56:81
+  inet6 fe80::444b:bcff:fe5e:5681/64
   Interface Type Vxlan
   Interface Slave Type Bridge
   VTEP IP: 10.255.0.2
@@ -120,7 +120,7 @@ Interface vxlan10100 is up, line protocol is up
   Master interface: bridge
   protodown: off 
 Interface vxlan104001 is up, line protocol is up
-  Link ups:       1    last: 2027/01/01 18:32:17.98
+  Link ups:       1    last: 2027/01/02 09:37:24.95
   Link downs:     0    last: (never)
   Total Carrier Changes: 0
   vrf: default
@@ -130,8 +130,8 @@ Interface vxlan104001 is up, line protocol is up
   Multicast config is Not specified by CLI
   Shutdown config is Not specified by CLI
   Type: Ethernet
-  HWaddr: de:f6:dc:5e:f8:f5
-  inet6 fe80::dcf6:dcff:fe5e:f8f5/64
+  HWaddr: 8e:1e:e0:95:09:df
+  inet6 fe80::8c1e:e0ff:fe95:9df/64
   Interface Type Vxlan
   Interface Slave Type Bridge
   VTEP IP: 10.255.0.2

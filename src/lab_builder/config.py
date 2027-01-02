@@ -628,6 +628,7 @@ FRR = VendorProfile(
         # EVPN type-5 and type-3 routes (FrrValidator.validate_evpn_rib_routes).
         "vtysh -c 'show bgp l2vpn evpn route type prefix'",
         "vtysh -c 'show bgp l2vpn evpn route type multicast'",
+        "vtysh -c 'show evpn vni json'",
     ],
     config_command="vtysh -c 'show running-config'",
     boot_timeout_seconds=120,

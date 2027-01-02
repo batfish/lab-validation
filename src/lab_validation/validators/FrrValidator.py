@@ -18,15 +18,21 @@ from lab_validation.parsers.frr.commands.evpn_routes import (
     parse_show_bgp_l2vpn_evpn_route_type_multicast,
     parse_show_bgp_l2vpn_evpn_route_type_prefix,
 )
+from lab_validation.parsers.frr.commands.evpn_vni import parse_show_evpn_vni_json
 from lab_validation.parsers.frr.commands.routes import (
     parse_show_ip_route_vrf_all_json_by_vrf,
 )
+from lab_validation.parsers.frr.models.evpn_vni import FrrEvpnVni
 from lab_validation.parsers.frr.models.routes import FrrEvpnType5Route, FrrIpRoute
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
 from lab_validation.validators.batfish_models.routes import BgpRibRoute, EvpnRibRoute
+from lab_validation.validators.batfish_models.vxlan import (
+    EvpnL3Vni,
+    VxlanVniProperties,
+)
 
 from .CumulusFrrValidator import CumulusFrrValidator, _diff_bgp_routes_cost
 from .utils.bgp_sessions import compare_bgp_sessions
@@ -115,6 +121,7 @@ class FrrValidator(CumulusFrrValidator):
     SHOW_EVPN_TYPE3_FILENAME_TXT = (
         "vtysh_-c_'show_bgp_l2vpn_evpn_route_type_multicast'.txt"
     )
+    SHOW_EVPN_VNI_FILENAME_TXT = "vtysh_-c_'show_evpn_vni_json'.txt"
 
     def validate_bgp_rib_routes(
         self, bgp_routes: Sequence[BgpRibRoute]
@@ -216,6 +223,73 @@ class FrrValidator(CumulusFrrValidator):
         ]
         diffs = self._compare_all_interfaces(show_interfaces, batfish_interfaces)
         return {kind: found for kind, found in diffs.items() if found}
+
+    def validate_vxlan_vni_properties(
+        self, vnis: Sequence[VxlanVniProperties]
+    ) -> dict[Any, Any] | None:
+        """Compares the L2 VNIs and their flood lists with 'show evpn vni json'.
+
+        Failures are keyed by VNI. Returns None when the lab did not collect the
+        command or the device lists no L2 VNI.
+        """
+        device = {v.vni: v for v in self._evpn_vnis() if v.vni_type == "L2"}
+        if not device:
+            return None
+        batfish = {v.vni: v for v in vnis if v.vlan is not None}
+        failures: dict[Any, Any] = {}
+        for vni, dev in sorted(device.items()):
+            bf_vni = batfish.get(vni)
+            if bf_vni is None:
+                failures[vni] = "VNI missing in Batfish"
+            elif bf_vni.vtep_flood_list != dev.remote_vteps:
+                failures[vni] = {
+                    "vtep_flood_list": {
+                        "device": sorted(dev.remote_vteps),
+                        "batfish": f"multicast group {bf_vni.multicast_group}"
+                        if bf_vni.vtep_flood_list is None
+                        else sorted(bf_vni.vtep_flood_list),
+                    }
+                }
+        for vni in sorted(set(batfish) - set(device)):
+            failures[vni] = {"device": "not an L2 VNI", "batfish": "L2 VNI"}
+        return failures
+
+    def validate_vxlan_l3_vnis(
+        self, vnis: Sequence[EvpnL3Vni]
+    ) -> dict[Any, Any] | None:
+        """Checks that Batfish has each L3 VNI of 'show evpn vni json', in the
+        VRF the device associates it with.
+
+        An L3 VNI with no VXLAN device is not compared: the output has no state,
+        and this is the only sign that a VNI is not in use. Returns None when
+        the lab did not collect the command or no L3 VNI is left.
+        """
+        device = [
+            v
+            for v in self._evpn_vnis()
+            if v.vni_type == "L3" and v.vxlan_interface is not None
+        ]
+        if not device:
+            return None
+        batfish = {(v.vni, v.vrf) for v in vnis}
+        failures: dict[Any, Any] = {}
+        for dev in sorted(device, key=lambda v: v.vni):
+            if (dev.vni, dev.tenant_vrf) in batfish:
+                continue
+            vrfs = sorted(vrf for vni, vrf in batfish if vni == dev.vni)
+            failures[dev.vni] = (
+                {"vrf": {"device": dev.tenant_vrf, "batfish": ", ".join(vrfs)}}
+                if vrfs
+                else "VNI missing in Batfish"
+            )
+        return failures
+
+    def _evpn_vnis(self) -> list[FrrEvpnVni]:
+        show_path = path.join(self.device_path, self.SHOW_EVPN_VNI_FILENAME_TXT)
+        if not path.isfile(show_path):
+            return []
+        with open(show_path) as fp:
+            return parse_show_evpn_vni_json(fp.read())
 
     def _parse_routes(self) -> Sequence[FrrIpRoute]:
         with open(

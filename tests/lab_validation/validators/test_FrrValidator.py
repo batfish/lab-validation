@@ -7,6 +7,10 @@ from pybatfish.datamodel.route import NextHop, NextHopDiscard, NextHopIp, NextHo
 
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.routes import EvpnRibRoute
+from lab_validation.validators.batfish_models.vxlan import (
+    EvpnL3Vni,
+    VxlanVniProperties,
+)
 from lab_validation.validators.FrrValidator import FrrValidator
 
 
@@ -239,3 +243,130 @@ def test_evpn_type3_route_differences(tmp_path: Path) -> None:
         "metric=0, local_preference=None, weight=32768, as_path=(), "
         "origin_type='igp', route_targets=frozenset({'65102:10100'}))"
     ]
+
+
+def _write_evpn_vnis(device_path: Path, *vnis: dict) -> None:
+    (device_path / FrrValidator.SHOW_EVPN_VNI_FILENAME_TXT).write_text(
+        json.dumps({str(v["vni"]): v for v in vnis})
+    )
+
+
+def _device_l2_vni(vni: int, *remote_vteps: str) -> dict:
+    result = {
+        "vni": vni,
+        "type": "L2",
+        "vxlanIf": f"vxlan{vni}",
+        "numRemoteVteps": len(remote_vteps),
+        "tenantVrf": "default",
+        "vlan": 100,
+    }
+    if remote_vteps:
+        result["remoteVteps"] = list(remote_vteps)
+    return result
+
+
+def _device_l3_vni(vni: int, vrf: str, vxlan_if: str) -> dict:
+    return {
+        "vni": vni,
+        "type": "L3",
+        "vxlanIf": vxlan_if,
+        "numRemoteVteps": "n/a",
+        "tenantVrf": vrf,
+        "vlan": 4001,
+    }
+
+
+def _batfish_l2_vni(
+    vni: int, flood_list: set[str] | None, multicast_group: str | None = None
+) -> VxlanVniProperties:
+    return VxlanVniProperties(
+        node="r1",
+        vrf="default",
+        vni=vni,
+        vlan=100,
+        local_vtep_ip="10.255.0.1",
+        multicast_group=multicast_group,
+        vtep_flood_list=None if flood_list is None else frozenset(flood_list),
+    )
+
+
+def test_vxlan_vni_properties_match(tmp_path: Path) -> None:
+    _write_evpn_vnis(
+        tmp_path,
+        _device_l2_vni(10100, "10.255.0.2"),
+        _device_l2_vni(10200),
+        _device_l3_vni(104001, "BLUE", "vxlan104001"),
+    )
+    batfish = [_batfish_l2_vni(10100, {"10.255.0.2"}), _batfish_l2_vni(10200, set())]
+
+    assert FrrValidator(tmp_path).validate_vxlan_vni_properties(batfish) == {}
+
+
+def test_vxlan_vni_properties_differences(tmp_path: Path) -> None:
+    _write_evpn_vnis(
+        tmp_path,
+        _device_l2_vni(10100, "10.255.0.2"),
+        _device_l2_vni(10200),
+        _device_l2_vni(10300, "10.255.0.2"),
+    )
+    batfish = [
+        _batfish_l2_vni(10100, {"10.255.0.3"}),
+        _batfish_l2_vni(10300, None, "239.1.1.1"),
+        _batfish_l2_vni(10400, set()),
+    ]
+
+    assert FrrValidator(tmp_path).validate_vxlan_vni_properties(batfish) == {
+        10100: {
+            "vtep_flood_list": {"device": ["10.255.0.2"], "batfish": ["10.255.0.3"]}
+        },
+        10200: "VNI missing in Batfish",
+        10300: {
+            "vtep_flood_list": {
+                "device": ["10.255.0.2"],
+                "batfish": "multicast group 239.1.1.1",
+            }
+        },
+        10400: {"device": "not an L2 VNI", "batfish": "L2 VNI"},
+    }
+
+
+def test_vxlan_l3_vnis_match(tmp_path: Path) -> None:
+    """An L3 VNI without a VXLAN device is not compared."""
+    _write_evpn_vnis(
+        tmp_path,
+        _device_l3_vni(104001, "BLUE", "vxlan104001"),
+        _device_l3_vni(104002, "RED", "None"),
+    )
+    batfish = [EvpnL3Vni(node="r1", vrf="BLUE", vni=104001)]
+
+    assert FrrValidator(tmp_path).validate_vxlan_l3_vnis(batfish) == {}
+
+
+def test_vxlan_l3_vnis_differences(tmp_path: Path) -> None:
+    _write_evpn_vnis(
+        tmp_path,
+        _device_l3_vni(104001, "BLUE", "vxlan104001"),
+        _device_l3_vni(104002, "RED", "vxlan104002"),
+    )
+    batfish = [EvpnL3Vni(node="r1", vrf="GREEN", vni=104001)]
+
+    assert FrrValidator(tmp_path).validate_vxlan_l3_vnis(batfish) == {
+        104001: {"vrf": {"device": "BLUE", "batfish": "GREEN"}},
+        104002: "VNI missing in Batfish",
+    }
+
+
+def test_vxlan_vnis_not_collected(tmp_path: Path) -> None:
+    validator = FrrValidator(tmp_path)
+
+    assert validator.validate_vxlan_vni_properties([]) is None
+    assert validator.validate_vxlan_l3_vnis([]) is None
+
+
+def test_vxlan_vnis_none_of_the_type(tmp_path: Path) -> None:
+    """With no VNI of a type, there is nothing to compare for it."""
+    validator = FrrValidator(tmp_path)
+    _write_evpn_vnis(tmp_path, _device_l3_vni(104001, "BLUE", "None"))
+
+    assert validator.validate_vxlan_vni_properties([]) is None
+    assert validator.validate_vxlan_l3_vnis([]) is None
