@@ -422,6 +422,7 @@ IOSXR_SHOW_COMMANDS = [
     "show route vrf all",
     "show bgp all all",
     "show bgp all all neighbors",
+    "show bgp vrf all neighbors",
     "show ospf neighbor",
 ]
 
