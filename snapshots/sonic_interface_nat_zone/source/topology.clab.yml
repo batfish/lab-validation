@@ -1,0 +1,27 @@
+# Two-node SONiC lab: an INTERFACE entry with nat_zone (batfish/batfish#11108).
+#
+# Topology:
+#   s1 ---[Ethernet0, nat_zone 1]---[Ethernet0]--- s2
+#      ---[Ethernet4]---------------[Ethernet4]---
+#     s1 Ethernet0 192.168.12.0/31           s2 Ethernet0 192.168.12.1/31
+#     s1 Ethernet4 192.168.12.2/31           s2 Ethernet4 192.168.12.3/31
+#     Loopback0: 1.1.1.1/32                  Loopback0: 2.2.2.2/32
+
+name: sonic-interface-nat-zone
+
+topology:
+  kinds:
+    sonic-vm:
+      image: vrnetlab/sonic_sonic-vs:202605
+
+  nodes:
+    s1:
+      kind: sonic-vm
+      startup-config: configs/s1.json
+    s2:
+      kind: sonic-vm
+      startup-config: configs/s2.json
+
+  links:
+    - endpoints: ["s1:eth1", "s2:eth1"]
+    - endpoints: ["s1:eth2", "s2:eth2"]
