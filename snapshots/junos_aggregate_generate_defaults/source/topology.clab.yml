@@ -1,0 +1,28 @@
+# Junos `aggregate defaults` and `generate defaults` lab.
+#
+# r1 builds aggregate and generated routes that take `tag` and `discard`
+# from the `defaults` statements of `routing-options aggregate` and
+# `routing-options generate`. r2 only gives the generated route's
+# contributor, a static route on r1, a forwarding next hop.
+#
+# Topology:
+#   r1 ge-0/0/0 (eth1) 10.1.1.1/24 --- r2 ge-0/0/0 (eth1) 10.1.1.2/24
+#
+# Interface mapping: containerlab ethN+1 = Junos ge-0/0/N
+
+name: junos-aggregate-generate-defaults
+
+topology:
+  nodes:
+    r1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r1.cfg
+    r2:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/r2.cfg
+
+  links:
+    # r1 ge-0/0/0 (eth1) <-> r2 ge-0/0/0 (eth1)
+    - endpoints: ["r1:eth1", "r2:eth1"]
