@@ -1,0 +1,35 @@
+# Batfish is given each node's startup config as written: FRR stores only
+# the last `match ip address prefix-list` of a route-map entry, so the
+# collected running config (kept under show/) does not have the line this
+# lab is about.
+configs_from_startup: true
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 172.16.0.0
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 172.16.0.1
+  # r2 originates both prefixes and sends both to r1.
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 10.0.0.0/8
+  - type: route_exists
+    node: r2
+    table: default
+    prefix: 192.168.0.0/16
+  # r1's route map RM matches prefix-list B only (the second match line
+  # replaces the first), so it accepts 192.168.0.0/16 ...
+  - type: route_next_hops
+    description: 192.168.0.0/16 matches prefix-list B in RM 10
+    node: r1
+    table: default
+    prefix: 192.168.0.0/16
+    next_hops: [172.16.0.0]
+  # ... and denies 10.0.0.0/8, which only prefix-list A permits.
+  - type: route_absent
+    description: 10.0.0.0/8 matches only prefix-list A, which RM 10 no longer uses
+    node: r1
+    table: default
+    prefix: 10.0.0.0/8
