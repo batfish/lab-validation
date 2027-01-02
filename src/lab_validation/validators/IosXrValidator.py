@@ -12,6 +12,9 @@ from pybatfish.datamodel import (
     NextHopVrf,
 )
 
+from lab_validation.parsers.ios.commands.bgp_neighbors import (
+    parse_show_ip_bgp_all_neighbor,
+)
 from lab_validation.parsers.iosxr.commands.interfaces import parse_show_interfaces
 from lab_validation.parsers.iosxr.commands.route import (
     parse_show_route,
@@ -23,6 +26,7 @@ from lab_validation.parsers.iosxr.commands.show_bgp_all_all import (
 from lab_validation.parsers.iosxr.models.bgp import IosXrBgpRoute
 from lab_validation.parsers.iosxr.models.interfaces import IosXrInterface
 from lab_validation.parsers.iosxr.models.routes import IosXrRoute
+from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
 )
@@ -32,6 +36,7 @@ from lab_validation.validators.batfish_models.runtime_data import (
     NodeRuntimeData,
 )
 from lab_validation.validators.utils.admin_states import compare_admin_state
+from lab_validation.validators.utils.bgp_sessions import compare_bgp_sessions
 
 from .utils.validation_utils import (
     CostResult,
@@ -283,6 +288,33 @@ class IosXrValidator(VendorValidator):
             if vrf != route_vrf and r == route:
                 return True
         return False
+
+    def validate_bgp_sessions(
+        self, sessions: Sequence[BgpSessionState]
+    ) -> dict[Any, Any] | None:
+        """Compares the sessions of the default VRF, and those of the other
+        VRFs if their neighbors were collected."""
+        default_path = self.device_path / "show_bgp_all_all_neighbors.txt"
+        vrf_path = self.device_path / "show_bgp_vrf_all_neighbors.txt"
+        paths = [p for p in (default_path, vrf_path) if p.is_file()]
+        if not paths:
+            return None
+        device = [
+            BgpSessionState(
+                vrf=n.vrf,
+                remote_ip=n.neighbor,
+                established=n.state == "Established",
+            )
+            for path in paths
+            for n in parse_show_ip_bgp_all_neighbor(path.read_text())
+            if n.vrf not in IGNORED_VRFS
+        ]
+        batfish = [
+            s
+            for s in sessions
+            if s.vrf not in IGNORED_VRFS and (s.vrf == "default" or vrf_path.is_file())
+        ]
+        return compare_bgp_sessions(device, batfish)
 
     def validate_interface_properties(
         self,

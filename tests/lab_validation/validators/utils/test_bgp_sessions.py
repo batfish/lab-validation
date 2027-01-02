@@ -6,6 +6,7 @@ import pytest
 from lab_validation.validators.AristaValidator import AristaValidator
 from lab_validation.validators.batfish_models.bgp_session import BgpSessionState
 from lab_validation.validators.IosValidator import IosValidator
+from lab_validation.validators.IosXrValidator import IosXrValidator
 from lab_validation.validators.JunosValidator import JunosValidator
 from lab_validation.validators.utils.bgp_sessions import compare_bgp_sessions
 from lab_validation.validators.vendor_validator import VendorValidator
@@ -91,6 +92,13 @@ def test_ipv6_peers_and_listen_ranges_are_left_out() -> None:
             ),
         ),
         (
+            IosXrValidator,
+            "show_bgp_all_all_neighbors.txt",
+            "BGP neighbor is 10.0.0.1\n"
+            " Remote AS 2, local AS 1, external link\n"
+            "  BGP state = Established, up for 00:00:01\n",
+        ),
+        (
             JunosValidator,
             "show_bgp_neighbor_|_display_json.txt",
             json.dumps(
@@ -130,3 +138,60 @@ def test_arista_unconverted_command_is_not_compared(tmp_path: Path) -> None:
         '{"errors": ["This is an unconverted command"]}'
     )
     assert AristaValidator(tmp_path).validate_bgp_sessions([]) is None
+
+
+def _xr_neighbor(peer: str, state: str, vrf: str | None = None) -> str:
+    suffix = "" if vrf is None else f", vrf {vrf}"
+    return f"BGP neighbor is {peer}{suffix}\n  BGP state = {state}\n"
+
+
+def test_iosxr_compares_the_sessions_of_vrfs(tmp_path: Path) -> None:
+    (tmp_path / "show_bgp_all_all_neighbors.txt").write_text(
+        _xr_neighbor("10.0.0.1", "Established")
+    )
+    (tmp_path / "show_bgp_vrf_all_neighbors.txt").write_text(
+        _xr_neighbor("10.0.0.3", "Established", "red")
+        + _xr_neighbor("10.0.0.5", "Active", "blue")
+    )
+    batfish = [
+        _session("10.0.0.1", True),
+        _session("10.0.0.3", False, "red"),
+        _session("10.0.0.5", True, "blue"),
+    ]
+    assert IosXrValidator(tmp_path).validate_bgp_sessions(batfish) == {
+        "BGP session in VRF blue to 10.0.0.5": (
+            "device: not established, Batfish: established"
+        ),
+        "BGP session in VRF red to 10.0.0.3": (
+            "device: established, Batfish: not established"
+        ),
+    }
+
+
+def test_iosxr_leaves_out_vrfs_whose_neighbors_were_not_collected(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "show_bgp_all_all_neighbors.txt").write_text("")
+    batfish = [_session("10.0.0.1", True, "red")]
+    assert IosXrValidator(tmp_path).validate_bgp_sessions(batfish) == {}
+
+
+def test_iosxr_leaves_out_ignored_vrfs(tmp_path: Path) -> None:
+    (tmp_path / "show_bgp_all_all_neighbors.txt").write_text("")
+    (tmp_path / "show_bgp_vrf_all_neighbors.txt").write_text(
+        _xr_neighbor("10.0.0.1", "Established", "clab-mgmt")
+    )
+    batfish = [_session("10.0.0.3", True, "clab-mgmt")]
+    assert IosXrValidator(tmp_path).validate_bgp_sessions(batfish) == {}
+
+
+@pytest.mark.parametrize("output", ["", "% BGP instance 'default' not active\n"])
+def test_iosxr_file_without_neighbors_is_compared(tmp_path: Path, output: str) -> None:
+    (tmp_path / "show_bgp_all_all_neighbors.txt").write_text(output)
+    assert IosXrValidator(tmp_path).validate_bgp_sessions(
+        [_session("10.0.0.1", True)]
+    ) == {
+        "BGP session in VRF default to 10.0.0.1": (
+            "device: no session, Batfish: established"
+        )
+    }

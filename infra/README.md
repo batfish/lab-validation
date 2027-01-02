@@ -902,6 +902,7 @@ including `clab-mgmt`.
 | `show route vrf all`         | `show/<node>/`    | All VRF routes       |
 | `show bgp all all`           | `show/<node>/`    | BGP routes, all AFs  |
 | `show bgp all all neighbors` | `show/<node>/`    | BGP peer details     |
+| `show bgp vrf all neighbors` | `show/<node>/`    | BGP peers in VRFs    |
 | `show ospf neighbor`         | `show/<node>/`    | OSPF status          |
 
 The collector first runs `terminal exec prompt no-timestamp`; the
