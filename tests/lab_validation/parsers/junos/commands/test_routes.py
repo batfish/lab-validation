@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from lab_validation.parsers.junos.commands.routes import (
     _parse_as_path_with_origin,
     _parse_evpn_ethernet_segment_destination,
@@ -18,6 +20,65 @@ from lab_validation.parsers.junos.models.routes import (
     JunosEvpnRoute,
     JunosMainRibRoute,
 )
+
+# vSRX 21.3R1.9's answer for a routing table that does not exist: the message is
+# not followed by a comma, and the object and its array are not closed.
+_VSRX_NO_TABLE = """{
+    "xnm:error" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/xnm/1.1/xnm",
+                        "xmlns:xnm" : "http://xml.juniper.net/xnm/1.1/xnm"
+                       },
+        "source-daemon" : [
+        {
+            "data" : "routing"
+        }
+        ],
+        "message" : [
+        {
+            "data" : "No routing tables matching specification."
+        }
+        ]
+        "cli" : [
+        {
+            "banner" : [
+            {
+            }
+            ]
+        }
+        ]
+}
+"""
+
+# What vJunos-router, vJunos-switch, and vJunos Evolved print instead.
+_VJUNOS_NO_TABLE = """{
+    "route-table-error" : [
+    {
+        "route-table-error-str" : [
+        {
+            "data" : "No routing tables matching specification."
+        }
+        ]
+    }
+    ]
+}
+"""
+
+
+# BGP configured, with or without "family evpn", and no EVPN route.
+_NO_EVPN_ROUTES = """{
+    "route-information" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/25.4R0/junos-routing"}
+    }
+    ]
+}
+"""
+
+
+@pytest.mark.parametrize("text", [_VSRX_NO_TABLE, _VJUNOS_NO_TABLE, _NO_EVPN_ROUTES])
+def test_evpn_originated_as_paths_without_evpn(text: str) -> None:
+    assert parse_show_route_evpn_extensive_originated_as_paths(text) == {}
 
 
 def test_show_route_display_json() -> None:

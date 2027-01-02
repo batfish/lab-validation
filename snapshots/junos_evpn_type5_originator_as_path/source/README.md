@@ -39,6 +39,5 @@ For pe1's connected 10.99.0.0/31 the originated entry has an empty path
 (`AS path: I`), and pe2 receives it with an empty path.
 
 `show route | display json` prints no AS path for an entry the device
-originates, so the lab collects `show route table bgp.evpn.0 extensive |
-display json` (see `checks.yaml`), from which `test_evpn_rib_routes` reads the
-originated entries' AS paths.
+originates. `test_evpn_rib_routes` reads the originated entries' AS paths from
+`show route table bgp.evpn.0 extensive | display json`.

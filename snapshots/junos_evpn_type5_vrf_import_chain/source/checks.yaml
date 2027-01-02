@@ -36,8 +36,3 @@ checks:
     table: S.inet.0
     prefix: 10.2.1.0/24
     description: "target:65000:22 route in S, accepted by IMPORT-22, the second of S's policies"
-
-# The route targets of each type 5 route pe2 receives.
-collect:
-  - node: pe2
-    command: show route table bgp.evpn.0 extensive | display json

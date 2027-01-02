@@ -846,9 +846,9 @@ class JunosValidator(VendorValidator):
     ) -> Sequence[JunosEvpnRoute]:
         """Sets the AS path and origin of routes the device originates.
 
-        `show route | display json` prints none for them, so they stay None
-        (not compared) unless the lab collected
-        `show route table bgp.evpn.0 extensive | display json`, which does.
+        `show route | display json` prints none for them;
+        `show route table bgp.evpn.0 extensive | display json` does. In a
+        snapshot without that output they stay None (not compared).
         """
         extensive_path = path.join(
             self.device_path, JunosValidator.SHOW_EVPN_ROUTE_EXTENSIVE_FILENAME

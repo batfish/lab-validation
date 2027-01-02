@@ -41,10 +41,6 @@ checks:
 # The communities of each type 5 route, as pe1 sends it and pe2 receives it.
 collect:
   - node: pe1
-    command: show route table bgp.evpn.0 extensive | display json
-  - node: pe2
-    command: show route table bgp.evpn.0 extensive | display json
-  - node: pe1
     command: show route advertising-protocol bgp 10.255.0.2 table bgp.evpn.0 extensive | display json
   - node: pe2
     command: show route receive-protocol bgp 10.255.0.1 table bgp.evpn.0 extensive | display json
