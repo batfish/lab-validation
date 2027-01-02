@@ -1,0 +1,40 @@
+{
+  "fw": [
+    {
+      "filter": "~SECURITY_POLICIES_TO~ge-0/0/1.0",
+      "start_location": "@enter(fw[ge-0/0/0.0])",
+      "headers": {"srcIps": "10.0.1.2", "dstIps": "10.0.2.2", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "80"},
+      "action": "DENY"
+    },
+    {
+      "filter": "~SECURITY_POLICIES_TO~ge-0/0/1.0",
+      "start_location": "@enter(fw[ge-0/0/0.0])",
+      "headers": {"srcIps": "10.0.1.2", "dstIps": "10.0.2.2", "ipProtocols": ["icmp"], "icmpTypes": [8], "icmpCodes": [0]},
+      "action": "DENY"
+    },
+    {
+      "filter": "~SECURITY_POLICIES_TO~ge-0/0/1.0",
+      "start_location": "@enter(fw[ge-0/0/0.0])",
+      "headers": {"srcIps": "10.0.1.2", "dstIps": "10.0.2.2", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "22"},
+      "action": "PERMIT"
+    },
+    {
+      "filter": "~SECURITY_POLICIES_TO~ge-0/0/0.0",
+      "start_location": "@enter(fw[ge-0/0/1.0])",
+      "headers": {"srcIps": "10.0.2.2", "dstIps": "10.0.1.2", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "80"},
+      "action": "DENY"
+    },
+    {
+      "filter": "~SECURITY_POLICIES_TO~ge-0/0/0.0",
+      "start_location": "@enter(fw[ge-0/0/1.0])",
+      "headers": {"srcIps": "10.0.2.2", "dstIps": "10.0.1.2", "ipProtocols": ["icmp"], "icmpTypes": [8], "icmpCodes": [0]},
+      "action": "DENY"
+    },
+    {
+      "filter": "~SECURITY_POLICIES_TO~ge-0/0/0.0",
+      "start_location": "@enter(fw[ge-0/0/1.0])",
+      "headers": {"srcIps": "10.0.2.2", "dstIps": "10.0.1.2", "ipProtocols": ["tcp"], "srcPorts": "40000", "dstPorts": "22"},
+      "action": "PERMIT"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+# One vSRX (Junos 21.3R1.9) between two FRR hosts, for
+# batfish/batfish#11015. Zone A to B has policy P (source-address
+# any-ipv6), zone B to A has policy Q (application junos-icmp6-all); each
+# direction also permits SSH. The default policy is deny-all.
+#
+#   h1 eth1 -- fw ge-0/0/0   10.0.1.0/24   zone A
+#   fw ge-0/0/1 -- h2 eth1   10.0.2.0/24   zone B
+#
+# Links use the Linux default MTU of 1500 rather than containerlab's 9500.
+
+name: junos-srx-policy-ipv6-only-match
+
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - staticd
+
+  nodes:
+    fw:
+      kind: juniper_vsrx
+      image: vrnetlab/juniper_vsrx:21.3R1.9
+      startup-config: configs/fw.cfg
+    h1:
+      kind: frr
+      startup-config: configs/h1.conf
+    h2:
+      kind: frr
+      startup-config: configs/h2.conf
+
+  links:
+    - endpoints: ["fw:eth1", "h1:eth1"]
+      mtu: 1500
+    - endpoints: ["fw:eth2", "h2:eth1"]
+      mtu: 1500
