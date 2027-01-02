@@ -2,7 +2,7 @@ import functools
 import ipaddress
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import AbstractSet, Any
 
@@ -101,6 +101,70 @@ def _canonicalize_arista_interface(name: str) -> str:
         ):
             return _ARISTA_IFACE_ABBREVIATIONS[prefix] + name[len(prefix) :]
     return name
+
+
+@attr.s(frozen=True, auto_attribs=True)
+class _BatfishAddedAddresses:
+    """Configuration for which Batfish gives an interface addresses that
+    `show interfaces` does not list on it."""
+
+    # `ip virtual-router address`
+    virtual_router: frozenset[str] = frozenset()
+    # The VRF's `ip address virtual source-nat` address, if the interface has
+    # an `ip address virtual`.
+    source_nat: str | None = None
+
+    def prefixes(self, device_prefixes: Sequence[str]) -> set[str]:
+        """The addresses Batfish may add to an interface with device_prefixes."""
+        result = set()
+        for address in self.virtual_router:
+            ip = ipaddress.ip_address(address)
+            # Batfish gives the address the length of the subnet it is in.
+            for prefix in device_prefixes:
+                subnet = ipaddress.ip_interface(prefix).network
+                if ip in subnet:
+                    result.add(f"{address}/{subnet.prefixlen}")
+        if self.source_nat is not None:
+            result.add(f"{self.source_nat}/32")
+        return result
+
+
+def _parse_batfish_added_addresses(
+    config_lines: Sequence[str],
+) -> dict[str, _BatfishAddedAddresses]:
+    """The _BatfishAddedAddresses of each interface, by lowercased name."""
+    source_nat: dict[str, str] = {}
+    virtual_router: dict[str, set[str]] = {}
+    vrfs: dict[str, str] = {}
+    address_virtual: set[str] = set()
+    interface: str | None = None
+    for line in config_lines:
+        if not line.startswith(" "):
+            match = re.fullmatch(r"interface (\S+)", line)
+            interface = match[1].lower() if match else None
+            if match := re.fullmatch(
+                r"ip address virtual source-nat (?:vrf (\S+) )?address ([\d.]+)", line
+            ):
+                source_nat[match[1] or "default"] = match[2]
+        elif interface is None:
+            continue
+        elif match := re.fullmatch(r" +(?:ip )?vrf (?:forwarding )?(\S+)", line):
+            vrfs[interface] = match[1]
+        elif re.match(r" +ip address virtual ", line):
+            address_virtual.add(interface)
+        elif match := re.fullmatch(r" +ip virtual-router address ([\d.]+)", line):
+            virtual_router.setdefault(interface, set()).add(match[1])
+    return {
+        name: _BatfishAddedAddresses(
+            virtual_router=frozenset(virtual_router.get(name, ())),
+            source_nat=(
+                source_nat.get(vrfs.get(name, "default"))
+                if name in address_virtual
+                else None
+            ),
+        )
+        for name in virtual_router.keys() | address_virtual
+    }
 
 
 def _split_ipv6_zone(nhip: str | None) -> tuple[str | None, str | None]:
@@ -212,6 +276,7 @@ class AristaValidator(VendorValidator):
             batfish_interfaces,
             self._parse_switchport_modes(),
             self._parse_configured_vlan_interfaces(),
+            _parse_batfish_added_addresses(running_config_lines(self.device_path)),
         )
 
     def validate_evpn_rib_routes(
@@ -707,6 +772,7 @@ class AristaValidator(VendorValidator):
         batfish_interfaces: Sequence[InterfaceProperties],
         switchport_modes: dict[str, str] | None = None,
         configured_vlans: AbstractSet[str] = frozenset(),
+        added_addresses: Mapping[str, _BatfishAddedAddresses] | None = None,
     ) -> dict[Any, Any]:
         diffs: dict[Any, Any] = {}
         batfish_index = {i.name.lower(): i for i in batfish_interfaces}
@@ -737,7 +803,11 @@ class AristaValidator(VendorValidator):
             if name not in batfish_index:
                 diffs[name] = f"Missing interface in Batfish: {arista_if}"
                 continue
-            diff = AristaValidator._compare_interface(arista_if, batfish_index[name])
+            diff = AristaValidator._compare_interface(
+                arista_if,
+                batfish_index[name],
+                (added_addresses or {}).get(name, _BatfishAddedAddresses()),
+            )
             if switchport_modes is not None:
                 # EOS lists only switchports; any other interface is mode NONE.
                 device_mode = {k.lower(): v for k, v in switchport_modes.items()}.get(
@@ -754,7 +824,9 @@ class AristaValidator(VendorValidator):
 
     @staticmethod
     def _compare_interface(
-        arista_interface: AristaInterface, batfish_if: InterfaceProperties
+        arista_interface: AristaInterface,
+        batfish_if: InterfaceProperties,
+        added_addresses: _BatfishAddedAddresses,
     ) -> dict[str, str]:
         diff = {}
 
@@ -763,6 +835,14 @@ class AristaValidator(VendorValidator):
                 f"Batfish: {batfish_if.active}, Arista: {arista_interface.line}"
             )
         diff.update(compare_admin_state(arista_interface.admin_up, batfish_if))
+
+        device = set(arista_interface.prefixes)
+        batfish = set(batfish_if.all_prefixes)
+        allowed = device | added_addresses.prefixes(arista_interface.prefixes)
+        if not device <= batfish <= allowed:
+            diff["ipv4 address"] = (
+                f"Batfish: {sorted(batfish)}, Arista: {sorted(device)}"
+            )
 
         # bandwidth reported in GNS3 for Arista is not accurate, so we ignore it
         # arista_bw = arista_interface.bandwidth

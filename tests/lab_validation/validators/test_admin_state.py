@@ -64,6 +64,7 @@ def _eos(name: str, status: str, batfish_admin_up: bool) -> dict:
             "bandwidth": 10**9,
             "interfaceStatus": status,
             "lineProtocolStatus": "up" if status == "connected" else "down",
+            "interfaceAddress": [],
         }
     )
     diffs = AristaValidator._compare_all_interfaces(

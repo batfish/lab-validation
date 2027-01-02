@@ -839,7 +839,13 @@ def test_validate_bgp_rib_routes_local() -> None:
 
 def test_compare_all_interfaces_equal() -> None:
     expected_interfaces = [
-        AristaInterface(name="Ethernet0", bandwidth=int(1e5), mtu=1500, line=True)
+        AristaInterface(
+            name="Ethernet0",
+            bandwidth=int(1e5),
+            mtu=1500,
+            line=True,
+            prefixes=("1.2.3.4/25",),
+        )
     ]
     batfish_interfaces = [
         InterfaceProperties(
@@ -866,7 +872,13 @@ def test_compare_all_interfaces_equal() -> None:
 
 def test_compare_all_interfaces_mismatch_active() -> None:
     expected_interfaces = [
-        AristaInterface(name="Ethernet0", bandwidth=int(1e5), mtu=1500, line=True)
+        AristaInterface(
+            name="Ethernet0",
+            bandwidth=int(1e5),
+            mtu=1500,
+            line=True,
+            prefixes=("1.2.3.4/25",),
+        )
     ]
     batfish_interfaces = [
         InterfaceProperties(
@@ -894,7 +906,13 @@ def test_compare_all_interfaces_mismatch_active() -> None:
 @pytest.mark.xfail
 def test_compare_all_interfaces_mismatch_mtu() -> None:
     expected_interfaces = [
-        AristaInterface(name="Ethernet0", bandwidth=int(1e5), mtu=9214, line=True)
+        AristaInterface(
+            name="Ethernet0",
+            bandwidth=int(1e5),
+            mtu=9214,
+            line=True,
+            prefixes=("1.2.3.4/25",),
+        )
     ]
     batfish_interfaces = [
         InterfaceProperties(
@@ -990,6 +1008,7 @@ def test_validate_interface_properties_configured_vlans(
                         "mtu": 1500,
                         "lineProtocolStatus": "up",
                         "interfaceStatus": "connected",
+                        "interfaceAddress": [],
                     }
                     for name in ("Vlan100", "Vlan4094")
                 }
@@ -1000,6 +1019,125 @@ def test_validate_interface_properties_configured_vlans(
     failures = AristaValidator(device_path).validate_interface_properties([], set())
 
     assert list(failures) == ["vlan100"]
+
+
+@pytest.mark.parametrize(
+    "device, batfish, matches",
+    [
+        ((), [], True),
+        (("10.0.0.1/24", "10.0.1.1/24"), ["10.0.1.1/24", "10.0.0.1/24"], True),
+        (("10.0.0.1/24",), [], False),
+        (("10.0.0.1/24", "10.0.1.1/24"), ["10.0.0.1/24"], False),
+        (("10.0.0.1/24",), ["10.0.0.1/25"], False),
+        (("10.0.0.1/24",), ["10.0.0.1/24", "10.0.1.1/24"], False),
+        ((), ["10.0.0.1/24"], False),
+    ],
+)
+def test_compare_all_interfaces_addresses(
+    device: tuple[str, ...], batfish: list[str], matches: bool
+) -> None:
+    failures = AristaValidator._compare_all_interfaces(
+        [
+            AristaInterface(
+                name="Vlan100", bandwidth=0, mtu=1500, line=True, prefixes=device
+            )
+        ],
+        [attr.evolve(_up_interface("Vlan100"), all_prefixes=batfish)],
+    )
+
+    expected = (
+        {}
+        if matches
+        else {
+            "vlan100": {
+                "ipv4 address": f"Batfish: {sorted(batfish)}, Arista: {sorted(device)}"
+            }
+        }
+    )
+    assert failures == expected
+
+
+_VLAN_CONFIG = """\
+ip virtual-router mac-address 00:1c:73:00:00:99
+!
+interface Vlan100
+   vrf RED
+   ip address virtual 10.0.0.1/24
+!
+interface Vlan200
+   vrf forwarding BLUE
+   ip address 10.0.2.2/24
+   ip virtual-router address 10.0.2.1
+!
+interface Vlan300
+   ip address virtual 10.0.3.1/24
+!
+ip address virtual source-nat vrf RED address 192.0.2.1
+ip address virtual source-nat vrf BLUE address 192.0.2.2
+ip address virtual source-nat address 192.0.2.3
+!
+"""
+
+
+@pytest.mark.parametrize(
+    "interface, device, added, matches",
+    [
+        # The source-nat address of the interface's VRF.
+        ("Vlan100", "10.0.0.1/24", "192.0.2.1/32", True),
+        ("Vlan300", "10.0.3.1/24", "192.0.2.3/32", True),
+        # Of another VRF, or with another length.
+        ("Vlan100", "10.0.0.1/24", "192.0.2.3/32", False),
+        ("Vlan100", "10.0.0.1/24", "192.0.2.1/24", False),
+        # An interface without `ip address virtual` gets none.
+        ("Vlan200", "10.0.2.2/24", "192.0.2.2/32", False),
+        # The virtual-router address, with the subnet's length.
+        ("Vlan200", "10.0.2.2/24", "10.0.2.1/24", True),
+        ("Vlan200", "10.0.2.2/24", "10.0.2.1/32", False),
+        # On another interface.
+        ("Vlan100", "10.0.0.1/24", "10.0.2.1/24", False),
+    ],
+)
+def test_validate_interface_properties_addresses_batfish_adds(
+    tmp_path, interface: str, device: str, added: str, matches: bool
+) -> None:
+    device_path = tmp_path / "show" / "r1"
+    device_path.mkdir(parents=True)
+    (tmp_path / "configs" / "r1").mkdir(parents=True)
+    (tmp_path / "configs" / "r1" / "show_running-config.txt").write_text(_VLAN_CONFIG)
+    address, length = device.split("/")
+    (device_path / AristaValidator.SHOW_INTERFACES_FILENAME).write_text(
+        json.dumps(
+            {
+                "interfaces": {
+                    interface: {
+                        "name": interface,
+                        "bandwidth": 0,
+                        "mtu": 1500,
+                        "lineProtocolStatus": "up",
+                        "interfaceStatus": "connected",
+                        "interfaceAddress": [
+                            {
+                                "primaryIp": {
+                                    "address": address,
+                                    "maskLen": int(length),
+                                },
+                                "secondaryIpsOrderedList": [],
+                                "virtualIp": {"address": "0.0.0.0", "maskLen": 0},
+                                "virtualSecondaryIpsOrderedList": [],
+                            }
+                        ],
+                    }
+                }
+            }
+        )
+    )
+    batfish = attr.evolve(_up_interface(interface), all_prefixes=[device, added])
+
+    failures = AristaValidator(device_path).validate_interface_properties(
+        [batfish], set()
+    )
+
+    assert (failures == {}) == matches, failures
 
 
 def test_compare_all_interfaces_extra() -> None:
