@@ -42,21 +42,3 @@ entries:
       reason: "EVPN type-3 routes have the peering address as next hop in Batfish, the VTEP address on the device: https://github.com/batfish/lab-validation/issues/328"
     failures:
       - "network='10.255.0.2/32', route_distinguisher='10.255.0.2:0', next_hop=NextHopIp(ip='10.0.12.1', type='ip'), protocol='bgp', as_path=(65102,), metric=0, local_preference=100, communities=('2:65102:10100',), origin_protocol='bgp', origin_type='igp', tag=None)\n    differs: next_hop"
-  # FRR lists the VLAN-aware bridge and the VXLAN devices as interfaces;
-  # Batfish converts neither the interface named `bridge` nor a VXLAN device.
-  - hostname: r1
-    test_name: test_interface_properties
-    skip:
-      reason: "FRR: Batfish has no interface for the VLAN-aware bridge or for VXLAN devices: https://github.com/batfish/lab-validation/issues/911"
-    failures:
-      - "bridge: FrrInterface(name='bridge'"
-      - "vxlan10100: FrrInterface(name='vxlan10100'"
-      - "vxlan104001: FrrInterface(name='vxlan104001'"
-  - hostname: r2
-    test_name: test_interface_properties
-    skip:
-      reason: "FRR: Batfish has no interface for the VLAN-aware bridge or for VXLAN devices: https://github.com/batfish/lab-validation/issues/911"
-    failures:
-      - "bridge: FrrInterface(name='bridge'"
-      - "vxlan10100: FrrInterface(name='vxlan10100'"
-      - "vxlan104001: FrrInterface(name='vxlan104001'"
