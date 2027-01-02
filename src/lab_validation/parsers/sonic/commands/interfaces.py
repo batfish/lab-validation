@@ -1,6 +1,7 @@
+import re
 from collections.abc import Sequence
 
-from ..models.interfaces import SonicInterfaceStatus
+from ..models.interfaces import SonicInterfaceStatus, SonicIpInterface
 
 _SPEED_UNITS = {"M": 1e6, "G": 1e9}
 
@@ -33,6 +34,42 @@ def parse_show_interfaces_status(text: str) -> Sequence[SonicInterfaceStatus]:
                 admin_up=_parse_state(fields[col["Admin"]]),
             )
         )
+    return interfaces
+
+
+def parse_show_ip_interfaces(text: str) -> Sequence[SonicIpInterface]:
+    """Parse SONiC 'show ip interfaces'.
+
+    Rows are cut at the column positions, as the 'Master' cell is blank for
+    the default VRF. Columns are located by header name, as their order
+    differs between versions. An interface with several addresses has one
+    row for each, and the rows after the first have a blank 'Interface'.
+    """
+    lines = text.splitlines()
+    assert set(lines[1]) <= {"-", " "}, f"expected separator line, got {lines[1]!r}"
+    spans = [m.span() for m in re.finditer("-+", lines[1])]
+    header = [lines[0][start:end].strip() for start, end in spans]
+    col = {
+        name: spans[header.index(name)]
+        for name in ("Interface", "Master", "IPv4 address/mask")
+    }
+
+    interfaces: list[SonicIpInterface] = []
+    for line in lines[2:]:
+        if not line.strip():
+            continue
+        cells = {name: line[start:end].strip() for name, (start, end) in col.items()}
+        prefix = cells["IPv4 address/mask"]
+        if cells["Interface"]:
+            interfaces.append(
+                SonicIpInterface(
+                    name=cells["Interface"],
+                    vrf=cells["Master"] or "default",
+                    prefixes=[prefix],
+                )
+            )
+        else:
+            interfaces[-1].prefixes.append(prefix)
     return interfaces
 
 

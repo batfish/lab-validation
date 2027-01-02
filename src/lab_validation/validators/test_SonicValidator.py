@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from lab_validation.parsers.frr.models.routes import FrrIpRoute
 from lab_validation.validators.batfish_models.interface_properties import (
     InterfaceProperties,
@@ -19,16 +21,35 @@ SHOW_INTERFACES_STATUS = """\
 """  # noqa: E501
 
 
+# Ethernet8 has no address, so it is not listed.
+SHOW_IP_INTERFACES = """\
+Interface    Master    IPv4 address/mask    Admin/Oper    BGP Neighbor    Neighbor IP
+-----------  --------  -------------------  ------------  --------------  -------------
+Ethernet0    Vrf1      192.168.12.0/31      up/up         N/A             N/A
+Loopback0              1.1.1.1/32           up/up         N/A             N/A
+"""
+
+
 def _validator(tmp_path: Path) -> SonicValidator:
     (tmp_path / "show_interfaces_status.txt").write_text(SHOW_INTERFACES_STATUS)
     return SonicValidator(tmp_path)
 
 
-def _batfish_iface(name: str, active: bool) -> InterfaceProperties:
+def _ip_validator(tmp_path: Path) -> SonicValidator:
+    (tmp_path / "show_ip_interfaces.txt").write_text(SHOW_IP_INTERFACES)
+    return _validator(tmp_path)
+
+
+def _batfish_iface(
+    name: str,
+    active: bool,
+    all_prefixes: list[str] | None = None,
+    vrf: str = "default",
+) -> InterfaceProperties:
     return InterfaceProperties(
         name=name,
         active=active,
-        all_prefixes=[],
+        all_prefixes=all_prefixes or [],
         allowed_vlans=None,
         bandwidth=int(40e9),
         description=None,
@@ -36,7 +57,7 @@ def _batfish_iface(name: str, active: bool) -> InterfaceProperties:
         speed=int(40e9),
         switchport=False,
         switchport_mode="NONE",
-        vrf="default",
+        vrf=vrf,
     )
 
 
@@ -69,6 +90,76 @@ def test_validate_interface_properties_oper_down_mismatch(tmp_path: Path) -> Non
     assert _validator(tmp_path).validate_interface_properties(batfish, set()) == {
         "batfish_mismatch": {"Ethernet8": {"active": "Batfish: True, show_data: False"}}
     }
+
+
+def test_validate_interface_properties_addresses_and_vrf_match(
+    tmp_path: Path,
+) -> None:
+    batfish = [
+        _batfish_iface("Ethernet0", True, ["192.168.12.0/31"], "Vrf1"),
+        # Not listed in 'show ip interfaces', so the VRF is not compared.
+        _batfish_iface("Ethernet8", False, vrf="Vrf2"),
+    ]
+    assert _ip_validator(tmp_path).validate_interface_properties(batfish, set()) == {}
+
+
+@pytest.mark.parametrize(
+    "prefixes",
+    [
+        [],
+        ["192.168.12.0/24"],
+        ["192.168.12.0/31", "10.0.0.1/24"],
+    ],
+    ids=["missing", "wrong", "extra"],
+)
+def test_validate_interface_properties_address_mismatch(
+    tmp_path: Path, prefixes: list[str]
+) -> None:
+    batfish = [
+        _batfish_iface("Ethernet0", True, prefixes, "Vrf1"),
+        _batfish_iface("Ethernet8", False),
+    ]
+    assert _ip_validator(tmp_path).validate_interface_properties(batfish, set()) == {
+        "batfish_mismatch": {
+            "Ethernet0": {
+                "ipv4 address": (
+                    f"Batfish: {sorted(prefixes)}, show_data: ['192.168.12.0/31']"
+                )
+            }
+        }
+    }
+
+
+def test_validate_interface_properties_address_on_unlisted_port(
+    tmp_path: Path,
+) -> None:
+    batfish = [
+        _batfish_iface("Ethernet0", True, ["192.168.12.0/31"], "Vrf1"),
+        _batfish_iface("Ethernet8", False, ["10.0.0.1/24"]),
+    ]
+    assert _ip_validator(tmp_path).validate_interface_properties(batfish, set()) == {
+        "batfish_mismatch": {
+            "Ethernet8": {"ipv4 address": "Batfish: ['10.0.0.1/24'], show_data: []"}
+        }
+    }
+
+
+def test_validate_interface_properties_vrf_mismatch(tmp_path: Path) -> None:
+    batfish = [
+        _batfish_iface("Ethernet0", True, ["192.168.12.0/31"]),
+        _batfish_iface("Ethernet8", False),
+    ]
+    assert _ip_validator(tmp_path).validate_interface_properties(batfish, set()) == {
+        "batfish_mismatch": {"Ethernet0": {"vrf": "Batfish: default, show_data: Vrf1"}}
+    }
+
+
+def test_validate_interface_properties_without_ip_interfaces(tmp_path: Path) -> None:
+    batfish = [
+        _batfish_iface("Ethernet0", True, ["10.0.0.1/24"], "Vrf2"),
+        _batfish_iface("Ethernet8", False),
+    ]
+    assert _validator(tmp_path).validate_interface_properties(batfish, set()) == {}
 
 
 def test_show_route_processed_drops_host_only_routes(tmp_path: Path) -> None:
