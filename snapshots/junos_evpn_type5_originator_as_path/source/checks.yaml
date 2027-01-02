@@ -1,0 +1,44 @@
+# Checks for the lab of the AS path of an EVPN type 5 route that pe1
+# originates for a route it learns over eBGP (batfish/batfish#10980).
+#   lab_builder validate topology.clab.yml --checks checks.yaml --timeout 900
+
+checks:
+  - type: bgp_peer_established
+    node: pe1
+    neighbor: 10.99.0.1
+    description: "pe1 TENANT-A <-> edge1 eBGP session"
+  - type: bgp_peer_established
+    node: edge1
+    neighbor: 10.99.0.0
+    description: "edge1 <-> pe1 eBGP session"
+  - type: bgp_peer_established
+    node: pe1
+    neighbor: 10.255.0.2
+    description: "pe1 <-> pe2 EVPN session"
+  - type: bgp_peer_established
+    node: pe2
+    neighbor: 10.255.0.1
+    description: "pe2 <-> pe1 EVPN session"
+  - type: route_exists
+    node: pe1
+    table: TENANT-A.inet.0
+    prefix: 192.168.99.0/24
+    description: "edge1's route in pe1's TENANT-A"
+  - type: route_exists
+    node: pe2
+    table: TENANT-A.inet.0
+    prefix: 192.168.99.0/24
+    description: "pe1's type 5 route imported into pe2's TENANT-A"
+
+# `show route | display json` prints no AS path for a route the device
+# originates; the extensive form does. What pe1 advertises to pe2, and what
+# pe2 receives, show the path on the wire.
+collect:
+  - node: pe1
+    command: show route table bgp.evpn.0 extensive | display json
+  - node: pe2
+    command: show route table bgp.evpn.0 extensive | display json
+  - node: pe1
+    command: show route advertising-protocol bgp 10.255.0.2 table bgp.evpn.0 extensive | display json
+  - node: pe2
+    command: show route receive-protocol bgp 10.255.0.1 table bgp.evpn.0 extensive | display json

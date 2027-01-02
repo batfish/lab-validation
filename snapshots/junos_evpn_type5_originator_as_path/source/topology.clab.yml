@@ -1,0 +1,36 @@
+# AS path of an EVPN type 5 route that a Junos PE originates for a route it
+# learns over eBGP in a VRF (batfish/batfish#10980)
+#
+# Topology:
+#   edge1 ge-0/0/0 (eth1) 10.99.0.1/31 --- 10.99.0.0/31 ge-0/0/1 (eth2) pe1
+#   pe1 ge-0/0/0 (eth1) 10.0.12.0/31 --- 10.0.12.1/31 ge-0/0/0 (eth1) pe2
+#
+# edge1 (AS 65200) advertises 192.168.99.0/24 to pe1's VRF TENANT-A over
+# eBGP. pe1 (AS 65100, local-as 65000 on its EVPN group) originates a type 5
+# route for it and advertises it to pe2 (AS 65000) over iBGP EVPN between
+# the loopbacks, which are reached by static routes.
+#
+# Interface mapping: containerlab ethN+1 = Junos ge-0/0/N
+
+name: evpn-type5-originator-as-path
+
+topology:
+  nodes:
+    edge1:
+      kind: juniper_vjunosrouter
+      image: vrnetlab/juniper_vjunos-router:25.4R1.12
+      startup-config: configs/edge1.cfg
+    pe1:
+      kind: juniper_vjunosswitch
+      image: vrnetlab/juniper_vjunos-switch:25.4R1.12
+      startup-config: configs/pe1.cfg
+    pe2:
+      kind: juniper_vjunosswitch
+      image: vrnetlab/juniper_vjunos-switch:25.4R1.12
+      startup-config: configs/pe2.cfg
+
+  links:
+    # pe1 ge-0/0/0 (eth1) <-> pe2 ge-0/0/0 (eth1)
+    - endpoints: ["pe1:eth1", "pe2:eth1"]
+    # pe1 ge-0/0/1 (eth2) <-> edge1 ge-0/0/0 (eth1)
+    - endpoints: ["pe1:eth2", "edge1:eth1"]

@@ -1,0 +1,11 @@
+entries:
+  # pe1 holds the type 5 route it originates for edge1's 192.168.99.0/24
+  # with the eBGP route's path, 65200, and prepends its own AS 65100 only
+  # when it advertises the route to pe2. Batfish's evpnRib on pe1 has the
+  # advertised path, 65100 65200 (batfish/batfish#10980). pe2's path matches.
+  - hostname: pe1
+    test_name: test_evpn_rib_routes
+    failures:
+      - "('10.255.0.1:10', '192.168.99.0/24')\n    as_path: Batfish: [65100, 65200], real: [65200]"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/10980

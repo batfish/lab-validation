@@ -1,0 +1,284 @@
+{
+    "route-information" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/25.4R0/junos-routing"}, 
+        "route-table" : [
+        {
+            "comment" : "keepalive", 
+            "table-name" : [
+            {
+                "data" : "bgp.evpn.0"
+            }
+            ], 
+            "destination-count" : [
+            {
+                "data" : "2"
+            }
+            ], 
+            "total-route-count" : [
+            {
+                "data" : "2"
+            }
+            ], 
+            "active-route-count" : [
+            {
+                "data" : "2"
+            }
+            ], 
+            "holddown-route-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "hidden-route-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "rt" : [
+            {
+                "attributes" : {"junos:style" : "bgp-detail"}, 
+                "rt-destination" : [
+                {
+                    "data" : "5:10.255.0.1:10::0::192.168.99.0::24"
+                }
+                ], 
+                "rt-prefix-length" : [
+                {
+                    "data" : "248", 
+                    "attributes" : {"junos:emit" : "emit"}
+                }
+                ], 
+                "rt-entry-count" : [
+                {
+                    "data" : "1", 
+                    "attributes" : {"junos:format" : "1 entry"}
+                }
+                ], 
+                "rt-announced-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "rt-state" : [
+                {
+                }
+                ], 
+                "rt-entry" : [
+                {
+                    "active-tag" : [
+                    {
+                        "data" : "*"
+                    }
+                    ], 
+                    "protocol-name" : [
+                    {
+                        "data" : "BGP"
+                    }
+                    ], 
+                    "bgp-rt-flag" : [
+                    {
+                        "data" : "Import Accepted"
+                    }
+                    ], 
+                    "route-distinguisher" : [
+                    {
+                        "data" : "10.255.0.1:10"
+                    }
+                    ], 
+                    "route-label" : [
+                    {
+                        "data" : "5000"
+                    }
+                    ], 
+                    "overlay-gateway-address" : [
+                    {
+                        "data" : "0.0.0.0"
+                    }
+                    ], 
+                    "rt-evpn-esi" : [
+                    {
+                        "data" : "00:00:00:00:00:00:00:00:00:00"
+                    }
+                    ], 
+                    "nh" : [
+                    {
+                        "to" : [
+                        {
+                            "data" : "10.255.0.1"
+                        }
+                        ]
+                    }
+                    ], 
+                    "local-preference" : [
+                    {
+                        "data" : "100"
+                    }
+                    ], 
+                    "as-path" : [
+                    {
+                        "data" : "AS path: 65100 65200 I"
+                    }
+                    ], 
+                    "bgp-path-attributes" : [
+                    {
+                        "attr-as-path-effective" : [
+                        {
+                            "aspath-effective-string" : [
+                            {
+                                "data" : "AS path: "
+                            }
+                            ], 
+                            "attr-value" : [
+                            {
+                                "data" : "65100 65200 I"
+                            }
+                            ]
+                        }
+                        ]
+                    }
+                    ], 
+                    "communities" : [
+                    {
+                        "extended-community" : [
+                        {
+                            "data" : "target:65000:10"
+                        }, 
+                        {
+                            "data" : "encapsulation:vxlan(0x8)"
+                        }, 
+                        {
+                            "data" : "router-mac:2c:6b:f5:73:f3:f0"
+                        }
+                        ]
+                    }
+                    ]
+                }
+                ]
+            }, 
+            {
+                "attributes" : {"junos:style" : "bgp-detail"}, 
+                "rt-destination" : [
+                {
+                    "data" : "5:10.255.0.1:10::0::10.99.0.0::31"
+                }
+                ], 
+                "rt-prefix-length" : [
+                {
+                    "data" : "248", 
+                    "attributes" : {"junos:emit" : "emit"}
+                }
+                ], 
+                "rt-entry-count" : [
+                {
+                    "data" : "1", 
+                    "attributes" : {"junos:format" : "1 entry"}
+                }
+                ], 
+                "rt-announced-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "rt-state" : [
+                {
+                }
+                ], 
+                "rt-entry" : [
+                {
+                    "active-tag" : [
+                    {
+                        "data" : "*"
+                    }
+                    ], 
+                    "protocol-name" : [
+                    {
+                        "data" : "BGP"
+                    }
+                    ], 
+                    "bgp-rt-flag" : [
+                    {
+                        "data" : "Import Accepted"
+                    }
+                    ], 
+                    "route-distinguisher" : [
+                    {
+                        "data" : "10.255.0.1:10"
+                    }
+                    ], 
+                    "route-label" : [
+                    {
+                        "data" : "5000"
+                    }
+                    ], 
+                    "overlay-gateway-address" : [
+                    {
+                        "data" : "0.0.0.0"
+                    }
+                    ], 
+                    "rt-evpn-esi" : [
+                    {
+                        "data" : "00:00:00:00:00:00:00:00:00:00"
+                    }
+                    ], 
+                    "nh" : [
+                    {
+                        "to" : [
+                        {
+                            "data" : "10.255.0.1"
+                        }
+                        ]
+                    }
+                    ], 
+                    "local-preference" : [
+                    {
+                        "data" : "100"
+                    }
+                    ], 
+                    "as-path" : [
+                    {
+                        "data" : "AS path: I"
+                    }
+                    ], 
+                    "bgp-path-attributes" : [
+                    {
+                        "attr-as-path-effective" : [
+                        {
+                            "aspath-effective-string" : [
+                            {
+                                "data" : "AS path: "
+                            }
+                            ], 
+                            "attr-value" : [
+                            {
+                                "data" : "I"
+                            }
+                            ]
+                        }
+                        ]
+                    }
+                    ], 
+                    "communities" : [
+                    {
+                        "extended-community" : [
+                        {
+                            "data" : "target:65000:10"
+                        }, 
+                        {
+                            "data" : "encapsulation:vxlan(0x8)"
+                        }, 
+                        {
+                            "data" : "router-mac:2c:6b:f5:73:f3:f0"
+                        }
+                        ]
+                    }
+                    ]
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}
