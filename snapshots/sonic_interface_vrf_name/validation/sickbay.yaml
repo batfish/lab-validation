@@ -1,0 +1,16 @@
+entries:
+  - hostname: s1
+    test_name: test_main_rib_routes
+    skip:
+      reason: >-
+        An INTERFACE entry with vrf_name makes Batfish reject s1's whole
+        INTERFACE table, so it has neither of s1's front-panel addresses
+        and none of their connected routes; the device keeps both, with
+        Ethernet0's in Vrf1:
+        https://github.com/batfish/batfish/issues/11024
+        Batfish also does not model the VRF table, so Ethernet0 would be in
+        the default VRF with the table kept:
+        https://github.com/batfish/batfish/issues/11082
+    failures:
+      - "Device only: FrrIpRoute(network='192.168.12.0/31', vrf='Vrf1', protocol='connected'"
+      - "Device only: FrrIpRoute(network='192.168.12.2/31', vrf='default', protocol='connected'"
