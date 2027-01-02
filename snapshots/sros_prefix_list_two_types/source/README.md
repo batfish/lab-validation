@@ -60,12 +60,6 @@ advertised, through `import-two`.
 - test_routing_policy_matches, test_bgp_rib_routes and test_main_rib_routes
   on r2 compare r2's verdict on each candidate, its BGP RIB, and its route
   table.
-- All three fail on 198.51.100.0/24 for batfish/batfish#11058: Batfish
-  converts `type longer` to the lengths after the prefix's own (25-32 here), so
-  it accepts 198.51.100.128/25 but rejects 198.51.100.0/24, which r2 accepts.
-  test_routing_policy_matches prints
-  `import-two 198.51.100.0/24: device PERMIT, Batfish DENY`. These are expected
-  failures in `validation/sickbay.yaml`.
 
 ## Topology
 
