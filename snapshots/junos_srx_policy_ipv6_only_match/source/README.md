@@ -91,5 +91,3 @@ permits each IPv4 packet that the device denies, TCP 80 and the ICMP echo
 request in both directions, at the line `Match security policy from zone A
 to zone B` (or `B to A`), and its traceroute accepts the same four probes
 from the hosts. It agrees with the device on the SSH packets.
-`validation/sickbay.yaml` lists these failures of `test_filter_matches` and
-`test_connectivity_matrix`.
