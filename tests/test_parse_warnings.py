@@ -9,6 +9,7 @@ from lab_tests.parse_warnings import (
     junos_statements,
     validate_parse_warnings,
     validate_recognized_lines,
+    validate_supported_lines,
 )
 from lab_validation.validators import Vendor
 from lab_validation.validators.vendor_validator import ValidationError
@@ -247,3 +248,14 @@ end
         "'edit 1' in config router static",
         "'set vrf 1' in config router static / edit 1",
     ]
+
+
+def test_expects_supported():
+    spec = {"expects_supported": [{"host": "dut", "contains": "redistribute ospf"}]}
+    validate_supported_lines("dut", spec, [_line("neighbor 10.0.0.1 weight 5")])
+    with pytest.raises(ValidationError) as e:
+        validate_supported_lines(
+            "dut", spec, [_line("redistribute ospf 4 metric 40"), _line("other")]
+        )
+    assert e.value.failures == ["'redistribute ospf 4 metric 40'"]
+    validate_supported_lines("other", spec, [_line("redistribute ospf 4 metric 40")])

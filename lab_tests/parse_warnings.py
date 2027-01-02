@@ -291,3 +291,37 @@ def validate_recognized_lines(
         ),
         failures,
     )
+
+
+# The detail of the parse warning Batfish gives a line it parses but does not
+# model.
+UNSUPPORTED_DETAIL = "This feature is not currently supported"
+
+
+def validate_supported_lines(
+    host: str, spec: dict, unsupported: Sequence[UnrecognizedLine]
+) -> None:
+    """Assert that Batfish models the config lines the lab says it must.
+
+    Each ``expects_supported`` entry for the host names, by a ``contains``
+    substring, lines that must not get the parse warning UNSUPPORTED_DETAIL.
+    *unsupported* is every line of the host's collected config that got it.
+    Each such line is one failure.
+    """
+    expected = [
+        e["contains"] for e in spec.get("expects_supported", []) if e["host"] == host
+    ]
+    found = [line for line in unsupported if any(c in line.text for c in expected)]
+    if not found:
+        return
+    failures = list(dict.fromkeys(_quote(line) for line in found))
+    raise ValidationError(
+        "\n".join(
+            [
+                f"Batfish reports '{UNSUPPORTED_DETAIL}' for '{host}' on lines "
+                "the device accepted:",
+                *(f"    {f}" for f in failures),
+            ]
+        ),
+        failures,
+    )

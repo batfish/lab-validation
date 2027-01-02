@@ -1094,6 +1094,11 @@ exceptions:
 the test fail for lines that the source file does not have, such as those the
 device writes itself.
 
+`expects_supported` entries, with the same fields, are for
+`test_supported_lines`: it fails for each line of the host's collected config
+that contains the substring and that Batfish gives the parse warning "This
+feature is not currently supported". A host without such an entry skips it.
+
 Without this file, every host is also asserted to produce zero FATAL parse warnings
 (`Parse warning (redflag)` rows whose `Details` start with `FATAL:`). To
 assert that a host _should_ produce a FATAL warning — e.g., a snapshot
