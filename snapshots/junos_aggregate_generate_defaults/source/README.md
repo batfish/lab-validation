@@ -47,10 +47,3 @@ vJunos-router 25.4R1.12 (`show route`):
 The same results came from two deployments from scratch, after flapping
 `r1`'s `ge-0/0/0` (which removes 10.3.0.0/16 until the link is back), and after
 `restart routing`.
-
-## Batfish
-
-`test_main_rib_routes` on `r1` is an expected failure for
-batfish/batfish#11038: Batfish gives 10.2.0.0/16 and 10.3.0.0/16 no tag,
-and gives 10.3.0.0/16 its contributor's next hop 10.1.1.2 instead of
-discard. 10.6.0.0/16, whose tag is on the route, matches the device.
