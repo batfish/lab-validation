@@ -42,9 +42,3 @@ For pe1's connected 10.99.0.0/31 the originated entry has an empty path
 originates, so the lab collects `show route table bgp.evpn.0 extensive |
 display json` (see `checks.yaml`), from which `test_evpn_rib_routes` reads the
 originated entries' AS paths.
-
-## What Batfish does
-
-Batfish's evpnRib on pe1 has `65100 65200` for the originated route: the
-advertised path, not the one the device holds (batfish/batfish#10980). Its
-path on pe2 matches the device. See `validation/sickbay.yaml`.
