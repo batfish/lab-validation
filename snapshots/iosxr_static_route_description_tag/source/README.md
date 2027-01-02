@@ -47,10 +47,5 @@ was given in:
   10.0.2.0/24 10.1.1.1 tag 100 permanent description to-lab
 ```
 
-Batfish takes the rest of the line after `description` as its text, so it
-gives 10.0.1.0/24 and 10.0.2.0/24 no tag and drops them from BGP
-(batfish/batfish#11009). `validation/sickbay.yaml` expects those two routes
-to be missing from xr's BGP RIB and from frr's BGP and main RIBs.
-
 `checks.yaml` checks the static routes and their tags on xr, the session,
 the three tagged routes on frr, and that 10.0.4.0/24 is not on frr.
