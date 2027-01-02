@@ -333,15 +333,19 @@ def get_batfish_igp_adjacencies(
             local, remote = row["Interface"], row["Remote_Interface"]
             if local.hostname != hostname:
                 continue
-            remote_prefixes = interfaces[remote.hostname, remote.interface].get(
-                "All_Prefixes", []
-            )
+            properties = interfaces[remote.hostname, remote.interface]
+            remote_ips = [p.split("/")[0] for p in properties.get("All_Prefixes", [])]
+            # All_Prefixes does not list the address an unnumbered interface
+            # borrows: Primary_Address is "unnumbered:<source>:<address>".
+            primary = properties.get("Primary_Address")
+            if primary is not None and primary.startswith("unnumbered:"):
+                remote_ips.insert(0, primary.rsplit(":", 1)[1])
             adjacencies.append(
                 IgpAdjacency(
                     protocol=protocol,
                     vrf=interfaces[local.hostname, local.interface]["VRF"],
                     interface=local.interface,
-                    neighbor_ips=tuple(p.split("/")[0] for p in remote_prefixes),
+                    neighbor_ips=tuple(remote_ips),
                 )
             )
     return adjacencies

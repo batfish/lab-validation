@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from lab_validation.validators.AristaValidator import AristaValidator
 from lab_validation.validators.batfish_models.igp_adjacency import IgpAdjacency
 from lab_validation.validators.IosValidator import IosValidator
 from lab_validation.validators.JunosValidator import JunosValidator
@@ -322,3 +323,114 @@ def test_nxos_eigrp_feature_disabled(tmp_path: Path) -> None:
     )
 
     assert NxosValidator(tmp_path).validate_igp_adjacencies([]) == {}
+
+
+def _write_eos_ospf(
+    tmp_path: Path,
+    vrfs: dict[str, list[tuple[str, str, str]]],
+    filename: str = "show_ip_ospf_neighbor_|_json.txt",
+) -> None:
+    """Writes (address, interface, state) neighbors by VRF."""
+    (tmp_path / filename).write_text(
+        json.dumps(
+            {
+                "vrfs": {
+                    vrf: {
+                        "instList": {
+                            "1": {
+                                "ospfNeighborEntries": [
+                                    {
+                                        "interfaceAddress": address,
+                                        "interfaceName": interface,
+                                        "adjacencyState": state,
+                                    }
+                                    for address, interface, state in neighbors
+                                ]
+                            }
+                        }
+                    }
+                    for vrf, neighbors in vrfs.items()
+                }
+            }
+        )
+    )
+
+
+def test_arista_without_neighbor_data(tmp_path: Path) -> None:
+    validator = AristaValidator(tmp_path)
+
+    assert validator.validate_igp_adjacencies([_edge("10.0.0.2")]) is None
+
+
+def test_arista_ospf_states_in_every_vrf(tmp_path: Path) -> None:
+    _write_eos_ospf(
+        tmp_path,
+        {
+            "default": [
+                ("10.0.0.2", "Ethernet1", "full"),
+                ("10.0.1.2", "Ethernet2", "full"),
+                ("10.0.1.3", "Ethernet2", "2Ways"),
+                ("10.0.2.2", "Ethernet3", "2Ways"),
+            ],
+            "VR": [("10.1.0.2", "Ethernet4", "full")],
+        },
+    )
+
+    failures = AristaValidator(tmp_path).validate_igp_adjacencies(
+        [
+            _edge("10.0.0.2", "Ethernet1"),
+            _edge("10.0.1.2", "Ethernet2"),
+            _edge("10.0.1.3", "Ethernet2"),
+            _edge("10.0.2.2", "Ethernet3"),
+            _edge("10.1.0.3", "Ethernet5", vrf="VR"),
+            _edge("10.0.5.2", "Ethernet6", "EIGRP"),
+        ]
+    )
+
+    assert failures == {
+        "OSPF neighbor 10.0.2.2 on ethernet3": (
+            "in Batfish only (the device has it in state 2Way)"
+        ),
+        "OSPF neighbor 10.1.0.2 on ethernet4": "on the device only (state full)",
+        "OSPF neighbor 10.1.0.3 on ethernet5": (
+            "in Batfish only (the device does not list it)"
+        ),
+    }
+
+
+def test_arista_unnumbered_neighbors_with_one_address(tmp_path: Path) -> None:
+    """Neighbors on unnumbered links can have one address on each."""
+    _write_eos_ospf(
+        tmp_path,
+        {
+            "default": [
+                ("10.0.0.2", "Ethernet1", "full"),
+                ("10.0.0.2", "Ethernet2", "full"),
+            ]
+        },
+    )
+
+    failures = AristaValidator(tmp_path).validate_igp_adjacencies(
+        [_edge("10.0.0.2", "Ethernet1"), _edge("10.0.0.2", "Ethernet3")]
+    )
+
+    assert failures == {
+        "OSPF neighbor 10.0.0.2 on ethernet2": "on the device only (state full)",
+        "OSPF neighbor 10.0.0.2 on ethernet3": (
+            "in Batfish only (the device does not list it)"
+        ),
+    }
+
+
+def test_arista_ospf_not_running(tmp_path: Path) -> None:
+    _write_eos_ospf(tmp_path, {}, "show_ip_ospf_neighbor_|_json.json")
+
+    failures = AristaValidator(tmp_path).validate_igp_adjacencies(
+        [_edge("10.0.0.2", "Ethernet1")]
+    )
+
+    assert failures == {
+        "OSPF neighbor 10.0.0.2 on ethernet1": (
+            "in Batfish only (the device does not list it)"
+        ),
+    }

@@ -31,6 +31,9 @@ from lab_validation.parsers.arista.commands.interfaces import (
     parse_show_interfaces_json,
     parse_show_interfaces_switchport_json,
 )
+from lab_validation.parsers.arista.commands.ospf import (
+    parse_show_ip_ospf_neighbor_json,
+)
 from lab_validation.parsers.arista.commands.routes import (
     parse_show_ip_route_vrf_all_json,
 )
@@ -47,11 +50,13 @@ from lab_validation.parsers.arista.models.routes import (
 from lab_validation.validators.utils.admin_states import compare_admin_state
 
 from .batfish_models.bgp_session import BgpSessionState
+from .batfish_models.igp_adjacency import IgpAdjacency
 from .batfish_models.interface_properties import InterfaceProperties
 from .batfish_models.routes import BgpRibRoute, EvpnRibRoute, MainRibRoute
 from .batfish_models.runtime_data import InterfaceRuntimeData, NodeRuntimeData
 from .batfish_models.vxlan import VxlanVniProperties
 from .utils.bgp_sessions import compare_bgp_sessions
+from .utils.igp_adjacencies import compare_igp_adjacencies, ospf_device_neighbors
 from .utils.running_config import running_config_lines
 from .utils.validation_utils import CostResult, match_pairs, matched_pairs_to_failures
 from .vendor_validator import VendorValidator
@@ -151,6 +156,8 @@ class AristaValidator(VendorValidator):
     SHOW_EVPN_DETAIL_FILENAME = "show_bgp_evpn_detail_|_json.txt"
     SHOW_VXLAN_VNI_FILENAME = "show_vxlan_vni_|_json.txt"
     SHOW_VXLAN_FLOOD_VTEP_FILENAME = "show_vxlan_flood_vtep_|_json.txt"
+    SHOW_OSPF_NEIGHBOR_FILENAME = "show_ip_ospf_neighbor_|_json.txt"
+    SHOW_OSPF_NEIGHBOR_FILENAME_TXT = "show_ip_ospf_neighbor_|_json.json"
 
     def __init__(self, device_path: str | Path) -> None:
         self.device_path = Path(device_path)
@@ -201,6 +208,28 @@ class AristaValidator(VendorValidator):
             for n in neighbors
         ]
         return compare_bgp_sessions(device, sessions)
+
+    def validate_igp_adjacencies(
+        self, adjacencies: Sequence[IgpAdjacency]
+    ) -> dict[Any, Any] | None:
+        """Compares OSPF neighbors of every VRF with Batfish's ospfEdges."""
+        path = self._first_file(
+            AristaValidator.SHOW_OSPF_NEIGHBOR_FILENAME,
+            AristaValidator.SHOW_OSPF_NEIGHBOR_FILENAME_TXT,
+        )
+        if not path.is_file():
+            return None
+        neighbors = parse_show_ip_ospf_neighbor_json(path.read_text())
+        # EOS calls 2-Way "2Ways".
+        device = ospf_device_neighbors(
+            [
+                (n.interface, n.address, "2Way" if n.state == "2Ways" else n.state)
+                for n in neighbors
+            ]
+        )
+        return compare_igp_adjacencies(
+            device, [a for a in adjacencies if a.protocol == "OSPF"]
+        )
 
     def validate_interface_properties(
         self,

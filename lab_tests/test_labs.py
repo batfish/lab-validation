@@ -263,6 +263,7 @@ def interface_properties(bf, snapshot) -> TableAnswer:
         "Interface_Type",
         "MTU",
         "Native_VLAN",
+        "Primary_Address",
         "Speed",
         "Spanning_Tree_Portfast",
         "Switchport",
@@ -559,6 +560,7 @@ def test_igp_adjacencies(
     # ospfEdges fails when Batfish cannot compute the snapshot's data plane,
     # so other vendors skip before asking.
     if validator is None or vendor not in (
+        Vendor.ARISTA,
         Vendor.CISCO_IOS,
         Vendor.CISCO_IOS_XE,
         Vendor.CISCO_NX,

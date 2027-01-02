@@ -352,3 +352,44 @@ def test_get_batfish_igp_adjacencies() -> None:
         )
         for protocol in ("OSPF", "EIGRP")
     ]
+
+
+def test_get_batfish_igp_adjacencies_unnumbered_neighbor() -> None:
+    """The borrowed address is in Primary_Address only."""
+    r1 = Interface(hostname="r1", interface="Ethernet1")
+    r2 = Interface(hostname="r2", interface="Ethernet2")
+    interface_properties = TableAnswer(
+        {
+            "answerElements": [
+                {
+                    "metadata": {"columnMetadata": []},
+                    "rows": [
+                        {
+                            "Interface": {
+                                "hostname": i.hostname,
+                                "interface": i.interface,
+                            },
+                            "VRF": "default",
+                            "All_Prefixes": [],
+                            "Primary_Address": f"unnumbered:Loopback0:{ip}",
+                        }
+                        for i, ip in ((r1, "10.0.0.1"), (r2, "10.0.0.2"))
+                    ],
+                }
+            ]
+        }
+    )
+
+    assert get_batfish_igp_adjacencies(
+        pd.DataFrame([(r1, r2)], columns=["Interface", "Remote_Interface"]),
+        pd.DataFrame(columns=["Interface", "Remote_Interface"]),
+        interface_properties,
+        "r1",
+    ) == [
+        IgpAdjacency(
+            protocol="OSPF",
+            vrf="default",
+            interface="Ethernet1",
+            neighbor_ips=("10.0.0.2",),
+        )
+    ]
