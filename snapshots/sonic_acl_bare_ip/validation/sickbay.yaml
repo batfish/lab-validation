@@ -1,0 +1,18 @@
+# batfish/batfish#11032: s1's config_db.json has two ACL_RULE entries whose
+# address has no prefix length (DATAACL|RULE_10 SRC_IP 10.10.1.11,
+# DATAACL|RULE_20 DST_IP 10.10.2.11). SONiC matches each as a /32 (ASIC_DB:
+# 10.10.1.11&mask:255.255.255.255, 10.10.2.11&mask:255.255.255.255), and
+# all four rules are Active. Batfish fails to deserialize the whole
+# ACL_RULE table ("Invalid prefix string: \"10.10.1.11\""), so DATAACL has
+# no lines and denies every packet. The three packets that the device
+# forwards by RULE_99 are the failures; the three it drops Batfish also
+# denies, by the empty ACL rather than by a rule.
+entries:
+  - hostname: s1
+    test_name: test_filter_matches
+    failures:
+      - "{'srcIps': '10.10.1.12', 'dstIps': '10.10.2.10'}: device PERMIT, Batfish DENY"
+      - "{'srcIps': '10.10.1.10', 'dstIps': '10.10.2.12'}: device PERMIT, Batfish DENY"
+      - "{'srcIps': '10.10.1.10', 'dstIps': '10.10.2.10'}: device PERMIT, Batfish DENY"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11032

@@ -1,0 +1,6 @@
+Table    Rule       Priority  Action    Match                  Status
+-------  -------  ----------  --------  ---------------------  --------
+DATAACL  RULE_10          30  DROP      SRC_IP: 10.10.1.11     Active
+DATAACL  RULE_20          20  DROP      DST_IP: 10.10.2.11     Active
+DATAACL  RULE_30          10  DROP      SRC_IP: 10.10.1.13/32  Active
+DATAACL  RULE_99           1  FORWARD   SRC_IP: 0.0.0.0/0      Active
