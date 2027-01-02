@@ -1,0 +1,73 @@
+# Lab-state checks for junos_aggregate_generate_defaults.
+#
+# r1's aggregate and generated routes take `tag` and `discard` from
+# `routing-options aggregate defaults` and `generate defaults`
+# (batfish/batfish#11038). The commit checks record that Junos rejects
+# `policy` under either `defaults` statement, and accepts it per route.
+
+checks:
+  - type: interface_up
+    node: r1
+    interface: ge-0/0/0
+    description: "link to r2"
+
+  - type: route_exists
+    node: r1
+    table: inet.0
+    prefix: 10.3.1.0/24
+    description: "generate contributor, static via r2"
+
+  - type: command_output
+    node: r1
+    command: show route 10.2.0.0/16 exact
+    matches:
+      - '^10\.2\.0\.0/16 +\*\[Aggregate/130\] .*, tag 77$'
+      - "^ +Reject$"
+    description: "aggregate inherits tag 77 from aggregate defaults"
+
+  - type: command_output
+    node: r1
+    command: show route 10.6.0.0/16 exact
+    matches:
+      - '^10\.6\.0\.0/16 +\*\[Aggregate/130\] .*, tag 66$'
+    description: "aggregate's own tag 66 overrides aggregate defaults"
+
+  - type: command_output
+    node: r1
+    command: show route 10.3.0.0/16 exact
+    matches:
+      - '^10\.3\.0\.0/16 +\*\[Aggregate/130\] .*, tag 88$'
+      - "^ +Discard$"
+    description: "generated route inherits tag 88 and discard from generate defaults"
+
+  - type: commit_check_rejects
+    node: r1
+    config_lines:
+      - "set routing-options aggregate defaults policy AGG-POL"
+    expected_error: "syntax error"
+    description: "aggregate defaults takes no policy"
+
+  - type: commit_check_rejects
+    node: r1
+    config_lines:
+      - "set routing-options generate defaults policy GEN-POL"
+    expected_error: "syntax error"
+    description: "generate defaults takes no policy"
+
+  - type: commit_check_accepts
+    node: r1
+    config_lines:
+      - "set policy-options policy-statement AGG-POL then accept"
+      - "set routing-options aggregate route 10.2.0.0/16 policy AGG-POL"
+    description: "an aggregate route takes a policy of its own"
+
+  - type: commit_check_accepts
+    node: r1
+    config_lines:
+      - "set policy-options policy-statement GEN-POL then accept"
+      - "set routing-options generate route 10.3.0.0/16 policy GEN-POL"
+    description: "a generated route takes a policy of its own"
+
+collect:
+  - node: r1
+    command: show route protocol aggregate detail | display json
