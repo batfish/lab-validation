@@ -1,0 +1,38 @@
+# Static routes of route-type multicast: two Nokia SR-SIM routers
+# (batfish/batfish#11071).
+#
+# r1 has static routes of both route types towards r2 over one link:
+#   192.0.2.0/24     route-type multicast, next-hop 10.0.0.1 (no unicast entry)
+#   198.51.100.0/24  route-type multicast, next-hop 10.0.0.1, listed first, and
+#                    route-type unicast, blackhole
+#   203.0.113.0/24   route-type unicast, next-hop 10.0.0.1 (control)
+#
+# Topology:
+#   r1 (SR-SIM)  system 1.1.1.1/32  [1/1/c1/1] 10.0.0.0/31
+#       |
+#   r2 (SR-SIM)  system 2.2.2.2/32  [1/1/c1/1] 10.0.0.1/31
+#
+# No routing protocol runs, so the lab has no sessions.
+#
+# REQUIRES A LICENSE at /nokia/license/license.txt (the `license:` key below).
+
+name: srsim-static-route-type-multicast
+
+topology:
+  kinds:
+    nokia_srsim:
+      image: localhost/nokia/srsim:26.3.R1
+      license: /home/ubuntu/srsim-license.txt
+
+  nodes:
+    r1:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r1.cfg
+    r2:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:e1-1-c1-1", "r2:e1-1-c1-1"]

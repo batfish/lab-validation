@@ -1,0 +1,99 @@
+# Preconditions for the static route-type multicast lab (batfish/batfish#11071).
+#
+# r1 has static routes to three prefixes, each with a loopback address on r2:
+#   192.0.2.0/24     route-type multicast only, next-hop 10.0.0.1
+#   198.51.100.0/24  route-type multicast, next-hop 10.0.0.1, and route-type
+#                    unicast, blackhole
+#   203.0.113.0/24   route-type unicast only, next-hop 10.0.0.1 (control)
+#
+# These checks record that the multicast routes are in r1's multicast route
+# table only, that its unicast route table has the unicast routes alone, and
+# what a ping from r1 to each loopback on r2 does.
+#
+# Batfish gets the startup configs as written (configs_from_startup), because
+# in its running config SR OS prints the unicast entry of 198.51.100.0/24
+# before the multicast one, whatever order they were loaded in.
+
+configs_from_startup: true
+
+checks:
+  - type: command_output
+    node: r1
+    command: show router interface "to-r2"
+    matches:
+      - '^to-r2 +Up +Up/\w+ +Network +1/1/c1/1'
+    description: r1's link to r2 is up
+  - type: command_output
+    node: r2
+    command: show router interface "to-r1"
+    matches:
+      - '^to-r1 +Up +Up/\w+ +Network +1/1/c1/1'
+    description: r2's link to r1 is up
+
+  # Unicast route table.
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 203.0.113.0/24
+    description: r1 installs the unicast static route (control)
+  - type: route_absent
+    node: r1
+    table: Base
+    prefix: 192.0.2.0/24
+    description: r1 has no unicast route for the multicast-only static route
+  - type: command_output
+    node: r1
+    command: show router route-table 198.51.100.0/24
+    matches:
+      - '^198\.51\.100\.0/24 +Blackh\S* +Static '
+      - "^ +Black Hole "
+    excludes:
+      - '^ +10\.0\.0\.1 '
+    description: r1's unicast route for 198.51.100.0/24 is the blackhole, not the multicast next hop
+
+  # Multicast route table.
+  - type: command_output
+    node: r1
+    command: show router route-table mcast-ipv4
+    matches:
+      - '^192\.0\.2\.0/24 +Remote +Static '
+      - '^198\.51\.100\.0/24 +Remote +Static '
+    excludes:
+      - '^203\.0\.113\.0/24 '
+    description: both multicast static routes, and only they, are in r1's multicast route table
+
+  # Forwarding from r1 to r2's loopbacks.
+  - type: command_output
+    node: r1
+    command: ping 203.0.113.1 count 3 source-address 10.0.0.0
+    matches:
+      - "3 packets transmitted, 3 packets received"
+    description: r1 reaches 203.0.113.1 over its unicast static route
+  - type: command_output
+    node: r1
+    command: ping 192.0.2.1 count 3 source-address 10.0.0.0
+    matches:
+      - 'No route to destination\. Address: 192\.0\.2\.1'
+      - "3 packets transmitted, 0 packets received"
+    description: r1 has no route to 192.0.2.1, covered only by a multicast static route
+  - type: command_output
+    node: r1
+    command: ping 198.51.100.1 count 3 source-address 10.0.0.0
+    matches:
+      - 'No route to destination\. Address: 198\.51\.100\.1'
+      - "3 packets transmitted, 0 packets received"
+    description: r1 drops traffic to 198.51.100.1 on its unicast blackhole route
+
+collect:
+  - node: r1
+    command: show router route-table mcast-ipv4
+  - node: r1
+    command: show router static-route
+  - node: r1
+    command: show router route-table 198.51.100.0/24
+  - node: r1
+    command: ping 203.0.113.1 count 3 source-address 10.0.0.0
+  - node: r1
+    command: ping 192.0.2.1 count 3 source-address 10.0.0.0
+  - node: r1
+    command: ping 198.51.100.1 count 3 source-address 10.0.0.0
