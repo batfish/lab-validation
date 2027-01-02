@@ -1,0 +1,32 @@
+# IOS XR static routes under `router static` / `address-family ipv4
+# multicast`, which go to the multicast table (used for RPF) and not to
+# the unicast RIB that forwards traffic.
+#
+#   xr Gi0/0/0/0 10.12.0.2/24 -- frr eth1 10.12.0.1/24
+#   xr Gi0/0/0/1 10.13.0.2/24 -- frr eth2 10.13.0.1/24
+#
+# xr's static routes:
+#   10.8.0.0/24 unicast via 10.12.0.1, multicast via 10.13.0.1
+#   10.9.0.0/24 multicast via 10.12.0.1 only
+name: iosxr-static-route-multicast
+topology:
+  kinds:
+    frr:
+      image: quay.io/frrouting/frr:containerlab-10.7.1
+      daemons:
+        - staticd
+  nodes:
+    xr:
+      kind: cisco_xrv
+      image: vrnetlab/cisco_xrv:6.0.1
+      startup-config: configs/xr.cfg
+      env:
+        QEMU_CPU: qemu64
+    frr:
+      kind: frr
+      startup-config: configs/frr.conf
+  links:
+    - endpoints: ["xr:eth1", "frr:eth1"]
+      mtu: 1500
+    - endpoints: ["xr:eth2", "frr:eth2"]
+      mtu: 1500

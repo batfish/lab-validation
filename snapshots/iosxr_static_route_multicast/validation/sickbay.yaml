@@ -1,0 +1,13 @@
+# xr's static routes under `router static` / `address-family ipv4 multicast`
+# are not in its unicast RIB: show route has 10.8.0.0/24 via 10.12.0.1 only
+# (its unicast static) and no 10.9.0.0/24. Batfish converts the multicast
+# routes into unicast static routes, so its RIB also has 10.8.0.0/24 via
+# 10.13.0.1 and 10.9.0.0/24 via 10.12.0.1.
+entries:
+  - hostname: xr
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11008
+    failures:
+      - "Batfish only: MainRibRoute(vrf='default', network='10.8.0.0/24', next_hop=NextHopIp(ip='10.13.0.1'"
+      - "Batfish only: MainRibRoute(vrf='default', network='10.9.0.0/24', next_hop=NextHopIp(ip='10.12.0.1'"
