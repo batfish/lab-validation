@@ -1,0 +1,22 @@
+# batfish/batfish#11071: Batfish converts an SR OS static route of
+# `route-type multicast` into a unicast static route, and for a prefix with
+# both route types reads only the first one in the config. On r1, SR OS puts
+# 192.0.2.0/24 (multicast only) and the multicast entry of 198.51.100.0/24 in
+# its multicast route table only: its unicast route table has no route for
+# 192.0.2.0/24 and a blackhole for 198.51.100.0/24, and a ping to 192.0.2.1
+# or 198.51.100.1 gets "No route to destination". Batfish installs both
+# prefixes via 10.0.0.1 and accepts the pings on r2.
+entries:
+  - hostname: r1
+    test_name: test_main_rib_routes
+    failures:
+      - "Batfish only: MainRibRoute(vrf='default', network='192.0.2.0/24', next_hop=NextHopIp(ip='10.0.0.1'"
+      - "network='198.51.100.0/24', next_hop=NextHopIp(ip='10.0.0.1'"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11071
+  - test_name: test_connectivity_matrix
+    failures:
+      - "r1: 10.0.0.0 -> 192.0.2.1 (ipProtocols=['icmp']), round_trip: device failure, Batfish ACCEPTED"
+      - "r1: 10.0.0.0 -> 198.51.100.1 (ipProtocols=['icmp']), round_trip: device failure, Batfish ACCEPTED"
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11071
