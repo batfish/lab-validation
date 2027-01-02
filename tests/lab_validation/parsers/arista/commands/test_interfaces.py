@@ -1,4 +1,9 @@
-from lab_validation.parsers.arista.commands.interfaces import parse_show_interfaces_json
+import pytest
+
+from lab_validation.parsers.arista.commands.interfaces import (
+    parse_interface,
+    parse_show_interfaces_json,
+)
 from lab_validation.parsers.arista.models.interfaces import AristaInterface
 
 
@@ -77,3 +82,80 @@ def test_parse_show_interfaces_switchport_json() -> None:
         "Port-Channel1": "TRUNK",
         "Ethernet3": "DOT1Q_TUNNEL",
     }
+
+
+def _address(address: str, length: int) -> dict[str, object]:
+    return {"address": address, "maskLen": length}
+
+
+_NONE = _address("0.0.0.0", 0)
+
+
+@pytest.mark.parametrize(
+    "entries, prefixes",
+    [
+        ([], ()),
+        (
+            [
+                {
+                    "primaryIp": _address("10.0.0.1", 24),
+                    "secondaryIpsOrderedList": [_address("10.0.1.1", 25)],
+                    "virtualIp": _NONE,
+                    "virtualSecondaryIpsOrderedList": [],
+                }
+            ],
+            ("10.0.0.1/24", "10.0.1.1/25"),
+        ),
+        # `ip address virtual`
+        (
+            [
+                {
+                    "primaryIp": _NONE,
+                    "secondaryIpsOrderedList": [],
+                    "virtualIp": _address("10.0.0.1", 24),
+                    "virtualSecondaryIpsOrderedList": [_address("10.0.1.1", 24)],
+                }
+            ],
+            ("10.0.0.1/24", "10.0.1.1/24"),
+        ),
+        # No IPv4 address, e.g., an IPv6-only interface.
+        (
+            [
+                {
+                    "primaryIp": _NONE,
+                    "secondaryIpsOrderedList": [],
+                    "virtualIp": _NONE,
+                    "virtualSecondaryIpsOrderedList": [],
+                }
+            ],
+            (),
+        ),
+        # Unnumbered: the address is the lender's.
+        (
+            [
+                {
+                    "primaryIp": _address("10.0.0.1", 32),
+                    "unnumberedIntf": "Loopback0",
+                    "secondaryIpsOrderedList": [],
+                    "virtualIp": _NONE,
+                    "virtualSecondaryIpsOrderedList": [],
+                }
+            ],
+            (),
+        ),
+    ],
+)
+def test_parse_interface_addresses(
+    entries: list[dict[str, object]], prefixes: tuple[str, ...]
+) -> None:
+    interface = parse_interface(
+        {
+            "name": "Ethernet1",
+            "mtu": 1500,
+            "bandwidth": 0,
+            "lineProtocolStatus": "up",
+            "interfaceStatus": "connected",
+            "interfaceAddress": entries,
+        }
+    )
+    assert interface.prefixes == prefixes
