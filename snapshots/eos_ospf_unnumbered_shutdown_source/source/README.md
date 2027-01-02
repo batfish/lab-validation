@@ -37,11 +37,6 @@ assigned` and `IPv4 interface forwarding: disabled`, while the link is
   adjacency with leaf1 comes up; shut down again, Ethernet1 is
   `unassigned` again.
 
-Batfish gives spine's Ethernet1 the address 10.0.0.1 and brings the
-spine-leaf1 adjacency up, so `test_main_rib_routes` finds OSPF routes
-over that link on all three nodes that the devices do not have. Those are
-the expected failures in `validation/sickbay.yaml`.
-
 `checks.yaml` checks that the four link ends are up, the addresses and
 OSPF neighbors above on spine, the adjacency on leaf2, the routes over it,
 and that the routes over the spine-leaf1 link are absent.
