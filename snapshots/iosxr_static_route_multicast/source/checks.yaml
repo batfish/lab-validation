@@ -1,0 +1,50 @@
+# xr's static routes under `address-family ipv4 multicast` must not reach
+# the unicast RIB: 10.9.0.0/24 (multicast only) is absent from it, and
+# 10.8.0.0/24 has only its unicast next hop, 10.12.0.1, not the multicast
+# one, 10.13.0.1. The static process keeps both multicast routes in the
+# IPv4 multicast table (Table Id 0xe0100000, SAFI Multicast).
+checks:
+  - type: interface_up
+    node: xr
+    interface: GigabitEthernet0/0/0/0
+  - type: interface_up
+    node: xr
+    interface: GigabitEthernet0/0/0/1
+  - type: route_exists
+    node: xr
+    table: default
+    prefix: 10.8.0.0/24
+  - type: command_output
+    node: xr
+    command: show route 10.8.0.0/24
+    matches:
+      - 'Known via "static", distance 1'
+      - '^ +10\.12\.0\.1$'
+    excludes:
+      - '10\.13\.0\.1'
+  - type: route_absent
+    node: xr
+    table: default
+    prefix: 10.9.0.0/24
+  - type: command_output
+    node: xr
+    command: show static vrf default ipv4 multicast topology
+    matches:
+      - "AFI: IPv4 SAFI: Multicast"
+      - '^10\.8\.0\.0/24 +None +10\.13\.0\.1 '
+      - '^10\.9\.0\.0/24 +None +10\.12\.0\.1 '
+  - type: route_exists
+    node: frr
+    table: default
+    prefix: 10.12.0.0/24
+  - type: route_exists
+    node: frr
+    table: default
+    prefix: 10.13.0.0/24
+collect:
+  - node: xr
+    command: show static vrf default ipv4 multicast topology
+  - node: xr
+    command: show static topology
+  - node: xr
+    command: show route ipv4 multicast
