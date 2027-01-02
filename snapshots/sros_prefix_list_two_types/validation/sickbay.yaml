@@ -1,0 +1,67 @@
+# batfish/batfish#11027: an SR OS prefix-list entry is keyed by prefix and
+# match type, and Batfish drops every entry of a prefix that is configured
+# under two types, with no warning. Both of r2's lists, "two" (10.0.0.0/8
+# exact and longer) and "two-range" (172.16.0.0/12 exact and range 16-16),
+# become filters that match nothing, so Batfish's policy import-two rejects
+# the eight routes from r1 that r2 accepts (show/r2/show_router_bgp_routes.txt,
+# the routes flagged u*>). r1's system address, matched by a list with one
+# type, is accepted by both.
+entries:
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11027
+    failures:
+      - "Device only: SrosIpRoute(network='10.0.0.0/8'"
+      - "Device only: SrosIpRoute(network='10.0.0.0/9'"
+      - "Device only: SrosIpRoute(network='10.1.0.0/16'"
+      - "Device only: SrosIpRoute(network='10.1.2.0/24'"
+      - "Device only: SrosIpRoute(network='10.1.2.3/32'"
+      - "Device only: SrosIpRoute(network='172.16.0.0/12'"
+      - "Device only: SrosIpRoute(network='172.16.0.0/16'"
+      - "Device only: SrosIpRoute(network='172.17.0.0/16'"
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11027
+    failures:
+      - "Device only: SrosBgpRoute(network='10.0.0.0/8'"
+      - "Device only: SrosBgpRoute(network='10.0.0.0/9'"
+      - "Device only: SrosBgpRoute(network='10.1.0.0/16'"
+      - "Device only: SrosBgpRoute(network='10.1.2.0/24'"
+      - "Device only: SrosBgpRoute(network='10.1.2.3/32'"
+      - "Device only: SrosBgpRoute(network='172.16.0.0/12'"
+      - "Device only: SrosBgpRoute(network='172.16.0.0/16'"
+      - "Device only: SrosBgpRoute(network='172.17.0.0/16'"
+  - test_name: test_routing_policy_matches
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11027
+    failures:
+      - "import-two 10.0.0.0/8: device PERMIT, Batfish DENY"
+      - "import-two 10.0.0.0/9: device PERMIT, Batfish DENY"
+      - "import-two 10.1.0.0/16: device PERMIT, Batfish DENY"
+      - "import-two 10.1.2.0/24: device PERMIT, Batfish DENY"
+      - "import-two 10.1.2.3/32: device PERMIT, Batfish DENY"
+      - "import-two 172.16.0.0/12: device PERMIT, Batfish DENY"
+      - "import-two 172.16.0.0/16: device PERMIT, Batfish DENY"
+      - "import-two 172.17.0.0/16: device PERMIT, Batfish DENY"
+  # batfish/batfish#11058: SR OS's `type longer` takes the prefix itself, and
+  # Batfish leaves it out, so import-two rejects 198.51.100.0/24, which r2
+  # accepts through "longer-only".
+  - hostname: r2
+    test_name: test_main_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11058
+    failures:
+      - "Device only: SrosIpRoute(network='198.51.100.0/24'"
+  - hostname: r2
+    test_name: test_bgp_rib_routes
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11058
+    failures:
+      - "Device only: SrosBgpRoute(network='198.51.100.0/24'"
+  - test_name: test_routing_policy_matches
+    skip:
+      reason: https://github.com/batfish/batfish/issues/11058
+    failures:
+      - "import-two 198.51.100.0/24: device PERMIT, Batfish DENY"

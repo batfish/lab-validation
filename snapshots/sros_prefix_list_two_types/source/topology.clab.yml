@@ -1,0 +1,34 @@
+# One prefix under two match types in a Nokia SR OS prefix-list
+# (batfish/batfish#11027). Two Nokia SR-SIM routers.
+#
+# Topology:
+#   r1 (AS 65001) system 1.1.1.1  [1/1/c1/1] 192.0.2.0/31
+#       |  eBGP
+#   r2 (AS 65002) system 2.2.2.2  [1/1/c1/1] 192.0.2.1/31
+#
+# r1 advertises a set of candidate prefixes; r2 imports them through a policy
+# that matches prefix-list "two" (10.0.0.0/8 type exact and type longer).
+# See README.md.
+#
+# REQUIRES A LICENSE at /nokia/license/license.txt (the `license:` key below).
+
+name: srsim-prefix-list-two-types
+
+topology:
+  kinds:
+    nokia_srsim:
+      image: localhost/nokia/srsim:26.3.R1
+      license: /home/ubuntu/srsim-license.txt
+
+  nodes:
+    r1:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r1.cfg
+    r2:
+      kind: nokia_srsim
+      type: SR-1
+      startup-config: configs/r2.cfg
+
+  links:
+    - endpoints: ["r1:e1-1-c1-1", "r2:e1-1-c1-1"]

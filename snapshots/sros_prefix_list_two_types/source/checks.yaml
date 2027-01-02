@@ -1,0 +1,55 @@
+# Preconditions for the two-match-type prefix-list lab (batfish/batfish#11027).
+# The eBGP session must be up and r2 must have taken r1's routes through its
+# import policy before collecting. r2 accepts 10.0.0.0/8 and the prefixes
+# under it (prefix-list "two": type exact and type longer), and 172.16.0.0/12
+# and the /16s under it (prefix-list "two-range": type exact and type range
+# 16-16), and 198.51.100.128/25 (prefix-list "longer-only": type longer; r2
+# also accepts 198.51.100.0/24 itself through it, which is not waited for
+# here). r1 also advertises prefixes that neither list matches, which r2
+# rejects. The checks wait for one route that each match type accepts; what r2
+# did with every candidate is what the lab collects.
+
+checks:
+  - type: bgp_peer_established
+    node: r1
+    neighbor: 192.0.2.1
+    description: r1 eBGP to r2 established
+  - type: bgp_peer_established
+    node: r2
+    neighbor: 192.0.2.0
+    description: r2 eBGP to r1 established
+  - type: route_exists
+    node: r2
+    table: Base
+    prefix: 1.1.1.1/32
+    description: r2 learned r1 system address via eBGP
+  - type: route_exists
+    node: r2
+    table: Base
+    prefix: 10.0.0.0/8
+    description: r2 accepted 10.0.0.0/8 (prefix-list "two", type exact)
+  - type: route_exists
+    node: r2
+    table: Base
+    prefix: 10.1.2.3/32
+    description: r2 accepted 10.1.2.3/32 (prefix-list "two", type longer)
+  - type: route_exists
+    node: r2
+    table: Base
+    prefix: 172.16.0.0/12
+    description: r2 accepted 172.16.0.0/12 (prefix-list "two-range", type exact)
+  - type: route_exists
+    node: r2
+    table: Base
+    prefix: 172.17.0.0/16
+    description: r2 accepted 172.17.0.0/16 (prefix-list "two-range", type range)
+  - type: route_exists
+    node: r2
+    table: Base
+    prefix: 198.51.100.128/25
+    description: r2 accepted 198.51.100.128/25 (prefix-list "longer-only", type longer)
+  - type: route_exists
+    node: r1
+    table: Base
+    prefix: 2.2.2.2/32
+    description: r1 learned r2 system address via eBGP
