@@ -33,6 +33,9 @@ COMMAND_ATTEMPTS = 3
 # output, such as {master:0}.
 _JUNOS_RE_BANNER = re.compile(r"\{(?:master|backup|linecard)(?::\d+)?\}\s*\Z")
 
+# What Junos says when a "show route table" names a table that it does not have.
+_JUNOS_NO_TABLE = "No routing tables matching specification."
+
 
 class _Session:
     """An SSH session with a node that can be reopened.
@@ -362,6 +365,13 @@ def _check_output(command: str, output: str) -> str | None:
     if not body:
         return "empty output"
     if command.endswith("| display json"):
+        # vSRX 21.3 reports a missing routing table in JSON that does not parse.
+        if (
+            command.startswith("show route table ")
+            and '"xnm:error"' in body
+            and _JUNOS_NO_TABLE in body
+        ):
+            return None
         try:
             json.loads(body)
         except json.JSONDecodeError as e:

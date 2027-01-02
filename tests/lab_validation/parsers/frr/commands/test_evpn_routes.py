@@ -1,3 +1,7 @@
+from collections.abc import Callable, Sequence
+
+import pytest
+
 from lab_validation.parsers.frr.commands.evpn_routes import (
     parse_show_bgp_l2vpn_evpn_route_type_multicast,
     parse_show_bgp_l2vpn_evpn_route_type_prefix,
@@ -60,8 +64,28 @@ def test_parse_evpn_type5_routes() -> None:
     assert parse_show_bgp_l2vpn_evpn_route_type_prefix(_TEXT) == [first, second]
 
 
-def test_parse_no_routes() -> None:
-    assert parse_show_bgp_l2vpn_evpn_route_type_prefix("No EVPN prefixes\n") == []
+@pytest.mark.parametrize(
+    "parse",
+    [
+        parse_show_bgp_l2vpn_evpn_route_type_prefix,
+        parse_show_bgp_l2vpn_evpn_route_type_multicast,
+    ],
+)
+@pytest.mark.parametrize(
+    "text",
+    [
+        "No EVPN prefixes\n",
+        # FRR 10.7.1 without EVPN: with a BGP instance, without one, and with
+        # bgpd not running.
+        "No EVPN prefixes (of requested type) exist\n",
+        "",
+        "bgpd is not running\n",
+    ],
+)
+def test_parse_no_routes(
+    parse: Callable[[str], Sequence[FrrEvpnType5Route]], text: str
+) -> None:
+    assert parse(text) == []
 
 
 _TYPE3_TEXT = """\

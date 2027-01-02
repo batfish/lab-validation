@@ -77,10 +77,6 @@ checks:
     prefix: 192.0.2.192/26
 
 collect:
-  # r2's EVPN type-5 routes with their route targets, which no other
-  # collected file prints.
-  - node: r2
-    command: vtysh -c 'show bgp l2vpn evpn route type prefix'
   # The kernel's VRFs, bridge, VXLAN and VLAN devices, which FRR's running
   # config does not print. build-snapshot writes them into the interfaces
   # section of each node's config, where Batfish reads them.

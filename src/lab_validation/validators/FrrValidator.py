@@ -155,12 +155,12 @@ class FrrValidator(CumulusFrrValidator):
     ) -> dict[Any, Any] | None:
         """Compares the best and multipath EVPN type-5 and type-3 paths.
 
-        Each type is compared when the lab collected its command for the node
+        Each type is compared when the node's snapshot has its command's output
         ('show bgp l2vpn evpn route type prefix' or '... type multicast').
         With only one of them, Batfish's routes of the other type are
         compared too, and so reported as Batfish only. Of the communities,
         only route targets are compared: the commands print the extended
-        communities alone. Returns None when the lab collected neither.
+        communities alone. Returns None when the snapshot has neither.
         """
         show_routes: list[FrrEvpnType5Route] = []
         collected = False

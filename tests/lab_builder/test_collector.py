@@ -39,6 +39,36 @@ _VPRN_DISCOVERY_JSON = """{
 }"""
 
 
+# vSRX 21.3R1.9's answer for a routing table that does not exist: the message is
+# not followed by a comma, and the object and its array are not closed.
+_VSRX_NO_TABLE = """{
+    "xnm:error" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/xnm/1.1/xnm",
+                        "xmlns:xnm" : "http://xml.juniper.net/xnm/1.1/xnm"
+                       },
+        "source-daemon" : [
+        {
+            "data" : "routing"
+        }
+        ],
+        "message" : [
+        {
+            "data" : "No routing tables matching specification."
+        }
+        ]
+        "cli" : [
+        {
+            "banner" : [
+            {
+            }
+            ]
+        }
+        ]
+}
+"""
+
+
 def _sros_node() -> NodeInfo:
     return NodeInfo(
         name="r1",
@@ -504,6 +534,17 @@ def test_output_that_stays_bad_is_an_error_and_not_kept(
     assert not stale.exists()
     assert result.files == ["show_version.txt"]
     assert len(opened) == collector.COMMAND_ATTEMPTS
+
+
+def test_vsrx_missing_routing_table_is_collected(tmp_path, monkeypatch) -> None:
+    command = "show route table bgp.evpn.0 extensive | display json"
+    opened = _script(monkeypatch, {command: [_VSRX_NO_TABLE]})
+
+    result = collect_node(_node(_text_profile(command)), tmp_path)
+
+    assert result.errors == []
+    assert result.files == [command_to_filename(command)]
+    assert len(opened) == 1
 
 
 def test_text_output_that_stays_empty_is_kept(tmp_path, monkeypatch) -> None:

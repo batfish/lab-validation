@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from lab_builder.config import (
     AOSCX,
     CRPD,
@@ -11,9 +13,12 @@ from lab_builder.config import (
     VJUNOS_ROUTER,
     VJUNOS_SWITCH,
     VSRX,
+    VendorProfile,
     command_to_filename,
     get_profile,
 )
+from lab_validation.validators.FrrValidator import FrrValidator
+from lab_validation.validators.JunosValidator import JunosValidator
 
 
 class TestCommandToFilename:
@@ -124,7 +129,17 @@ def test_frr_profile() -> None:
     names = {command_to_filename(c) for c in FRR.show_commands}
     assert "vtysh_-c_'show_ip_route_vrf_all_json'.txt" in names
     assert "vtysh_-c_'show_interface_vrf_all'.txt" in names
+    assert FrrValidator.SHOW_EVPN_TYPE5_FILENAME_TXT in names
+    assert FrrValidator.SHOW_EVPN_TYPE3_FILENAME_TXT in names
     assert FRR.config_command in FRR.show_commands
+
+
+@pytest.mark.parametrize(
+    "profile", [VJUNOS_ROUTER, VJUNOS_SWITCH, VJUNOS_EVOLVED, VSRX, CRPD]
+)
+def test_junos_profiles_collect_evpn_extensive(profile: VendorProfile) -> None:
+    names = {command_to_filename(c) for c in profile.show_commands}
+    assert JunosValidator.SHOW_EVPN_ROUTE_EXTENSIVE_FILENAME in names
 
 
 def test_junos_vlan_port_commands() -> None:

@@ -62,16 +62,6 @@ collect:
     command: vtysh -c 'show bgp ipv4 unicast neighbors 10.0.12.1 advertised-routes'
   - node: r1
     command: vtysh -c 'show bgp l2vpn evpn neighbors 10.0.12.1 advertised-routes'
-  # Each leaf's EVPN type-3 and type-5 routes, its own and those it
-  # received, which test_evpn_rib_routes compares.
-  - node: r1
-    command: vtysh -c 'show bgp l2vpn evpn route type multicast'
-  - node: r2
-    command: vtysh -c 'show bgp l2vpn evpn route type multicast'
-  - node: r1
-    command: vtysh -c 'show bgp l2vpn evpn route type prefix'
-  - node: r2
-    command: vtysh -c 'show bgp l2vpn evpn route type prefix'
   # The kernel's VRF, bridge, VXLAN and VLAN devices, which FRR's running
   # config does not print. build-snapshot writes them into the interfaces
   # section of each node's config, where Batfish reads them.

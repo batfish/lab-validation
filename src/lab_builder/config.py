@@ -93,6 +93,9 @@ _JUNOS_SHOW_COMMANDS = [
     "show interfaces | display json",
     "show route | display json",
     "show route protocol bgp detail | display json",
+    # The AS path and origin of the EVPN routes the device originates, which
+    # "show route" does not print.
+    "show route table bgp.evpn.0 extensive | display json",
     "show version | display json",
     "show bgp neighbor | display json",
     "show ospf neighbor | display json",
@@ -622,6 +625,9 @@ FRR = VendorProfile(
         # The only form that prints each path's communities.
         "vtysh -c 'show bgp vrf all ipv4 unicast detail json'",
         "vtysh -c 'show bgp vrf all summary json'",
+        # EVPN type-5 and type-3 routes (FrrValidator.validate_evpn_rib_routes).
+        "vtysh -c 'show bgp l2vpn evpn route type prefix'",
+        "vtysh -c 'show bgp l2vpn evpn route type multicast'",
     ],
     config_command="vtysh -c 'show running-config'",
     boot_timeout_seconds=120,

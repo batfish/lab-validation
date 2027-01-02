@@ -153,8 +153,12 @@ def parse_show_route_evpn_extensive_originated_as_paths(
     `tsi` field.
 
     Returns {(RD, network): (AS path, origin)} for active entries of
-    protocol EVPN in bgp.evpn.0.
+    protocol EVPN in bgp.evpn.0, and no routes on a device without that
+    table.
     """
+    # vSRX 21.3 reports the missing table in JSON that does not parse.
+    if '"xnm:error"' in text and "No routing tables matching specification." in text:
+        return {}
     json_obj = json.loads(remove_unused_lines(text))
     result: dict[tuple[str, str], tuple[tuple[int, ...], str]] = {}
     for rib in json_obj.get(ROUTE_INFORMATION, []):

@@ -30,14 +30,9 @@ checks:
     prefix: 192.168.99.0/24
     description: "pe1's type 5 route imported into pe2's TENANT-A"
 
-# `show route | display json` prints no AS path for a route the device
-# originates; the extensive form does. What pe1 advertises to pe2, and what
-# pe2 receives, show the path on the wire.
+# What pe1 advertises to pe2, and what pe2 receives, show the AS path on the
+# wire.
 collect:
-  - node: pe1
-    command: show route table bgp.evpn.0 extensive | display json
-  - node: pe2
-    command: show route table bgp.evpn.0 extensive | display json
   - node: pe1
     command: show route advertising-protocol bgp 10.255.0.2 table bgp.evpn.0 extensive | display json
   - node: pe2
